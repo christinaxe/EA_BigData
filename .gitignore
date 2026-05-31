@@ -1,0 +1,26 @@
+# macOS
+.DS_Store
+
+# Data — never commit raw datasets
+/data/
+
+# Anaconda project metadata
+anaconda_projects/
+
+# Jupyter
+notebooks/.ipynb_checkpoints/
+**/.ipynb_checkpoints/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.env
+venv/
+.venv/
+
+# Spark / Hadoop logs
+*.log
+derby.log
+metastore_db/
+spark-warehouse/
