@@ -1,17 +1,19 @@
 """
-Quick PySpark inspector for the raw TripAdvisor CSV in HDFS.
+Quick PySpark inspector for the raw TripAdvisor CSV in Cloudflare R2.
 
 Usage:
     spark-submit scripts/inspect_schema.py            # schema + 5 rows
     spark-submit scripts/inspect_schema.py --rows 20  # show 20 rows
     spark-submit scripts/inspect_schema.py --cols     # column list only
+
+Requires R2_ACCESS_KEY, R2_SECRET_KEY, R2_ENDPOINT set in environment (or .env).
 """
 
-import sys
+import os
 import argparse
 from pyspark.sql import SparkSession
 
-HDFS_PATH = "hdfs://localhost:9000/data/raw/tripadvisor/tripadvisor_european_restaurants.csv"
+R2_PATH = "s3a://ea-hwr/raw/tripadvisor/tripadvisor_european_restaurants.csv"
 
 def main():
     parser = argparse.ArgumentParser()
@@ -23,11 +25,15 @@ def main():
         SparkSession.builder
         .appName("inspect-tripadvisor")
         .master("local[*]")
+        .config("spark.hadoop.fs.s3a.endpoint", os.environ["R2_ENDPOINT"])
+        .config("spark.hadoop.fs.s3a.access.key", os.environ["R2_ACCESS_KEY"])
+        .config("spark.hadoop.fs.s3a.secret.key", os.environ["R2_SECRET_KEY"])
+        .config("spark.hadoop.fs.s3a.path.style.access", "true")
         .getOrCreate()
     )
     spark.sparkContext.setLogLevel("WARN")
 
-    df = spark.read.csv(HDFS_PATH, header=True, inferSchema=False, multiLine=True, escape='"')
+    df = spark.read.csv(R2_PATH, header=True, inferSchema=False, multiLine=True, escape='"')
 
     print(f"\n{'='*60}")
     print(f"Rows (approx): {df.count():,}")
