@@ -1,0 +1,36 @@
+name: Run Spark Pipeline
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'pipeline/spark_pipeline.py'
+  workflow_dispatch:  # allow manual trigger from GitHub UI
+
+jobs:
+  run-pipeline:
+    name: Spark pipeline on Oracle VM
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # TODO: uncomment and configure once Oracle VM is set up
+      # - name: SSH into Oracle VM and run pipeline
+      #   uses: appleboy/ssh-action@v1
+      #   with:
+      #     host: ${{ secrets.VM_HOST }}
+      #     username: ${{ secrets.VM_USER }}
+      #     key: ${{ secrets.VM_SSH_KEY }}
+      #     script: |
+      #       cd ~/EA_HWR
+      #       git pull origin main
+      #       spark-submit \
+      #         --packages org.apache.hadoop:hadoop-aws:3.4.1,com.amazonaws:aws-java-sdk-bundle:1.12.367 \
+      #         --jars /opt/spark/jars/postgresql-42.7.3.jar \
+      #         pipeline/spark_pipeline.py
+
+      - name: Pipeline placeholder
+        run: echo "Oracle VM not yet configured — pipeline step skipped."
