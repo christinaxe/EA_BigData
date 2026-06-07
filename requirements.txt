@@ -8,6 +8,9 @@ kaggle>=1.6
 # pyspark is listed here for local development only
 pyspark>=3.5
 
+# --- Synthetic review generator ---
+anthropic>=0.40
+
 # --- Notebook exploration ---
 jupyter>=1.0
 pandas>=2.0
