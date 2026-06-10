@@ -19,7 +19,7 @@ _PRICE_LABELS = {
 }
 
 _INSTRUCTIONS = """\
-Write one authentic review of 80–150 words.
+Write one authentic review of 10–40 words.
 Match the tone precisely to the rating.
 Mention the cuisine type naturally within the review.
 Do not use clichéd phrases like "hidden gem", "must-visit", or "best in Berlin".
