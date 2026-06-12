@@ -25,3 +25,7 @@ derby.log
 metastore_db/
 spark-warehouse/
 .env
+
+# Docker / Infra
+infra/jars/*.jar
+infra/docker-compose.override.yml
