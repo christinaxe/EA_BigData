@@ -1,0 +1,195 @@
+{
+  "_comment": "mood_rules.json — maps questionnaire answers to mood scores, and mood categories to restaurant attribute weights. All fields correspond directly to columns in the berlin_restaurants dataset.",
+
+  "questionnaire_mapping": {
+    "_comment": "Each answer adds points to one or more mood categories. After all questions, the highest-scoring mood is passed to mood_mapper.py.",
+    "q1_occasion": {
+      "date_night":   { "romantic": 3 },
+      "friends":      { "brunch_social": 2, "drinks_and_vibes": 1 },
+      "quick_solo":   { "quick_bite": 3 },
+      "relaxed":      { "cozy_comfort": 3 }
+    },
+    "q2_meal_time": {
+      "breakfast_brunch": { "brunch_social": 3 },
+      "lunch":            { "quick_bite": 2 },
+      "dinner":           { "romantic": 1, "cozy_comfort": 1, "adventurous": 1 },
+      "drinks_late":      { "drinks_and_vibes": 3 }
+    },
+    "q3_priority": {
+      "food_quality": { "adventurous": 2 },
+      "atmosphere":   { "romantic": 2, "cozy_comfort": 1 },
+      "value":        { "quick_bite": 2 },
+      "service":      { "brunch_social": 1, "cozy_comfort": 2 }
+    },
+    "q4_budget": {
+      "cheap":      { "quick_bite": 2 },
+      "mid_range":  { "brunch_social": 1, "cozy_comfort": 1, "adventurous": 1 },
+      "splurge":    { "romantic": 2 }
+    },
+    "q5_adventurousness": {
+      "adventurous": { "adventurous": 3 },
+      "familiar":    { "cozy_comfort": 2 },
+      "neutral":     {}
+    },
+    "q6_dietary": {
+      "_comment": "Dietary answers are hard filters, not mood boosters. Applied independently in Stage 2.",
+      "vegetarian":   { "_hard_filter": "vegetarian_friendly" },
+      "vegan":        { "_hard_filter": "vegan_options" },
+      "gluten_free":  { "_hard_filter": "gluten_free" },
+      "none":         {}
+    }
+  },
+
+  "mood_profiles": {
+
+    "romantic": {
+      "_description": "Intimate dinner, special occasion, date night. Prioritises atmosphere and food quality. Higher price range expected.",
+      "attribute_weights": {
+        "atmosphere": 0.50,
+        "food":       0.30,
+        "service":    0.15,
+        "value":      0.05
+      },
+      "preferred_price_levels": ["€€-€€€", "€€€€"],
+      "preferred_meals": ["Dinner"],
+      "cuisine_boosts": [
+        "Italian", "French", "Mediterranean", "Fusion", "Contemporary"
+      ],
+      "feature_boosts": [
+        "Reservations", "Table Service", "Outdoor Seating",
+        "Serves Alcohol", "Wine and Beer", "Non-smoking restaurants"
+      ],
+      "penalise_cuisines": ["Fast food", "Street Food"],
+      "penalise_features": ["Takeout", "Cash Only", "Buffet"]
+    },
+
+    "quick_bite": {
+      "_description": "Fast, affordable, solo lunch or grab-and-go. Prioritises value and convenience.",
+      "attribute_weights": {
+        "value":      0.50,
+        "food":       0.30,
+        "service":    0.10,
+        "atmosphere": 0.10
+      },
+      "preferred_price_levels": ["€"],
+      "preferred_meals": ["Lunch"],
+      "cuisine_boosts": [
+        "Fast food", "Street Food", "Deli", "German",
+        "American", "Asian", "Soups"
+      ],
+      "feature_boosts": [
+        "Takeout", "Delivery"
+      ],
+      "penalise_cuisines": [],
+      "penalise_features": ["Reservations"]
+    },
+
+    "brunch_social": {
+      "_description": "Relaxed morning or midday catch-up with friends. Food and atmosphere equally important. Cafe and outdoor vibe preferred.",
+      "attribute_weights": {
+        "food":       0.35,
+        "atmosphere": 0.35,
+        "service":    0.20,
+        "value":      0.10
+      },
+      "preferred_price_levels": ["€", "€€-€€€"],
+      "preferred_meals": ["Breakfast", "Brunch", "Lunch"],
+      "cuisine_boosts": [
+        "Cafe", "Mediterranean", "Healthy", "European",
+        "Bakeries", "Deli", "American"
+      ],
+      "feature_boosts": [
+        "Outdoor Seating", "Free Wifi",
+        "Highchairs Available", "Non-smoking restaurants"
+      ],
+      "penalise_cuisines": [],
+      "penalise_features": []
+    },
+
+    "cozy_comfort": {
+      "_description": "Warm, unhurried meal in a comfortable setting. Atmosphere and service weighted heavily. Familiar cuisines preferred.",
+      "attribute_weights": {
+        "atmosphere": 0.40,
+        "food":       0.30,
+        "service":    0.20,
+        "value":      0.10
+      },
+      "preferred_price_levels": ["€€-€€€"],
+      "preferred_meals": ["Dinner", "Lunch"],
+      "cuisine_boosts": [
+        "German", "Austrian", "Central European", "Eastern European",
+        "Soups", "Italian", "Hungarian"
+      ],
+      "feature_boosts": [
+        "Table Service", "Reservations",
+        "Non-smoking restaurants", "Seating"
+      ],
+      "penalise_cuisines": ["Fast food", "Street Food"],
+      "penalise_features": ["Takeout", "Delivery", "Buffet"]
+    },
+
+    "adventurous": {
+      "_description": "Exploring unfamiliar cuisines and bold flavours. Food quality is everything. Price and atmosphere secondary.",
+      "attribute_weights": {
+        "food":       0.60,
+        "atmosphere": 0.20,
+        "service":    0.15,
+        "value":      0.05
+      },
+      "preferred_price_levels": ["€", "€€-€€€", "€€€€"],
+      "preferred_meals": ["Dinner", "Lunch"],
+      "cuisine_boosts": [
+        "Ethiopian", "Georgian", "Tibetan", "Nepalese",
+        "Taiwanese", "Afghani", "Mongolian", "Sri Lankan",
+        "Peruvian", "Caucasian", "Caribbean", "Moroccan",
+        "Lebanese", "Vietnamese", "Korean"
+      ],
+      "feature_boosts": [],
+      "penalise_cuisines": ["Fast food", "American"],
+      "penalise_features": []
+    },
+
+    "health_conscious": {
+      "_description": "Nutritious, diet-aware dining. Prioritises food quality and value. Vegetarian/vegan-friendly places preferred.",
+      "attribute_weights": {
+        "food":       0.50,
+        "value":      0.25,
+        "atmosphere": 0.15,
+        "service":    0.10
+      },
+      "preferred_price_levels": ["€", "€€-€€€"],
+      "preferred_meals": ["Breakfast", "Brunch", "Lunch", "Dinner"],
+      "cuisine_boosts": [
+        "Healthy", "Mediterranean", "Asian", "Japanese",
+        "Middle Eastern", "Israeli", "Cafe", "Vietnamese",
+        "Indian", "Thai"
+      ],
+      "feature_boosts": ["Buffet"],
+      "dietary_preference": ["vegetarian_friendly", "vegan_options"],
+      "penalise_cuisines": ["Fast food", "Steakhouse", "Barbecue"],
+      "penalise_features": []
+    },
+
+    "drinks_and_vibes": {
+      "_description": "Evening drinks, live music, social atmosphere. Atmosphere dominates. Food is secondary.",
+      "attribute_weights": {
+        "atmosphere": 0.60,
+        "service":    0.20,
+        "food":       0.10,
+        "value":      0.10
+      },
+      "preferred_price_levels": ["€€-€€€", "€€€€"],
+      "preferred_meals": ["Drinks", "After-hours", "Dinner"],
+      "cuisine_boosts": [
+        "Bar", "Wine Bar", "Gastropub", "Brew Pub",
+        "Pub", "Dining bars", "Beer restaurants"
+      ],
+      "feature_boosts": [
+        "Serves Alcohol", "Full Bar", "Live Music",
+        "Wine and Beer", "Outdoor Seating"
+      ],
+      "penalise_cuisines": [],
+      "penalise_features": ["Takeout", "Delivery", "Cash Only"]
+    }
+  }
+}
