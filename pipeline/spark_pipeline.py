@@ -59,8 +59,8 @@ OUTPUT_SCHEMA = StructType([
     StructField("province",           StringType(),  True),
     StructField("city",               StringType(),  True),
     StructField("address",            StringType(),  True),
-    StructField("latitude",           DoubleType(),  True),
-    StructField("longitude",          DoubleType(),  True),
+    StructField("latitude",           StringType(),  True),
+    StructField("longitude",          StringType(),  True),
     StructField("price_level",        StringType(),  True),
     StructField("cuisines",           StringType(),  True),
     StructField("meals",              StringType(),  True),
@@ -68,12 +68,12 @@ OUTPUT_SCHEMA = StructType([
     StructField("vegetarian_friendly",StringType(),  True),
     StructField("vegan_options",      StringType(),  True),
     StructField("gluten_free",        StringType(),  True),
-    StructField("avg_rating",         DoubleType(),  True),
-    StructField("food",               DoubleType(),  True),
-    StructField("service",            DoubleType(),  True),
-    StructField("value",              DoubleType(),  True),
-    StructField("atmosphere",         DoubleType(),  True),
-    StructField("total_reviews_count",IntegerType(), True),
+    StructField("avg_rating",         StringType(),  True),
+    StructField("food",               StringType(),  True),
+    StructField("service",            StringType(),  True),
+    StructField("value",              StringType(),  True),
+    StructField("atmosphere",         StringType(),  True),
+    StructField("total_reviews_count",StringType(),  True),
     StructField("top_tags",           StringType(),  True),
 ])
 
@@ -170,7 +170,13 @@ def main():
     print(f"Reading raw CSV from {input_path} …")
     raw_lines = spark.sparkContext.textFile(input_path)
 
-    rows = raw_lines.mapPartitions(parse_partition)
+    header_line = raw_lines.first()
+    header_fields = next(csv.reader(io.StringIO(header_line)))
+    total_cols = len(header_fields)
+    col_indices = {col: header_fields.index(col) for col in COLUMNS}
+    print(f"CSV has {total_cols} columns; selecting {len(col_indices)} target columns.")
+
+    rows = raw_lines.mapPartitions(make_parser(col_indices, total_cols))
     df = spark.createDataFrame(rows, schema=OUTPUT_SCHEMA)
 
     print("Casting and cleaning …")
