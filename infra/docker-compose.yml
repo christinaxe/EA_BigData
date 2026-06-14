@@ -32,7 +32,9 @@ services:
   spark-master:
     image: apache/spark:3.5.5
     container_name: spark-master
-    command: /opt/spark/bin/spark-class org.apache.spark.deploy.master.Master
+    user: root
+    entrypoint: ["/entrypoint.sh"]
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.master.Master"]
     restart: unless-stopped
     env_file: ../.env
     volumes:
@@ -40,6 +42,7 @@ services:
         - ../pipeline:/pipeline:ro
         - ./smoke_test.py:/opt/spark/smoke_test.py:ro
         - ivy-cache:/home/spark/.ivy2
+        - ./spark-entrypoint.sh:/entrypoint.sh:ro
     ports:
       - "8080:8080"
       - "7077:7077"
