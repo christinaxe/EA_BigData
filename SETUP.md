@@ -86,7 +86,7 @@ Always use the Berlin sample locally — never the full dataset.
 ```bash
 docker exec spark-master \
   /opt/spark/bin/spark-submit \
-  --packages org.apache.hadoop:hadoop-aws:3.4.1,com.amazonaws:aws-java-sdk-bundle:1.12.367 \
+  --packages org.apache.hadoop:hadoop-aws:3.3.4,com.amazonaws:aws-java-sdk-bundle:1.12.367 \
   --jars /opt/spark/jars/extra/postgresql-42.7.3.jar \
   /pipeline/spark_pipeline.py
 ```

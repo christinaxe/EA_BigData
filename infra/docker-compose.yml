@@ -5,6 +5,8 @@ networks:
 volumes:
   pgdata:
     name: pgdata
+  ivy-cache:
+    name: ivy-cache
 
 services:
 
@@ -37,6 +39,7 @@ services:
         - ./jars:/opt/spark/jars/extra:ro
         - ../pipeline:/pipeline:ro
         - ./smoke_test.py:/opt/spark/smoke_test.py:ro
+        - ivy-cache:/home/spark/.ivy2
     ports:
       - "8080:8080"
       - "7077:7077"
