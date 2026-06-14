@@ -14,20 +14,25 @@ Set R2_* and DATABASE_URL in config/.env before running.
 Develop/test against the Berlin sample by setting --input to its R2 path.
 """
 
+import argparse
 import csv
 import io
 import os
 import re
 from pathlib import Path
 
-from dotenv import load_dotenv
+try:
+    from dotenv import load_dotenv
+except ImportError:
+    load_dotenv = None
 from pyspark.sql import SparkSession, Row
 from pyspark.sql import functions as F
 from pyspark.sql.types import (
     DoubleType, IntegerType, StringType, StructField, StructType,
 )
 
-load_dotenv(Path(__file__).parent.parent / ".env")
+if load_dotenv:
+    load_dotenv(Path(__file__).parent.parent / ".env")
 
 R2_INPUT = (
     "s3a://tripadvisor-raw/raw/tripadvisor/tripadvisor_european_restaurants.csv"
@@ -54,8 +59,8 @@ OUTPUT_SCHEMA = StructType([
     StructField("province",           StringType(),  True),
     StructField("city",               StringType(),  True),
     StructField("address",            StringType(),  True),
-    StructField("latitude",           DoubleType(),  True),
-    StructField("longitude",          DoubleType(),  True),
+    StructField("latitude",           StringType(),  True),
+    StructField("longitude",          StringType(),  True),
     StructField("price_level",        StringType(),  True),
     StructField("cuisines",           StringType(),  True),
     StructField("meals",              StringType(),  True),
@@ -63,38 +68,41 @@ OUTPUT_SCHEMA = StructType([
     StructField("vegetarian_friendly",StringType(),  True),
     StructField("vegan_options",      StringType(),  True),
     StructField("gluten_free",        StringType(),  True),
-    StructField("avg_rating",         DoubleType(),  True),
-    StructField("food",               DoubleType(),  True),
-    StructField("service",            DoubleType(),  True),
-    StructField("value",              DoubleType(),  True),
-    StructField("atmosphere",         DoubleType(),  True),
-    StructField("total_reviews_count",IntegerType(), True),
+    StructField("avg_rating",         StringType(),  True),
+    StructField("food",               StringType(),  True),
+    StructField("service",            StringType(),  True),
+    StructField("value",              StringType(),  True),
+    StructField("atmosphere",         StringType(),  True),
+    StructField("total_reviews_count",StringType(),  True),
     StructField("top_tags",           StringType(),  True),
 ])
 
 
-def parse_partition(lines):
+def make_parser(col_indices, total_cols):
     """
-    Parse raw CSV lines using Python's csv module, which correctly handles
-    quoted fields containing commas (fixes the original_location column-shift).
-    Skips the header row and any line that doesn't produce exactly COLUMNS
-    fields after parsing.
+    Returns a mapPartitions function that selects only the columns we care about
+    by index, derived from the actual CSV header. This handles CSVs with any
+    number of total columns (the raw dataset has more than our 24 target fields).
     """
-    expected = len(COLUMNS)
-    for line in lines:
-        # Skip header
-        if line.startswith("restaurant_link"):
-            continue
-        try:
-            fields = next(csv.reader(io.StringIO(line)))
-        except Exception:
-            continue
-        if len(fields) != expected:
-            continue
-        row = {}
-        for col, val in zip(COLUMNS, fields):
-            row[col] = val.strip() if val.strip() != "" else None
-        yield Row(**row)
+    wanted = COLUMNS
+
+    def parse_partition(lines):
+        for line in lines:
+            if line.startswith("restaurant_link"):
+                continue
+            try:
+                fields = next(csv.reader(io.StringIO(line)))
+            except Exception:
+                continue
+            if len(fields) != total_cols:
+                continue
+            try:
+                row = {col: (fields[col_indices[col]].strip() or None) for col in wanted}
+            except (IndexError, KeyError):
+                continue
+            yield Row(**row)
+
+    return parse_partition
 
 
 def to_double(col):
@@ -109,24 +117,42 @@ def to_int(col):
     ).otherwise(F.lit(None).cast(IntegerType()))
 
 
-def build_spark(r2_endpoint, r2_key, r2_secret):
-    return (
+def build_spark(r2_endpoint=None, r2_key=None, r2_secret=None):
+    builder = (
         SparkSession.builder
         .appName("tripadvisor-pipeline")
-        .config("spark.hadoop.fs.s3a.endpoint", r2_endpoint)
-        .config("spark.hadoop.fs.s3a.access.key", r2_key)
-        .config("spark.hadoop.fs.s3a.secret.key", r2_secret)
-        .config("spark.hadoop.fs.s3a.path.style.access", "true")
         .config("spark.sql.shuffle.partitions", "8")
-        .getOrCreate()
     )
+    if r2_endpoint:
+        builder = (
+            builder
+            .config("spark.hadoop.fs.s3a.endpoint", r2_endpoint)
+            .config("spark.hadoop.fs.s3a.access.key", r2_key)
+            .config("spark.hadoop.fs.s3a.secret.key", r2_secret)
+            .config("spark.hadoop.fs.s3a.path.style.access", "true")
+        )
+    return builder.getOrCreate()
 
 
 def main():
-    r2_endpoint = os.environ["R2_ENDPOINT"]
-    r2_key      = os.environ["R2_ACCESS_KEY_ID"]
-    r2_secret   = os.environ["R2_SECRET_ACCESS_KEY"]
-    db_url      = os.environ["DATABASE_URL"]
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--input",
+        default=R2_INPUT,
+        help="Input CSV path — s3a:// for R2 or a local path for dev (default: R2 full dataset)",
+    )
+    args = parser.parse_args()
+    input_path = args.input
+
+    use_r2 = input_path.startswith("s3a://")
+    if use_r2:
+        r2_endpoint = os.environ["R2_ENDPOINT"]
+        r2_key      = os.environ["R2_ACCESS_KEY_ID"]
+        r2_secret   = os.environ["R2_SECRET_ACCESS_KEY"]
+    else:
+        r2_endpoint = r2_key = r2_secret = None
+
+    db_url = os.environ["DATABASE_URL"]
 
     # Convert postgresql:// → jdbc:postgresql:// for Spark JDBC
     jdbc_url = re.sub(r"^postgresql://", "jdbc:postgresql://", db_url)
@@ -141,10 +167,16 @@ def main():
     spark = build_spark(r2_endpoint, r2_key, r2_secret)
     spark.sparkContext.setLogLevel("WARN")
 
-    print(f"Reading raw CSV from {R2_INPUT} …")
-    raw_lines = spark.sparkContext.textFile(R2_INPUT)
+    print(f"Reading raw CSV from {input_path} …")
+    raw_lines = spark.sparkContext.textFile(input_path)
 
-    rows = raw_lines.mapPartitions(parse_partition)
+    header_line = raw_lines.first()
+    header_fields = next(csv.reader(io.StringIO(header_line)))
+    total_cols = len(header_fields)
+    col_indices = {col: header_fields.index(col) for col in COLUMNS}
+    print(f"CSV has {total_cols} columns; selecting {len(col_indices)} target columns.")
+
+    rows = raw_lines.mapPartitions(make_parser(col_indices, total_cols))
     df = spark.createDataFrame(rows, schema=OUTPUT_SCHEMA)
 
     print("Casting and cleaning …")

@@ -1,0 +1,50 @@
+networks:
+  ea-net:
+    name: ea-net
+
+volumes:
+  pgdata:
+    name: pgdata
+  ivy-cache:
+    name: ivy-cache
+
+services:
+
+  postgres:
+    image: postgis/postgis:16-3.4
+    container_name: postgres
+    restart: unless-stopped
+    env_file: ../.env
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5433:5432"
+    networks:
+      - ea-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+
+  spark-master:
+    image: apache/spark:3.5.5
+    container_name: spark-master
+    command: /opt/spark/bin/spark-class org.apache.spark.deploy.master.Master
+    restart: unless-stopped
+    env_file: ../.env
+    volumes:
+        - ./jars:/opt/spark/jars/extra:ro
+        - ../pipeline:/pipeline:ro
+        - ./smoke_test.py:/opt/spark/smoke_test.py:ro
+        - ivy-cache:/home/spark/.ivy2
+    ports:
+      - "8080:8080"
+      - "7077:7077"
+    networks:
+      - ea-net
+    depends_on:
+      postgres:
+        condition: service_healthy
