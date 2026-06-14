@@ -10,6 +10,7 @@ pyspark>=3.5
 
 # --- Synthetic review generator ---
 anthropic>=0.40
+google-genai>=1.0
 
 # --- Notebook exploration ---
 jupyter>=1.0

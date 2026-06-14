@@ -1,9 +1,11 @@
 """
-Runtime data loader for the Berlin restaurants CSV.
+Runtime data loader for restaurant data.
 
-Reads data/berlin_restaurants.csv (or any path supplied), handles all known
-null patterns on the fly, and returns a clean list of dicts ready for the
-review generator. Does not write anything to disk.
+Supports two sources:
+  - CSV file (local dev / dry-run): load_restaurants(filepath)
+  - PostgreSQL (primary):           load_restaurants_from_db(db_url, limit=None)
+
+Both return the same list[dict] shape expected by prompt_builder.build_prompt().
 
 Usage:
     python pipeline/data_loader.py <filepath> [--explore]
@@ -146,6 +148,95 @@ def load_restaurants(filepath: str) -> list[dict]:
 
     logger.info("Loaded %d restaurants successfully", len(results))
     logger.info("Skipped %d rows (missing avg_rating)", skipped)
+    logger.info("Used cuisine fallback for %d rows", missing_cuisines)
+    logger.info("Used price_level fallback for %d rows", missing_price)
+    logger.info("All sub-ratings null for %d rows", missing_all_subratings)
+
+    return results
+
+
+def load_restaurants_from_db(db_url: str, limit: int | None = None) -> list[dict]:
+    import psycopg2
+    import psycopg2.extras
+
+    query = """
+        SELECT restaurant_link, restaurant_name, cuisines, meals,
+               avg_rating, price_level, food, service, value, atmosphere,
+               vegetarian_friendly, vegan_options, gluten_free,
+               total_reviews_count
+        FROM restaurants
+        WHERE avg_rating IS NOT NULL
+        ORDER BY restaurant_link
+    """
+    if limit is not None:
+        query += f" LIMIT {int(limit)}"
+
+    with psycopg2.connect(db_url) as conn:
+        with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+            cur.execute(query)
+            rows = cur.fetchall()
+
+    results = []
+    missing_cuisines = missing_price = missing_all_subratings = 0
+
+    for row in rows:
+        raw_cuisines = _to_str_or_none(row["cuisines"])
+        if raw_cuisines is None:
+            all_cuisines = "International"
+            primary_cuisine = "International"
+            missing_cuisines += 1
+        else:
+            all_cuisines = raw_cuisines
+            parts = [p.strip() for p in all_cuisines.split(",") if p.strip()]
+            primary_cuisine = parts[0] if parts else "International"
+
+        raw_price = _to_str_or_none(row["price_level"])
+        price_level = raw_price if raw_price else "€€-€€€"
+        if raw_price is None:
+            missing_price += 1
+
+        meals = _to_str_or_none(row["meals"])
+
+        diet_row = {
+            "vegetarian_friendly": row["vegetarian_friendly"],
+            "vegan_options":       row["vegan_options"],
+            "gluten_free":         row["gluten_free"],
+        }
+        special_diets = _parse_special_diets(diet_row, _DIET_COLUMNS)
+
+        def _float_or_none(key):
+            v = row[key]
+            return round(float(v), 1) if v is not None else None
+
+        food_rating      = _float_or_none("food")
+        service_rating   = _float_or_none("service")
+        value_rating     = _float_or_none("value")
+
+        if food_rating is None and service_rating is None and value_rating is None:
+            missing_all_subratings += 1
+
+        avg_rating = round(float(row["avg_rating"]), 1)
+
+        raw_count = row["total_reviews_count"]
+        total_reviews_count = int(raw_count) if raw_count is not None else None
+
+        results.append({
+            "restaurant_name":     str(row["restaurant_name"]),
+            "primary_cuisine":     primary_cuisine,
+            "all_cuisines":        all_cuisines,
+            "avg_rating":          avg_rating,
+            "tone":                _rating_to_tone(avg_rating),
+            "price_level":         price_level,
+            "meals":               meals,
+            "special_diets":       special_diets,
+            "food_rating":         food_rating,
+            "service_rating":      service_rating,
+            "value_rating":        value_rating,
+            "total_reviews_count": total_reviews_count,
+            "restaurant_link":     _to_str_or_none(row["restaurant_link"]),
+        })
+
+    logger.info("Loaded %d restaurants from DB", len(results))
     logger.info("Used cuisine fallback for %d rows", missing_cuisines)
     logger.info("Used price_level fallback for %d rows", missing_price)
     logger.info("All sub-ratings null for %d rows", missing_all_subratings)
