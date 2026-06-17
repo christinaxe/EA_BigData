@@ -11,7 +11,7 @@ Called from backend/main.py via get_recommendations().
 import logging
 from dataclasses import dataclass, field
 
-from mood_mapper import MoodProfile
+from .mood_mapper import MoodProfile
 
 logger = logging.getLogger(__name__)
 
@@ -52,7 +52,7 @@ SELECT
     price_level,
     meals,
     features,
-    mood_tags,
+    NULL::text[] AS mood_tags,
     avg_rating,
     food,
     service,
@@ -62,14 +62,11 @@ SELECT
     vegan_options,
     gluten_free,
     restaurant_link,
-    ST_DistanceSphere(geom, ST_MakePoint(%s, %s)) AS distance_m
+    SQRT(POWER(latitude - %s, 2) + POWER(longitude - %s, 2)) * 111320 AS distance_m
 FROM restaurants
-WHERE geom IS NOT NULL
-  AND ST_DWithin(
-    geom::geography,
-    ST_MakePoint(%s, %s)::geography,
-    %s
-)
+WHERE latitude IS NOT NULL
+  AND longitude IS NOT NULL
+  AND SQRT(POWER(latitude - %s, 2) + POWER(longitude - %s, 2)) * 111320 <= %s
 """
 
 
@@ -94,7 +91,7 @@ def fetch_candidates(
     with conn.cursor() as cur:
         cur.execute(
             _FETCH_SQL,
-            (lng, lat, lng, lat, radius_km * 1000),
+            (lat, lng, lat, lng, radius_km * 1000),
         )
         columns = [desc[0] for desc in cur.description]
         rows = cur.fetchall()
