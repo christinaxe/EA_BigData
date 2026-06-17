@@ -11,7 +11,7 @@ Called from backend/main.py via get_recommendations().
 import logging
 from dataclasses import dataclass, field
 
-from backend.mood_mapper import MoodProfile
+from mood_mapper import MoodProfile
 
 logger = logging.getLogger(__name__)
 
@@ -64,7 +64,8 @@ SELECT
     restaurant_link,
     ST_DistanceSphere(geom, ST_MakePoint(%s, %s)) AS distance_m
 FROM restaurants
-WHERE ST_DWithin(
+WHERE geom IS NOT NULL
+  AND ST_DWithin(
     geom::geography,
     ST_MakePoint(%s, %s)::geography,
     %s

@@ -19,7 +19,8 @@
       "food_quality": { "adventurous": 2 },
       "atmosphere":   { "romantic": 2, "cozy_comfort": 1 },
       "value":        { "quick_bite": 2 },
-      "service":      { "brunch_social": 1, "cozy_comfort": 2 }
+      "service":      { "brunch_social": 1, "cozy_comfort": 2 },
+      "health":       { "health_conscious": 2 }
     },
     "q4_budget": {
       "cheap":      { "quick_bite": 2 },
@@ -27,9 +28,10 @@
       "splurge":    { "romantic": 2 }
     },
     "q5_adventurousness": {
-      "adventurous": { "adventurous": 3 },
-      "familiar":    { "cozy_comfort": 2 },
-      "neutral":     {}
+      "adventurous":      { "adventurous": 3 },
+      "familiar":         { "cozy_comfort": 2 },
+      "health_focused":   { "health_conscious": 3 },
+      "neutral":          {}
     },
     "q6_dietary": {
       "_comment": "Dietary answers are hard filters, not mood boosters. Applied independently in Stage 2.",
@@ -165,7 +167,6 @@
         "Indian", "Thai"
       ],
       "feature_boosts": ["Buffet"],
-      "dietary_preference": ["vegetarian_friendly", "vegan_options"],
       "penalise_cuisines": ["Fast food", "Steakhouse", "Barbecue"],
       "penalise_features": []
     },
@@ -179,7 +180,7 @@
         "value":      0.10
       },
       "preferred_price_levels": ["€€-€€€", "€€€€"],
-      "preferred_meals": ["Drinks", "After-hours", "Dinner"],
+      "preferred_meals": ["Drinks", "Dinner"],
       "cuisine_boosts": [
         "Bar", "Wine Bar", "Gastropub", "Brew Pub",
         "Pub", "Dining bars", "Beer restaurants"
