@@ -25,3 +25,4 @@ sqlalchemy>=2.0
 
 # --- Frontend ---
 streamlit>=1.35
+requests>=2.32
