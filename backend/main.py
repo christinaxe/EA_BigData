@@ -9,7 +9,6 @@ Run from the project root:
 """
 
 import logging
-import os
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -27,17 +26,71 @@ logger = logging.getLogger(__name__)
 
 app = FastAPI(title="Restaurant Recommender")
 
+# TODO (issue #20): remove this translation layer once mood_rules.json keys are
+# aligned with the frontend answer strings.
+_Q_KEY_MAP = {
+    "q1": "q1_occasion",
+    "q2": "q2_meal_time",
+    "q3": "q3_priority",
+    "q4": "q4_budget",
+    "q5": "q5_adventurousness",
+    "q6": "q6_dietary",
+}
+
+_ANSWER_MAP = {
+    # q1
+    "🕯 Date night or something romantic":  "date_night",
+    "👥 Catching up with friends":          "friends",
+    "⚡ Quick solo meal":                   "quick_solo",
+    "🌿 Relaxed, no rush":                  "relaxed",
+    # q2
+    "☀️ Breakfast or brunch":               "breakfast_brunch",
+    "🕛 Lunch":                             "lunch",
+    "🌙 Dinner":                            "dinner",
+    "🍸 Just drinks / late night":          "drinks_late",
+    # q3
+    "🍽 The food quality":                  "food_quality",
+    "✨ The atmosphere and vibe":            "atmosphere",
+    "💰 Good value for money":              "value",
+    "🤝 Friendly, attentive service":       "service",
+    # q4
+    "€":                                    "cheap",
+    "€€":                                   "mid_range_low",
+    "€€€":                                  "mid_range_high",
+    "€€€€":                                 "splurge",
+    # q5
+    "🗺 Take me somewhere unexpected":      "adventurous",
+    "🏠 Something familiar and comforting": "familiar",
+    "😌 Either is fine":                    "neutral",
+    # q6
+    "🍖 No restrictions":                   "none",
+    "🥗 Vegetarian":                        "vegetarian",
+    "🌱 Vegan":                             "vegan",
+    "🌾 Gluten-free":                       "gluten_free",
+}
+
+
+def _normalise_answers(answers: dict[str, str]) -> dict[str, str]:
+    normalised = {}
+    for q_key, answer in answers.items():
+        mapped_key = _Q_KEY_MAP.get(q_key, q_key)
+        mapped_answer = _ANSWER_MAP.get(answer, answer)
+        if mapped_answer == answer:
+            logger.warning("No answer mapping found for '%s' — passing through as-is", answer)
+        normalised[mapped_key] = mapped_answer
+    return normalised
+
 
 class RecommendRequest(BaseModel):
     answers: dict[str, str] = Field(
         description="Questionnaire answers keyed by question id.",
         example={
-            "q1_occasion": "date_night",
-            "q2_meal_time": "dinner",
-            "q3_priority": "atmosphere",
-            "q4_budget": "splurge",
-            "q5_adventurousness": "familiar",
-            "q6_dietary": "none",
+            "q1": "🕯 Date night or something romantic",
+            "q2": "🌙 Dinner",
+            "q3": "✨ The atmosphere and vibe",
+            "q4": "€€€",
+            "q5": "🏠 Something familiar and comforting",
+            "q6": "🍖 No restrictions",
         },
     )
     lat: float = Field(description="User latitude.")
@@ -79,7 +132,7 @@ def recommend(request: RecommendRequest):
 
     rules_path = str(Path(__file__).parent.parent / "config" / "mood_rules.json")
     try:
-        profile = map_answers(request.answers, rules_path=rules_path)
+        profile = map_answers(_normalise_answers(request.answers), rules_path=rules_path)
     except (KeyError, FileNotFoundError) as exc:
         raise HTTPException(status_code=422, detail=str(exc))
 
