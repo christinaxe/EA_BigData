@@ -4,7 +4,7 @@
         vm-pull vm-start vm-stop
 
 install:
-	pip install -r requirements.txt
+	pip install -r requirements.txt --break-system-packages
 
 # ── Data ────────────────────────────────────────────────────────────────────
 
