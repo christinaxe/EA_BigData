@@ -49,36 +49,45 @@ price_filter = st.multiselect("Price level", ["€", "€€", "€€€", "€
 meal_filter = st.selectbox("Meal time", ["Breakfast", "Lunch", "Dinner", "Drinks"])
 
 
-# ---- Mock API call ----
-def call_recommend_api(answers, location):
-    # TODO: replace with real POST to FastAPI /recommend once backend is ready:
-    # requests.post("http://localhost:8000/recommend", json={"answers": answers, "location": location})
-    return [
-        {"name": "Cafe Einstern", "cuisine": "Cafe", "price": "€€", "distance_m": 800, "score": 4.5},
-        {"name": "Currywurst House", "cuisine": "German", "price": "€", "distance_m": 1200, "score": 4.0},
-        {"name": "Happy Baristas", "cuisine": "Cafe", "price": "€€", "distance_m": 1500, "score": 4.2},
-    ]
+# ---- API call ----
+def call_recommend_api(answers, lat, lng, radius_km, price_levels, meal):
+    import requests
+    payload = {
+        "answers": answers,
+        "lat": lat,
+        "lng": lng,
+        "radius_km": radius_km,
+        "price_levels": price_levels,
+        "meals": [meal] if meal else [],
+    }
+    response = requests.post("http://localhost:8000/recommend", json=payload)
+    response.raise_for_status()
+    data = response.json()
+    return data["mood"], data["results"]
 
 
 if st.button("Find restaurants"):
     answers = {"q1": q1, "q2": q2, "q3": q3, "q4": q4, "q5": q5, "q6": q6}
-    location = {"lat": lat, "lng": lng, "radius_km": radius_km,
-                "price": price_filter, "meal": meal_filter}
 
     with st.spinner("Finding restaurants..."):
-        results = call_recommend_api(answers, location)
+        try:
+            mood, results = call_recommend_api(answers, lat, lng, radius_km, price_filter, meal_filter)
+        except Exception as e:
+            st.error(f"Could not reach the backend: {e}")
+            st.stop()
 
-    st.header("Your recommendations")
+    st.header(f"Your recommendations — mood: *{mood}*")
 
-    # Map view — coordinates are placeholder offsets from user location, not real restaurant positions
-    map_df = pd.DataFrame([
-        {"lat": lat + i * 0.002, "lon": lng + i * 0.002} for i in range(len(results))
-    ])
-    st.map(map_df)
+    if not results:
+        st.info("No restaurants found matching your filters. Try expanding the radius or adjusting your preferences.")
+    else:
+        # Map view — uses real restaurant coordinates from the API
+        map_df = pd.DataFrame([{"lat": r["latitude"], "lon": r["longitude"]} for r in results])
+        st.map(map_df)
 
-    # List view
-    for r in results:
-        st.subheader(r["name"])
-        st.write(f"Cuisine: {r['cuisine']} | Price: {r['price']} | "
-                 f"Distance: {r['distance_m']}m | Score: {r['score']}")
-        st.divider()
+        # List view
+        for r in results:
+            st.subheader(f"#{r['rank']} {r['restaurant_name']}")
+            st.write(f"Cuisine: {r['cuisines']} | Price: {r['price_level']} | "
+                     f"Distance: {r['distance_m']}m | Score: {r['composite_score']}")
+            st.divider()

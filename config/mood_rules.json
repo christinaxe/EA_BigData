@@ -23,9 +23,10 @@
       "health":       { "health_conscious": 2 }
     },
     "q4_budget": {
-      "cheap":      { "quick_bite": 2 },
-      "mid_range":  { "brunch_social": 1, "cozy_comfort": 1, "adventurous": 1 },
-      "splurge":    { "romantic": 2 }
+      "cheap":          { "quick_bite": 2 },
+      "mid_range_low":  { "brunch_social": 2, "cozy_comfort": 1 },
+      "mid_range_high": { "cozy_comfort": 1, "adventurous": 1, "romantic": 1 },
+      "splurge":        { "romantic": 2 }
     },
     "q5_adventurousness": {
       "adventurous":      { "adventurous": 3 },
