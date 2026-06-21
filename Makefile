@@ -1,6 +1,7 @@
 .PHONY: install ingest sample pipeline backend frontend notebook \
         docker-up docker-down docker-logs smoke-test download-jdbc \
-        review-generator
+        docker-pipeline docker-pipeline-sample review-generator nlp-tagger \
+        vm-pull vm-start vm-stop
 
 install:
 	pip install -r requirements.txt
@@ -13,20 +14,13 @@ ingest:
 sample:
 	python pipeline/create_sample.py
 
-# Runs on the Oracle Cloud VM — requires JAVA_HOME and the hadoop-aws jars.
-pipeline:
-	spark-submit \
-		--packages org.apache.hadoop:hadoop-aws:3.4.1,com.amazonaws:aws-java-sdk-bundle:1.12.367 \
-		--jars /opt/spark/jars/postgresql-42.7.3.jar \
-		pipeline/spark_pipeline.py
-
 # ── App ─────────────────────────────────────────────────────────────────────
 
 backend:
-	uvicorn backend.main:app --reload --port 8000
+	uvicorn backend.main:app --reload --host 0.0.0.0 --port 8000
 
 frontend:
-	streamlit run frontend/app.py
+	streamlit run frontend/app.py --server.address 0.0.0.0 --server.port 8501
 
 # ── Dev ─────────────────────────────────────────────────────────────────────
 
@@ -36,8 +30,6 @@ notebook:
 # ── Docker infra ─────────────────────────────────────────────────────────────
 
 COMPOSE = docker compose -f infra/docker-compose.yml
-
-.PHONY: docker-up docker-down docker-logs smoke-test download-jdbc docker-pipeline
 
 docker-up:
 	$(COMPOSE) up -d
@@ -73,9 +65,6 @@ docker-pipeline-sample:
 		/pipeline/spark_pipeline.py --input s3a://tripadvisor-raw/sample/berlin_sample.csv
 
 # ── Review generator ──────────────────────────────────────────────────────────
-# Reads from Docker PostgreSQL (localhost:5433), writes to reviews table.
-# Prerequisite: make docker-pipeline-sample (restaurants table must exist)
-# Optional: make review-generator LIMIT=10
 
 LOCAL_DB_URL = postgresql://ea_user:ea_creative@localhost:5433/ea_db
 PROVIDER     ?= gemini
@@ -88,3 +77,27 @@ review-generator:
 		--provider $(PROVIDER) \
 		$(if $(MODEL),--model $(MODEL),) \
 		$(if $(LIMIT),--limit $(LIMIT),)
+
+# ── NLP tagger ───────────────────────────────────────────────────────────────
+# Populates mood_tags column in PostgreSQL via HuggingFace zero-shot classification.
+# Run on the GCP VM — compute-heavy, not suitable for local machines.
+
+nlp-tagger:
+	python pipeline/nlp_tagger.py \
+		--db-url $(LOCAL_DB_URL) \
+		$(if $(LIMIT),--limit $(LIMIT),)
+
+# ── VM deployment ─────────────────────────────────────────────────────────────
+# Run these on the GCP VM after SSH-ing in.
+# Full setup: make vm-pull → make download-jdbc → make docker-up → make docker-pipeline → make nlp-tagger → make vm-start
+
+vm-pull:
+	git pull origin main
+
+vm-start:
+	$(MAKE) backend &
+	$(MAKE) frontend
+
+vm-stop:
+	pkill -f "uvicorn backend.main" || true
+	pkill -f "streamlit run" || true

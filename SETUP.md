@@ -1,23 +1,29 @@
-# Local Development Setup
+# Setup Guide
+
+## Overview
+
+The project runs in two environments:
+
+| Environment | Purpose |
+|---|---|
+| **Local machine** | Development, testing UI and backend against local DB |
+| **Google Cloud VM** | Full pipeline, shared Postgres, final demo |
+
+---
 
 ## Prerequisites
 
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/) installed and running
+- Python 3.11+
+- Docker Desktop (local) / Docker (VM)
 - Git
 
 ---
 
-## First-time setup
+## Environment variables — `.env`
 
-### 1. Clone the repo
-```bash
-git clone <repo-url>
-cd EA_HWR
-```
+Create a `.env` file in the project root (never commit this). Get the values from a teammate.
 
-### 2. Add credentials to `.env`
-Create a `.env` file in the project root (never commit this file):
-```
+```env
 # Cloudflare R2
 R2_ACCOUNT_ID=...
 R2_ACCESS_KEY_ID=...
@@ -25,88 +31,84 @@ R2_SECRET_ACCESS_KEY=...
 R2_BUCKET_NAME=tripadvisor-raw
 R2_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com
 
-# PostgreSQL (Docker)
+# PostgreSQL
 POSTGRES_USER=ea_user
-POSTGRES_PASSWORD=<choose a password>
+POSTGRES_PASSWORD=...
 POSTGRES_DB=ea_db
 
-# External DB connection (Oracle VM, for non-Docker use)
-DATABASE_URL=postgresql://ea_user:<password>@<oracle-vm-ip>:5432/ea_db
+# Database URLs — switch the last line to change target
+DATABASE_URL_LOCAL=postgresql://ea_user:<password>@localhost:5433/ea_db
+DATABASE_URL_CLOUD=postgresql://ea_user:<password>@34.141.174.251:5433/ea_db
+DATABASE_URL=${DATABASE_URL_LOCAL}
+
+# API keys
+ANTHROPIC_API_KEY=...
+GOOGLE_API_KEY=...
 ```
 
-See `infra/.env.example` for reference.
+---
 
-### 3. Download the JDBC driver
+## Local development
+
+### First-time setup
+
 ```bash
+# 1. Install dependencies
+make install
+
+# 2. Download the JDBC driver (needed for Spark ↔ Postgres)
 make download-jdbc
-```
-This saves `postgresql-42.7.3.jar` into `infra/jars/`. Only needed once.
 
-### 4. Start the containers
-```bash
+# 3. Start Postgres + Spark
 make docker-up
-```
-First run pulls the images (~1-2 min). Subsequent starts take ~10s.
 
-### 5. Verify everything works
-```bash
+# 4. Verify Spark can reach Postgres
 make smoke-test
 ```
-Should print: `PASS — Spark -> PostgreSQL JDBC round-trip verified (2 rows)`
 
----
-
-## Daily workflow
-
-### Start
-```bash
-make docker-up
-```
-
-### Stop
-```bash
-make docker-down
-```
-
-### Spark UI
-Open http://localhost:8080 in your browser.
-
-### Connect to PostgreSQL
-```bash
-docker exec -it postgres psql -U ea_user -d ea_db
-```
-Or use DBeaver / TablePlus: host `localhost`, port `5432`, user `ea_user`, database `ea_db`.
-
----
-
-## Running the Spark pipeline
-
-Always use the Berlin sample locally — never the full dataset.
+### Load data (Berlin sample)
 
 ```bash
-docker exec spark-master \
-  /opt/spark/bin/spark-submit \
-  --packages org.apache.hadoop:hadoop-aws:3.3.4,com.amazonaws:aws-java-sdk-bundle:1.12.367 \
-  --jars /opt/spark/jars/extra/postgresql-42.7.3.jar \
-  /pipeline/spark_pipeline.py
+make docker-pipeline-sample
 ```
 
-First run downloads ~300MB of jars from Maven (~30s). Subsequent runs use the cache.
+### Run the app
 
----
+Open two terminals from the project root:
 
-## After a reboot
+```bash
+# Terminal 1 — backend
+make backend
 
-1. Start Docker Desktop
-2. `cd ~/Documents/GitHub/EA_HWR`
-3. `make docker-up`
-4. Wait ~10s for Postgres healthcheck, then Spark starts
+# Terminal 2 — frontend
+make frontend
+```
 
-Database data is preserved across reboots in the `pgdata` Docker volume.
+- Backend: http://localhost:8000
+- Frontend: http://localhost:8501
+- API docs: http://localhost:8000/docs
 
----
+### Switching between local and cloud Postgres
 
-## Wipe and reset
+Edit the last line of `.env`:
+
+```env
+DATABASE_URL=${DATABASE_URL_LOCAL}   # local Docker
+DATABASE_URL=${DATABASE_URL_CLOUD}   # Google Cloud VM
+```
+
+Uvicorn reloads automatically.
+
+### Daily workflow
+
+```bash
+make docker-up    # start containers
+make docker-down  # stop containers
+```
+
+Data is preserved across restarts in the `pgdata` Docker volume.
+
+### Wipe and reset local DB
 
 ```bash
 make docker-down
@@ -116,14 +118,85 @@ make docker-up
 
 ---
 
-## Deploying to the Oracle Cloud VM
+## Google Cloud VM
+
+### SSH into the VM
 
 ```bash
-git pull
-# set up .env with production credentials
-make download-jdbc
-make docker-up
+ssh <your-user>@34.141.174.251
 ```
 
-Teammates set `DATABASE_URL=postgresql://ea_user:<password>@<oracle-vm-ip>:5432/ea_db` in their local `.env`.
-The VM firewall must allow port 5432 inbound.
+### First-time VM setup
+
+```bash
+git clone <repo-url>
+cd EA_HWR
+
+# Add .env with production credentials (get from teammate)
+
+make download-jdbc
+make docker-up
+make smoke-test
+```
+
+### Deploy latest changes
+
+```bash
+make vm-pull      # git pull origin main
+```
+
+### Run the full pipeline (VM only)
+
+```bash
+# 1. Load data into Postgres via Spark
+make docker-pipeline          # full dataset
+make docker-pipeline-sample   # Berlin sample only
+
+# 2. Generate synthetic reviews
+make review-generator
+
+# 3. Populate mood_tags via NLP tagger (compute-heavy — run on VM)
+make nlp-tagger
+```
+
+### Start the app
+
+```bash
+make vm-start
+```
+
+This starts FastAPI (port 8000) and Streamlit (port 8501) in the background.
+
+- Frontend: http://34.141.174.251:8501
+- Backend API docs: http://34.141.174.251:8000/docs
+
+### Stop the app
+
+```bash
+make vm-stop
+```
+
+### Required firewall rules (GCP Console)
+
+| Rule name | Protocol | Port |
+|---|---|---|
+| allow-postgres | TCP | 5433 |
+| allow-backend | TCP | 8000 |
+| allow-frontend | TCP | 8501 |
+
+`allow-postgres` is already configured. Add `allow-backend` and `allow-frontend` in GCP Console → VPC Network → Firewall.
+
+---
+
+## Architecture summary
+
+```
+Local machine
+  ├── make backend    →  FastAPI :8000  →  Postgres (local Docker or VM)
+  └── make frontend   →  Streamlit :8501  →  FastAPI :8000
+
+Google Cloud VM
+  ├── Docker: Postgres :5433 + Spark
+  ├── make backend    →  FastAPI :8000
+  └── make frontend   →  Streamlit :8501
+```
