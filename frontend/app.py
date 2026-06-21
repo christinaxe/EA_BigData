@@ -1,4 +1,5 @@
 import streamlit as st
+import pandas as pd
 
 st.set_page_config(page_title="Mood Restaurant Finder", layout="wide")
 st.title("🍽️ Find a restaurant for your mood")
@@ -25,7 +26,7 @@ q3 = st.radio(
 
 q4 = st.radio(
     "What's your budget?",
-    ["€ Cheap and cheerful", "€€-€€€ Mid-range", "€€€€ Splurge tonight"]
+    ["€", "€€", "€€€", "€€€€"]
 )
 
 q5 = st.radio(
@@ -47,26 +48,29 @@ radius_km = st.slider("Search radius (km)", 1, 20, 5)
 price_filter = st.multiselect("Price level", ["€", "€€", "€€€", "€€€€"], default=["€", "€€", "€€€"])
 meal_filter = st.selectbox("Meal time", ["Breakfast", "Lunch", "Dinner", "Drinks"])
 
+
 # ---- Mock API call ----
 def call_recommend_api(answers, location):
-    # TODO: replace with real POST request to FastAPI /recommend once backend is ready
+    # TODO: replace with real POST to FastAPI /recommend once backend is ready:
+    # requests.post("http://localhost:8000/recommend", json={"answers": answers, "location": location})
     return [
         {"name": "Cafe Einstern", "cuisine": "Cafe", "price": "€€", "distance_m": 800, "score": 4.5},
         {"name": "Currywurst House", "cuisine": "German", "price": "€", "distance_m": 1200, "score": 4.0},
         {"name": "Happy Baristas", "cuisine": "Cafe", "price": "€€", "distance_m": 1500, "score": 4.2},
     ]
 
+
 if st.button("Find restaurants"):
     answers = {"q1": q1, "q2": q2, "q3": q3, "q4": q4, "q5": q5, "q6": q6}
     location = {"lat": lat, "lng": lng, "radius_km": radius_km,
                 "price": price_filter, "meal": meal_filter}
 
-    results = call_recommend_api(answers, location)
+    with st.spinner("Finding restaurants..."):
+        results = call_recommend_api(answers, location)
 
     st.header("Your recommendations")
 
-    # Map view
-    import pandas as pd
+    # Map view — coordinates are placeholder offsets from user location, not real restaurant positions
     map_df = pd.DataFrame([
         {"lat": lat + i * 0.002, "lon": lng + i * 0.002} for i in range(len(results))
     ])
