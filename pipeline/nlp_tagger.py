@@ -38,9 +38,15 @@ except ImportError:
 logger = logging.getLogger(__name__)
 
 MODEL_NAME = "facebook/bart-large-mnli"
-DEFAULT_THRESHOLD = 0.6
+DEFAULT_THRESHOLD = 0.35
 CHECKPOINT_EVERY = 50
 RULES_PATH = Path(__file__).parent.parent / "config" / "mood_rules.json"
+
+# Per-label confidence overrides — labels that score inflated values due to
+# model bias in bart-large-mnli need a higher bar than the global threshold.
+LABEL_THRESHOLDS: dict[str, float] = {
+    "adventurous": 0.95,
+}
 
 
 # ---------------------------------------------------------------------------
@@ -105,30 +111,35 @@ def load_classifier():
 # Database reads
 # ---------------------------------------------------------------------------
 
-def fetch_reviews(conn, retag: bool = False) -> list[dict]:
+def fetch_reviews(conn, retag: bool = False, limit: int | None = None) -> list[dict]:
     """Fetch reviews from the DB to be tagged.
 
     Args:
         conn: Active psycopg2 connection.
         retag: If False (default), only fetch reviews where mood_tags is null
                or empty. If True, fetch all reviews regardless of existing tags.
+        limit: If set, fetch at most this many rows (applied in SQL).
 
     Returns:
         List of dicts with keys: id, restaurant_link, generated_review.
     """
+    limit_clause = f"LIMIT {limit}" if limit is not None else ""
+
     if retag:
-        sql = """
+        sql = f"""
             SELECT id, restaurant_link, generated_review
             FROM reviews
             ORDER BY id
+            {limit_clause}
         """
         logger.info("--retag mode: fetching all reviews regardless of existing tags.")
     else:
-        sql = """
+        sql = f"""
             SELECT id, restaurant_link, generated_review
             FROM reviews
-            WHERE mood_tags IS NULL OR mood_tags = '{}'
+            WHERE mood_tags IS NULL OR mood_tags = '{{}}'
             ORDER BY id
+            {limit_clause}
         """
 
     with conn.cursor() as cur:
@@ -170,10 +181,6 @@ def classify_review(
         List of mood labels whose confidence score >= threshold.
         May be empty if no label clears the threshold.
     """
-    LABEL_THRESHOLDS = {
-        "adventurous": 0.95,
-    }
-
     result = classifier(review_text, candidate_labels, multi_label=True)
     assigned = [
         label
@@ -279,11 +286,9 @@ def run_pipeline(
     try:
         classifier = load_classifier()
 
-        reviews = fetch_reviews(conn, retag=retag)
-
         if limit is not None:
-            logger.info("--limit %d: truncating to first %d review(s).", limit, limit)
-            reviews = reviews[:limit]
+            logger.info("--limit %d: fetching first %d review(s).", limit, limit)
+        reviews = fetch_reviews(conn, retag=retag, limit=limit)
 
         total = len(reviews)
 
@@ -301,9 +306,10 @@ def run_pipeline(
                 print(f"\n--- Dry run {i}/{min(3, total)} | review id={review['id']} ---")
                 print(f"Text: {review['generated_review'][:200]}...")
                 for label, score in zip(result["labels"], result["scores"]):
-                    marker = " ✓" if score >= threshold else ""
+                    effective = LABEL_THRESHOLDS.get(label, threshold)
+                    marker = " ✓" if score >= effective else ""
                     print(f"  {label:<25} {score:.4f}{marker}")
-                assigned = [l for l, s in zip(result["labels"], result["scores"]) if s >= threshold]
+                assigned = [l for l, s in zip(result["labels"], result["scores"]) if s >= LABEL_THRESHOLDS.get(l, threshold)]
                 print(f"  → Would assign: {assigned if assigned else '(none — below threshold)'}")
             return
 

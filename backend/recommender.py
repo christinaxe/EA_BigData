@@ -52,7 +52,7 @@ SELECT
     price_level,
     meals,
     features,
-    NULL::text[] AS mood_tags,
+    mood_tags,
     avg_rating,
     food,
     service,
