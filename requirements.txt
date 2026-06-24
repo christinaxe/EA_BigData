@@ -12,6 +12,10 @@ pyspark>=3.5
 anthropic>=0.40
 google-genai>=1.0
 
+# --- NLP mood tagger ---
+transformers>=4.40
+torch>=2.0
+
 # --- Notebook exploration ---
 jupyter>=1.0
 pandas>=2.0
@@ -26,3 +30,4 @@ sqlalchemy>=2.0
 # --- Frontend ---
 streamlit>=1.35
 requests>=2.32
+
