@@ -11,9 +11,9 @@ st.markdown("""
 <style>
 .block-container {
     max-width: 900px !important;
-    margin: 0 auto !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
     padding: 2rem 1.25rem !important;
-    overflow-x: hidden !important;
 }
 h1 { font-size: clamp(1.4rem, 3.5vw, 2rem) !important; }
 h2 { font-size: clamp(1.1rem, 2.5vw, 1.4rem) !important; }
