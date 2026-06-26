@@ -75,26 +75,23 @@ if st.session_state.step == 1:
     st.subheader("📍 Search settings")
 
     radius_km = st.slider("Search radius (km)", 1, 20, 5)
-    price_filter = st.multiselect("Price level", ["€", "€€", "€€€", "€€€€"], default=["€", "€€", "€€€"])
     meal_filter = st.selectbox("Meal time", ["Breakfast", "Lunch", "Dinner", "Drinks"])
 
     if st.button("🔍 Find restaurants"):
         st.session_state.answers = {"q1": q1, "q3": q3, "q4": q4, "q5": q5, "q6": q6}
         st.session_state.radius_km = radius_km
-        st.session_state.price_filter = price_filter
         st.session_state.meal_filter = meal_filter
         st.session_state.step = 2
         st.rerun()
 
 # ── Step 2 — Results ──────────────────────────────────────────────────────────
 elif st.session_state.step == 2:
-    def call_recommend_api(answers, lat, lng, radius_km, price_levels, meal):
+    def call_recommend_api(answers, lat, lng, radius_km, meal):
         import requests
         payload = {
             "answers": answers,
             "lat": lat, "lng": lng,
             "radius_km": radius_km,
-            "price_levels": price_levels,
             "meals": [meal] if meal else [],
         }
         response = requests.post("http://localhost:8000/recommend", json=payload)
@@ -108,7 +105,6 @@ elif st.session_state.step == 2:
                 st.session_state.answers,
                 HWR_LAT, HWR_LNG,
                 st.session_state.radius_km,
-                st.session_state.price_filter,
                 st.session_state.meal_filter,
             )
         except Exception as e:
