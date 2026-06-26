@@ -4,22 +4,11 @@ import pandas as pd
 HWR_LAT = 52.4839  # HWR Berlin, Campus Schöneberg
 HWR_LNG = 13.3434
 
-st.set_page_config(page_title="Mood Restaurant Finder", layout="centered")
+st.set_page_config(page_title="Mood Restaurant Finder", layout="wide")
 st.title("🍽️ Find a restaurant for your mood")
 
 st.markdown("""
 <style>
-html, body {
-    overflow: hidden !important;
-}
-[data-testid="stApp"] {
-    overflow: hidden !important;
-}
-section[data-testid="stMain"] {
-    overflow-y: auto !important;
-    overflow-x: hidden !important;
-    width: 100vw !important;
-}
 .block-container {
     max-width: 900px !important;
     margin: 0 auto !important;
