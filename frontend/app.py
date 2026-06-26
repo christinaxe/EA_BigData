@@ -10,18 +10,15 @@ st.title("🍽️ Find a restaurant for your mood")
 st.markdown("""
 <style>
 html, body {
-    height: auto !important;
-    overflow-y: auto !important;
-    overflow-x: hidden !important;
+    overflow: hidden !important;
 }
 [data-testid="stApp"] {
-    height: auto !important;
-    min-height: 100vh !important;
-    overflow-y: visible !important;
+    overflow: hidden !important;
 }
 section[data-testid="stMain"] {
-    height: auto !important;
-    overflow: visible !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    width: 100vw !important;
 }
 .block-container {
     max-width: 900px !important;
