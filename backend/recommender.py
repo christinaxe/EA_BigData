@@ -21,7 +21,6 @@ class RecommendationInputs:
     lat: float
     lng: float
     radius_km: float = 2.0
-    price_levels: list[str] = field(default_factory=list)
     meals: list[str] = field(default_factory=list)
 
 
@@ -136,15 +135,15 @@ def apply_hard_filters(
                 column, dropped, len(result),
             )
 
-    # 2. Price level
-    if inputs.price_levels:
+    # 2. Price level — driven by mood profile's preferred_price_levels
+    if profile.preferred_price_levels:
         before = len(result)
-        result = [r for r in result if r.get("price_level") in inputs.price_levels]
+        result = [r for r in result if r.get("price_level") in profile.preferred_price_levels]
         dropped = before - len(result)
         if dropped:
             logger.debug(
                 "Price filter %s dropped %d restaurant(s) (%d remaining)",
-                inputs.price_levels, dropped, len(result),
+                profile.preferred_price_levels, dropped, len(result),
             )
 
     # 3. Meal time

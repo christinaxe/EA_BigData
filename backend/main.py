@@ -96,7 +96,6 @@ class RecommendRequest(BaseModel):
     lat: float = Field(description="User latitude.")
     lng: float = Field(description="User longitude.")
     radius_km: float = Field(default=2.0, ge=0.1, le=50.0, description="Search radius in km.")
-    price_levels: list[str] = Field(default=[], description="Optional price level filter, e.g. ['€', '€€-€€€'].")
     meals: list[str] = Field(default=[], description="Optional meal-time filter, e.g. ['Lunch', 'Dinner'].")
 
 
@@ -142,7 +141,6 @@ def recommend(request: RecommendRequest):
         lat=request.lat,
         lng=request.lng,
         radius_km=request.radius_km,
-        price_levels=request.price_levels,
         meals=request.meals,
     )
 
