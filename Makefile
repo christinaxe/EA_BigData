@@ -3,16 +3,20 @@
         docker-pipeline docker-pipeline-sample migrate review-generator nlp-tagger \
         vm-pull vm-pipeline vm-pipeline-sample vm-start vm-stop vm-urls
 
+# python3 everywhere — the VM has no bare `python` binary; inside an activated
+# venv python3 resolves to the venv interpreter, so this works in both places.
+PYTHON ?= python3
+
 install:
-	pip install -r requirements.txt --break-system-packages
+	$(PYTHON) -m pip install -r requirements.txt --break-system-packages
 
 # ── Data ────────────────────────────────────────────────────────────────────
 
 ingest:
-	python pipeline/ingestion.py
+	$(PYTHON) pipeline/ingestion.py
 
 sample:
-	python pipeline/create_sample.py
+	$(PYTHON) pipeline/create_sample.py
 
 # ── App ─────────────────────────────────────────────────────────────────────
 
@@ -70,7 +74,7 @@ docker-pipeline-sample:
 # DB target comes from DATABASE_URL in .env.
 
 migrate:
-	python pipeline/migrate.py
+	$(PYTHON) pipeline/migrate.py
 
 # ── Review generator ──────────────────────────────────────────────────────────
 # DB target comes from DATABASE_URL in .env (local Docker or VM Postgres).
@@ -79,7 +83,7 @@ PROVIDER ?= gemini
 MODEL    ?=
 
 review-generator:
-	python pipeline/review_generator.py \
+	$(PYTHON) pipeline/review_generator.py \
 		--source db \
 		--provider $(PROVIDER) \
 		$(if $(MODEL),--model $(MODEL),) \
@@ -91,7 +95,7 @@ review-generator:
 # DB target comes from DATABASE_URL in .env.
 
 nlp-tagger:
-	python pipeline/nlp_tagger.py \
+	$(PYTHON) pipeline/nlp_tagger.py \
 		$(if $(LIMIT),--limit $(LIMIT),)
 
 # ── VM deployment ─────────────────────────────────────────────────────────────
