@@ -3,6 +3,7 @@
 
 # Data — never commit raw datasets
 /data/
+/docs
 
 # Anaconda project metadata
 anaconda_projects/

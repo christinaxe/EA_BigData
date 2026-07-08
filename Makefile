@@ -1,7 +1,7 @@
 .PHONY: install ingest sample pipeline backend frontend notebook \
         docker-up docker-down docker-logs smoke-test download-jdbc \
         docker-pipeline docker-pipeline-sample review-generator nlp-tagger \
-        vm-pull vm-start vm-stop
+        vm-pull vm-start vm-stop vm-urls
 
 install:
 	pip install -r requirements.txt --break-system-packages
@@ -95,9 +95,24 @@ vm-pull:
 	git pull origin main
 
 vm-start:
+	@pkill -f "uvicorn backend.main" 2>/dev/null || true
+	@pkill -f "streamlit run" 2>/dev/null || true
+	@sleep 1
+	@VM_IP=$$(hostname -I | awk '{print $$1}') && \
+	echo "" && \
+	echo "  Frontend: http://$$VM_IP:8501" && \
+	echo "  Backend:  http://$$VM_IP:8000/docs" && \
+	echo ""
 	$(MAKE) backend &
 	$(MAKE) frontend
 
 vm-stop:
 	pkill -f "uvicorn backend.main" || true
 	pkill -f "streamlit run" || true
+
+vm-urls:
+	@VM_IP=$$(hostname -I | awk '{print $$1}') && \
+	echo "" && \
+	echo "  Frontend: http://$$VM_IP:8501" && \
+	echo "  Backend:  http://$$VM_IP:8000/docs" && \
+	echo ""
