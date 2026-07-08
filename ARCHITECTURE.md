@@ -21,7 +21,7 @@ Code lives on GitHub. Workflow: edit locally → push → SSH into VM → `git p
 |---|---|---|
 | **Cloudflare R2** | Cloudflare (cloud) | Immutable raw data lake. Stores TripAdvisor CSV as-downloaded. S3-compatible, accessed via `s3a://`. |
 | **Apache Spark (PySpark)** | VM (native) | Batch pipeline: reads raw CSV from R2, fixes column-shift parsing bug, cleans data, writes to PostgreSQL. |
-| **PostgreSQL + PostGIS** | VM (native) / Local (Docker, port 5433) | Enriched data store. PostGIS powers radius queries. Three key tables: `restaurants`, `reviews`, `mood_tags` (aggregated from reviews). |
+| **PostgreSQL + PostGIS** | VM (native, port 5432) / Local (Docker, port 5433) | Enriched data store. PostGIS powers radius queries (`ST_DWithin` on indexed `geom`). Two key tables: `restaurants` (incl. `mood_tags TEXT[]` aggregated from reviews) and `reviews`. |
 | **Synthetic Review Generator** | VM | Calls an LLM API to generate synthetic review text per restaurant. Writes to `reviews` table. |
 | **NLP Mood Tagger** | VM | HuggingFace `facebook/bart-large-mnli` zero-shot classification. Reads `reviews`, assigns mood tags, propagates to `restaurants.mood_tags`. |
 | **FastAPI** | Local + VM | Single endpoint: `POST /recommend`. Runs the two-stage algorithm, returns ranked results. |
@@ -37,6 +37,9 @@ Kaggle
 Cloudflare R2  [raw CSV]
   ↓  s3a://  (Spark reads)
 pipeline/spark_pipeline.py
+  ↓
+pipeline/migrate.py  (adds PostGIS geom + GIST index + mood_tags column —
+                      required after every Spark run, overwrite drops them)
   ↓
 PostgreSQL: restaurants table  [cleaned, enriched, with PostGIS geometry]
   ↓
@@ -65,8 +68,8 @@ Streamlit map view
 - No DB query in Stage 1 — pure config lookup
 
 ### Stage 2 — Filter & Rank (`backend/recommender.py`)
-1. **Fetch candidates** — PostGIS radius query around user location
-2. **Hard filters** — dietary requirements (vegetarian/vegan/gluten-free from `MoodProfile.hard_filters`), price level, meal time
+1. **Fetch candidates** — PostGIS radius query around user location (`ST_DWithin` / `ST_DistanceSphere` on the `geom` column)
+2. **Hard filters** — dietary requirements (vegetarian/vegan/gluten-free from `MoodProfile.hard_filters`), price level (from the mood profile's `preferred_price_levels`), meal time (derived from the q2 answer in the frontend)
 3. **Score each restaurant:**
    - `weighted_rating` — dot product of `attribute_weights` × sub-ratings (food, service, value, atmosphere), normalised by 5.0
    - `boost_score` — +0.05 per cuisine/feature match, −0.05 per penalised match, clamped to [−0.3, 0.3]
@@ -104,6 +107,7 @@ frontend/
 pipeline/
   ingestion.py     — Kaggle → R2
   spark_pipeline.py — R2 → PostgreSQL (run on VM via Spark)
+  migrate.py / migrate_geom.sql — post-Spark migration: geom + GIST index + mood_tags
   review_generator.py — LLM API → reviews table
   nlp_tagger.py    — HuggingFace zero-shot → mood_tags
   prompt_builder.py — Prompt construction for review generator

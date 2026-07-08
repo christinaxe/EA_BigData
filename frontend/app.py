@@ -4,6 +4,15 @@ import pandas as pd
 HWR_LAT = 52.4839  # HWR Berlin, Campus Schöneberg
 HWR_LNG = 13.3434
 
+# Maps the q2 answer to the meal-time hard filter sent to the backend,
+# so meal time is asked once instead of via a separate selectbox.
+MEAL_FILTER = {
+    "☀️ Breakfast or brunch":      ["Breakfast", "Brunch"],
+    "🕛 Lunch":                    ["Lunch"],
+    "🌙 Dinner":                   ["Dinner"],
+    "🍸 Just drinks / late night": ["Drinks", "Late Night"],
+}
+
 st.set_page_config(page_title="Mood Restaurant Finder", layout="wide")
 st.title("🍽️ Find a restaurant for your mood")
 
@@ -58,9 +67,14 @@ if st.session_state.step == 1:
         ["🕯 Date night or something romantic", "👥 Catching up with friends",
          "⚡ Quick solo meal", "🌿 Relaxed, no rush"])
 
+    q2 = st.radio("When are you eating?",
+        ["☀️ Breakfast or brunch", "🕛 Lunch", "🌙 Dinner",
+         "🍸 Just drinks / late night"])
+
     q3 = st.radio("What matters most to you today?",
         ["🍽 The food quality", "✨ The atmosphere and vibe",
-         "💰 Good value for money", "🤝 Friendly, attentive service"])
+         "💰 Good value for money", "🤝 Friendly, attentive service",
+         "🥦 Healthy, nutritious food"])
 
     q4 = st.radio("What's your budget?",
         ["€ Cheap & cheerful", "€€ Mid-range", "€€€ Treat yourself", "€€€€ Splurge"])
@@ -75,24 +89,23 @@ if st.session_state.step == 1:
     st.subheader("📍 Search settings")
 
     radius_km = st.slider("Search radius (km)", 1, 20, 5)
-    meal_filter = st.selectbox("Meal time", ["Breakfast", "Lunch", "Dinner", "Drinks"])
 
     if st.button("🔍 Find restaurants"):
-        st.session_state.answers = {"q1": q1, "q3": q3, "q4": q4, "q5": q5, "q6": q6}
+        st.session_state.answers = {"q1": q1, "q2": q2, "q3": q3, "q4": q4, "q5": q5, "q6": q6}
         st.session_state.radius_km = radius_km
-        st.session_state.meal_filter = meal_filter
+        st.session_state.meal_filter = MEAL_FILTER.get(q2, [])
         st.session_state.step = 2
         st.rerun()
 
 # ── Step 2 — Results ──────────────────────────────────────────────────────────
 elif st.session_state.step == 2:
-    def call_recommend_api(answers, lat, lng, radius_km, meal):
+    def call_recommend_api(answers, lat, lng, radius_km, meals):
         import requests
         payload = {
             "answers": answers,
             "lat": lat, "lng": lng,
             "radius_km": radius_km,
-            "meals": [meal] if meal else [],
+            "meals": meals,
         }
         response = requests.post("http://localhost:8000/recommend", json=payload)
         response.raise_for_status()

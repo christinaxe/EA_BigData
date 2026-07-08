@@ -53,11 +53,12 @@ _ANSWER_MAP = {
     "✨ The atmosphere and vibe":            "atmosphere",
     "💰 Good value for money":              "value",
     "🤝 Friendly, attentive service":       "service",
+    "🥦 Healthy, nutritious food":          "health",
     # q4
-    "€":                                    "cheap",
-    "€€":                                   "mid_range_low",
-    "€€€":                                  "mid_range_high",
-    "€€€€":                                 "splurge",
+    "€ Cheap & cheerful":                   "cheap",
+    "€€ Mid-range":                         "mid_range_low",
+    "€€€ Treat yourself":                   "mid_range_high",
+    "€€€€ Splurge":                         "splurge",
     # q5
     "🗺 Take me somewhere unexpected":      "adventurous",
     "🏠 Something familiar and comforting": "familiar",

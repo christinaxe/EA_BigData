@@ -1,7 +1,7 @@
 .PHONY: install ingest sample pipeline backend frontend notebook \
         docker-up docker-down docker-logs smoke-test download-jdbc \
-        docker-pipeline docker-pipeline-sample review-generator nlp-tagger \
-        vm-pull vm-start vm-stop vm-urls
+        docker-pipeline docker-pipeline-sample migrate review-generator nlp-tagger \
+        vm-pull vm-pipeline vm-pipeline-sample vm-start vm-stop vm-urls
 
 install:
 	pip install -r requirements.txt --break-system-packages
@@ -64,16 +64,23 @@ docker-pipeline-sample:
 		--jars /opt/spark/jars/extra/postgresql-42.7.3.jar \
 		/pipeline/spark_pipeline.py --input s3a://tripadvisor-raw/sample/berlin_sample.csv
 
-# ── Review generator ──────────────────────────────────────────────────────────
+# ── DB migration ─────────────────────────────────────────────────────────────
+# Adds the geom (PostGIS) + GIST index and mood_tags columns to the restaurants
+# table. Must run after every Spark pipeline run — Spark's overwrite drops both.
+# DB target comes from DATABASE_URL in .env.
 
-LOCAL_DB_URL = postgresql://ea_user:ea_creative@localhost:5433/ea_db
-PROVIDER     ?= gemini
-MODEL        ?=
+migrate:
+	python pipeline/migrate.py
+
+# ── Review generator ──────────────────────────────────────────────────────────
+# DB target comes from DATABASE_URL in .env (local Docker or VM Postgres).
+
+PROVIDER ?= gemini
+MODEL    ?=
 
 review-generator:
 	python pipeline/review_generator.py \
 		--source db \
-		--db-url $(LOCAL_DB_URL) \
 		--provider $(PROVIDER) \
 		$(if $(MODEL),--model $(MODEL),) \
 		$(if $(LIMIT),--limit $(LIMIT),)
@@ -81,18 +88,32 @@ review-generator:
 # ── NLP tagger ───────────────────────────────────────────────────────────────
 # Populates mood_tags column in PostgreSQL via HuggingFace zero-shot classification.
 # Run on the GCP VM — compute-heavy, not suitable for local machines.
+# DB target comes from DATABASE_URL in .env.
 
 nlp-tagger:
 	python pipeline/nlp_tagger.py \
-		--db-url $(LOCAL_DB_URL) \
 		$(if $(LIMIT),--limit $(LIMIT),)
 
 # ── VM deployment ─────────────────────────────────────────────────────────────
-# Run these on the GCP VM after SSH-ing in.
-# Full setup: make vm-pull → make download-jdbc → make docker-up → make docker-pipeline → make nlp-tagger → make vm-start
+# Run these on the GCP VM after SSH-ing in. Postgres + Spark run natively on the
+# VM (no Docker there — the docker-* targets are for local dev only).
+# Full pipeline: make vm-pull → make vm-pipeline (or vm-pipeline-sample) →
+#                make migrate → make review-generator → make nlp-tagger → make vm-start
 
 vm-pull:
 	git pull origin main
+
+vm-pipeline:
+	spark-submit \
+		--packages org.apache.hadoop:hadoop-aws:3.3.4,com.amazonaws:aws-java-sdk-bundle:1.12.367 \
+		--jars infra/jars/postgresql-42.7.3.jar \
+		pipeline/spark_pipeline.py
+
+vm-pipeline-sample:
+	spark-submit \
+		--packages org.apache.hadoop:hadoop-aws:3.3.4,com.amazonaws:aws-java-sdk-bundle:1.12.367 \
+		--jars infra/jars/postgresql-42.7.3.jar \
+		pipeline/spark_pipeline.py --input s3a://tripadvisor-raw/sample/berlin_sample.csv
 
 vm-start:
 	@pkill -f "uvicorn backend.main" 2>/dev/null || true

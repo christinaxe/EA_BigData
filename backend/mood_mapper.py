@@ -63,9 +63,10 @@ def calculate_mood_scores(answers: dict, rules: dict) -> dict:
     """Accumulate mood scores from questionnaire answers.
 
     Iterates over each question/answer pair and looks up the corresponding
-    mood score increments in rules["questionnaire_mapping"]. Skips q6_dietary
-    (handled separately by get_hard_filters). Unknown question ids or answer
-    keys are warned and skipped rather than raising.
+    mood score increments in rules["questionnaire_mapping"]. Keys starting
+    with "_" (e.g. q6's "_hard_filter", handled by get_hard_filters) are not
+    mood names and are ignored. Unknown question ids or answer keys are
+    warned and skipped rather than raising.
 
     Args:
         answers: Dict mapping question id to answer key.
@@ -79,9 +80,6 @@ def calculate_mood_scores(answers: dict, rules: dict) -> dict:
     scores: dict[str, float] = {}
 
     for q_id, answer_key in answers.items():
-        if q_id == "q6_dietary":
-            continue
-
         if q_id not in questionnaire_mapping:
             logger.warning("Unknown question id '%s' — skipping", q_id)
             continue
@@ -97,6 +95,8 @@ def calculate_mood_scores(answers: dict, rules: dict) -> dict:
 
         mood_deltas = question_answers[answer_key]
         for mood, delta in mood_deltas.items():
+            if mood.startswith("_"):
+                continue
             scores[mood] = scores.get(mood, 0) + delta
 
     return scores

@@ -20,7 +20,7 @@
       "atmosphere":   { "romantic": 2, "cozy_comfort": 1 },
       "value":        { "quick_bite": 2 },
       "service":      { "brunch_social": 1, "cozy_comfort": 2 },
-      "health":       { "health_conscious": 2 }
+      "health":       { "health_conscious": 3 }
     },
     "q4_budget": {
       "cheap":          { "quick_bite": 2 },
@@ -31,14 +31,13 @@
     "q5_adventurousness": {
       "adventurous":      { "adventurous": 3 },
       "familiar":         { "cozy_comfort": 2 },
-      "health_focused":   { "health_conscious": 3 },
       "neutral":          {}
     },
     "q6_dietary": {
-      "_comment": "Dietary answers are hard filters, not mood boosters. Applied independently in Stage 2.",
-      "vegetarian":   { "_hard_filter": "vegetarian_friendly" },
-      "vegan":        { "_hard_filter": "vegan_options" },
-      "gluten_free":  { "_hard_filter": "gluten_free" },
+      "_comment": "Dietary answers set a Stage 2 hard filter (_hard_filter key) and also lean the mood towards health_conscious.",
+      "vegetarian":   { "_hard_filter": "vegetarian_friendly", "health_conscious": 2 },
+      "vegan":        { "_hard_filter": "vegan_options", "health_conscious": 2 },
+      "gluten_free":  { "_hard_filter": "gluten_free", "health_conscious": 1 },
       "none":         {}
     }
   },

@@ -61,11 +61,14 @@ SELECT
     vegan_options,
     gluten_free,
     restaurant_link,
-    SQRT(POWER(latitude - %s, 2) + POWER(longitude - %s, 2)) * 111320 AS distance_m
+    ST_DistanceSphere(geom, ST_SetSRID(ST_MakePoint(%s, %s), 4326)) AS distance_m
 FROM restaurants
-WHERE latitude IS NOT NULL
-  AND longitude IS NOT NULL
-  AND SQRT(POWER(latitude - %s, 2) + POWER(longitude - %s, 2)) * 111320 <= %s
+WHERE geom IS NOT NULL
+  AND ST_DWithin(
+        geom::geography,
+        ST_SetSRID(ST_MakePoint(%s, %s), 4326)::geography,
+        %s
+      )
 """
 
 
@@ -74,9 +77,10 @@ def fetch_candidates(
 ) -> list[dict]:
     """Query all restaurants within radius_km of (lat, lng) using PostGIS.
 
-    Uses ST_DWithin for the spatial filter and ST_DistanceSphere to return
-    the exact distance in metres as distance_m. Returns every row in range
-    without any scoring or filtering applied.
+    Uses ST_DWithin on the geom column for the spatial filter and
+    ST_DistanceSphere to return the exact distance in metres as distance_m.
+    Requires pipeline/migrate_geom.sql to have been applied (creates geom).
+    Returns every row in range without any scoring or filtering applied.
 
     Args:
         lat: User latitude.
@@ -90,7 +94,7 @@ def fetch_candidates(
     with conn.cursor() as cur:
         cur.execute(
             _FETCH_SQL,
-            (lat, lng, lat, lng, radius_km * 1000),
+            (lng, lat, lng, lat, radius_km * 1000),
         )
         columns = [desc[0] for desc in cur.description]
         rows = cur.fetchall()
@@ -109,7 +113,7 @@ def apply_hard_filters(
 
     Filters are applied in this order:
       1. Dietary flags from profile.hard_filters
-      2. Price level (if inputs.price_levels is non-empty)
+      2. Price level (from profile.preferred_price_levels)
       3. Meal time (if inputs.meals is non-empty)
 
     Args:

@@ -6,15 +6,15 @@ The project runs in two environments:
 
 | Environment | Purpose |
 |---|---|
-| **Local machine** | Development, testing UI and backend against local DB |
-| **Google Cloud VM** | Full pipeline, shared Postgres, final demo |
+| **Local machine** | Development, testing UI and backend against local DB (Docker) |
+| **Google Cloud VM** | Full pipeline, shared Postgres, **the demo runs here** — Postgres + Spark run natively (no Docker on the VM) |
 
 ---
 
 ## Prerequisites
 
 - Python 3.11+
-- Docker Desktop (local) / Docker (VM)
+- Docker Desktop (local only — the VM runs everything natively)
 - Git
 
 ---
@@ -37,8 +37,9 @@ POSTGRES_PASSWORD=...
 POSTGRES_DB=ea_db
 
 # Database URLs — switch the last line to change target
+# Local Docker Postgres listens on 5433; the VM's native Postgres on 5432.
 DATABASE_URL_LOCAL=postgresql://ea_user:<password>@localhost:5433/ea_db
-DATABASE_URL_CLOUD=postgresql://ea_user:<password>@34.141.174.251:5433/ea_db
+DATABASE_URL_CLOUD=postgresql://ea_user:<password>@34.141.174.251:5432/ea_db
 DATABASE_URL=${DATABASE_URL_LOCAL}
 
 # API keys
@@ -69,7 +70,19 @@ make smoke-test
 ### Load data (Berlin sample)
 
 ```bash
-make docker-pipeline-sample
+make docker-pipeline-sample   # Spark: R2 → Postgres
+make migrate                  # adds geom (PostGIS) + mood_tags columns — required
+```
+
+`make migrate` must be re-run after **every** pipeline run: Spark writes the
+`restaurants` table in overwrite mode, which drops both columns. Without it,
+`POST /recommend` fails.
+
+Optionally populate reviews and mood tags (needs API keys; the tagger is slow locally):
+
+```bash
+make review-generator LIMIT=100
+make nlp-tagger
 ```
 
 ### Run the app
@@ -120,6 +133,10 @@ make docker-up
 
 ## Google Cloud VM
 
+The VM is the demo environment. Postgres (+ PostGIS) and Spark run **natively**
+there — Docker is not used on the VM. Native Postgres listens on **5432**
+(unlike local Docker's 5433); `DATABASE_URL_CLOUD` in `.env` must use 5432.
+
 ### SSH into the VM
 
 ```bash
@@ -132,11 +149,12 @@ ssh <your-user>@34.141.174.251
 git clone <repo-url>
 cd EA_HWR
 
-# Add .env with production credentials (get from teammate)
+# Add .env with production credentials (get from teammate).
+# On the VM, set DATABASE_URL=${DATABASE_URL_CLOUD} — but pointing at
+# localhost:5432 since Postgres runs on the same machine.
 
+make install
 make download-jdbc
-make docker-up
-make smoke-test
 ```
 
 ### Deploy latest changes
@@ -148,14 +166,17 @@ make vm-pull      # git pull origin main
 ### Run the full pipeline (VM only)
 
 ```bash
-# 1. Load data into Postgres via Spark
-make docker-pipeline          # full dataset
-make docker-pipeline-sample   # Berlin sample only
+# 1. Load data into Postgres via Spark (native spark-submit)
+make vm-pipeline          # full dataset
+make vm-pipeline-sample   # Berlin sample only
 
-# 2. Generate synthetic reviews
+# 2. Apply the DB migration (geom + mood_tags columns) — required after every Spark run
+make migrate
+
+# 3. Generate synthetic reviews
 make review-generator
 
-# 3. Populate mood_tags via NLP tagger (compute-heavy — run on VM)
+# 4. Populate mood_tags via NLP tagger (compute-heavy — run on VM)
 make nlp-tagger
 ```
 
@@ -180,11 +201,13 @@ make vm-stop
 
 | Rule name | Protocol | Port |
 |---|---|---|
-| allow-postgres | TCP | 5433 |
+| allow-postgres | TCP | 5432 |
 | allow-backend | TCP | 8000 |
 | allow-frontend | TCP | 8501 |
 
-`allow-postgres` is already configured. Add `allow-backend` and `allow-frontend` in GCP Console → VPC Network → Firewall.
+Add missing rules in GCP Console → VPC Network → Firewall. Note: native Postgres
+listens on 5432 — if an old `allow-postgres` rule still says 5433 (from the
+Docker-era setup), update it.
 
 ---
 
@@ -195,8 +218,9 @@ Local machine
   ├── make backend    →  FastAPI :8000  →  Postgres (local Docker or VM)
   └── make frontend   →  Streamlit :8501  →  FastAPI :8000
 
-Google Cloud VM
-  ├── Docker: Postgres :5433 + Spark
+Google Cloud VM (demo environment — everything native, no Docker)
+  ├── Postgres + PostGIS :5432 (native)
+  ├── Spark (native spark-submit)
   ├── make backend    →  FastAPI :8000
   └── make frontend   →  Streamlit :8501
 ```

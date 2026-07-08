@@ -5,7 +5,7 @@ Reads the raw TripAdvisor CSV from Cloudflare R2, fixes the original_location
 column-shift parsing bug, cleans/casts all fields, and writes the enriched
 table to PostgreSQL (with a PostGIS geometry column for geo queries).
 
-Run on the Oracle Cloud VM:
+Run on the Google Cloud VM:
     spark-submit \
         --jars /opt/spark/jars/postgresql-42.7.3.jar \
         pipeline/spark_pipeline.py
