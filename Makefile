@@ -120,9 +120,10 @@ vm-pipeline-sample:
 		pipeline/spark_pipeline.py --input s3a://tripadvisor-raw/sample/berlin_sample.csv
 
 vm-start:
-	@pkill -f "[u]vicorn backend.main" 2>/dev/null || true
-	@pkill -f "[s]treamlit run" 2>/dev/null || true
-	@sleep 1
+	@# sudo so it also kills processes started by other teammates on the shared VM
+	@sudo fuser -k 8000/tcp 2>/dev/null || true
+	@sudo fuser -k 8501/tcp 2>/dev/null || true
+	@sleep 2
 	@VM_IP=$$(curl -s ifconfig.me) && \
 	echo "" && \
 	echo "  Frontend: http://$$VM_IP:8501" && \
@@ -132,8 +133,8 @@ vm-start:
 	$(MAKE) frontend
 
 vm-stop:
-	pkill -f "[u]vicorn backend.main" || true
-	pkill -f "[s]treamlit run" || true
+	sudo fuser -k 8000/tcp || true
+	sudo fuser -k 8501/tcp || true
 
 vm-urls:
 	@VM_IP=$$(curl -s ifconfig.me) && \
