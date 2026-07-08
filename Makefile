@@ -120,8 +120,8 @@ vm-pipeline-sample:
 		pipeline/spark_pipeline.py --input s3a://tripadvisor-raw/sample/berlin_sample.csv
 
 vm-start:
-	@pkill -f "uvicorn backend.main" 2>/dev/null || true
-	@pkill -f "streamlit run" 2>/dev/null || true
+	@pkill -f "[u]vicorn backend.main" 2>/dev/null || true
+	@pkill -f "[s]treamlit run" 2>/dev/null || true
 	@sleep 1
 	@VM_IP=$$(curl -s ifconfig.me) && \
 	echo "" && \
@@ -132,8 +132,8 @@ vm-start:
 	$(MAKE) frontend
 
 vm-stop:
-	pkill -f "uvicorn backend.main" || true
-	pkill -f "streamlit run" || true
+	pkill -f "[u]vicorn backend.main" || true
+	pkill -f "[s]treamlit run" || true
 
 vm-urls:
 	@VM_IP=$$(curl -s ifconfig.me) && \
