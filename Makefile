@@ -98,7 +98,7 @@ vm-start:
 	@pkill -f "uvicorn backend.main" 2>/dev/null || true
 	@pkill -f "streamlit run" 2>/dev/null || true
 	@sleep 1
-	@VM_IP=$$(hostname -I | awk '{print $$1}') && \
+	@VM_IP=$$(curl -s ifconfig.me) && \
 	echo "" && \
 	echo "  Frontend: http://$$VM_IP:8501" && \
 	echo "  Backend:  http://$$VM_IP:8000/docs" && \
@@ -111,7 +111,7 @@ vm-stop:
 	pkill -f "streamlit run" || true
 
 vm-urls:
-	@VM_IP=$$(hostname -I | awk '{print $$1}') && \
+	@VM_IP=$$(curl -s ifconfig.me) && \
 	echo "" && \
 	echo "  Frontend: http://$$VM_IP:8501" && \
 	echo "  Backend:  http://$$VM_IP:8000/docs" && \
