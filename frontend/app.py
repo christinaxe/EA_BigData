@@ -75,32 +75,40 @@ st.progress(progress, text=f"Step {st.session_state.step} of {TOTAL_STEPS}")
 if st.session_state.step == 1:
     st.header("🧠 Tell us about your craving")
 
-    q1 = st.radio("What's the occasion?",
+    # Restore previous selections when the user comes back from the results
+    # page — Streamlit forgets widget state once the widget unmounts.
+    saved = st.session_state.get("answers", {})
+
+    def _radio(label, options, q_key):
+        idx = options.index(saved[q_key]) if saved.get(q_key) in options else 0
+        return st.radio(label, options, index=idx)
+
+    q1 = _radio("What's the occasion?",
         ["🕯 Date night or something romantic", "👥 Catching up with friends",
-         "⚡ Quick solo meal", "🌿 Relaxed, no rush"])
+         "⚡ Quick solo meal", "🌿 Relaxed, no rush"], "q1")
 
-    q2 = st.radio("When are you eating?",
+    q2 = _radio("When are you eating?",
         ["☀️ Breakfast or brunch", "🕛 Lunch", "🌙 Dinner",
-         "🍸 Just drinks / late night"])
+         "🍸 Just drinks / late night"], "q2")
 
-    q3 = st.radio("What matters most to you today?",
+    q3 = _radio("What matters most to you today?",
         ["🍽 The food quality", "✨ The atmosphere and vibe",
          "💰 Good value for money", "🤝 Friendly, attentive service",
-         "🥦 Healthy, nutritious food"])
+         "🥦 Healthy, nutritious food"], "q3")
 
-    q4 = st.radio("What's your budget?",
-        ["€ Cheap & cheerful", "€€ Mid-range", "€€€ Treat yourself", "€€€€ Splurge"])
+    q4 = _radio("What's your budget?",
+        ["€ Cheap & cheerful", "€€ Mid-range", "€€€ Treat yourself", "€€€€ Splurge"], "q4")
 
-    q5 = st.radio("How adventurous are you feeling?",
-        ["🗺 Take me somewhere unexpected", "🏠 Something familiar and comforting", "😌 Either is fine"])
+    q5 = _radio("How adventurous are you feeling?",
+        ["🗺 Take me somewhere unexpected", "🏠 Something familiar and comforting", "😌 Either is fine"], "q5")
 
-    q6 = st.radio("Any dietary needs?",
-        ["🍖 No restrictions", "🥗 Vegetarian", "🌱 Vegan", "🌾 Gluten-free"])
+    q6 = _radio("Any dietary needs?",
+        ["🍖 No restrictions", "🥗 Vegetarian", "🌱 Vegan", "🌾 Gluten-free"], "q6")
 
     st.markdown("---")
     st.subheader("📍 Search settings")
 
-    radius_km = st.slider("Search radius (km)", 1, 20, 5)
+    radius_km = st.slider("Search radius (km)", 1, 20, st.session_state.get("radius_km", 5))
 
     if st.button("🔍 Find restaurants"):
         st.session_state.answers = {"q1": q1, "q2": q2, "q3": q3, "q4": q4, "q5": q5, "q6": q6}
@@ -129,6 +137,10 @@ elif st.session_state.step == 2:
       window.parent.scrollTo(0, 0);
     </script>
     """, height=0)
+
+    if st.button("← Back to questions"):
+        st.session_state.step = 1
+        st.rerun()
 
     def call_recommend_api(answers, lat, lng, radius_km, meals):
         import requests
