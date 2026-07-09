@@ -9,6 +9,7 @@ Run from the project root:
 """
 
 import logging
+import re
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -39,36 +40,45 @@ _Q_KEY_MAP = {
 
 _ANSWER_MAP = {
     # q1
-    "🕯 Date night or something romantic":  "date_night",
-    "👥 Catching up with friends":          "friends",
-    "⚡ Quick solo meal":                   "quick_solo",
-    "🌿 Relaxed, no rush":                  "relaxed",
+    "Date night or something romantic":  "date_night",
+    "Catching up with friends":          "friends",
+    "Quick solo meal":                   "quick_solo",
+    "Relaxed, no rush":                  "relaxed",
     # q2
-    "☀️ Breakfast or brunch":               "breakfast_brunch",
-    "🕛 Lunch":                             "lunch",
-    "🌙 Dinner":                            "dinner",
-    "🍸 Just drinks / late night":          "drinks_late",
+    "Breakfast or brunch":               "breakfast_brunch",
+    "Lunch":                             "lunch",
+    "Dinner":                            "dinner",
+    "Just drinks / late night":          "drinks_late",
     # q3
-    "🍽 The food quality":                  "food_quality",
-    "✨ The atmosphere and vibe":            "atmosphere",
-    "💰 Good value for money":              "value",
-    "🤝 Friendly, attentive service":       "service",
-    "🥦 Healthy, nutritious food":          "health",
+    "The food quality":                  "food_quality",
+    "The atmosphere and vibe":           "atmosphere",
+    "Good value for money":              "value",
+    "Friendly, attentive service":       "service",
+    "Healthy, nutritious food":          "health",
     # q4
-    "€ Cheap & cheerful":                   "cheap",
-    "€€ Mid-range":                         "mid_range_low",
-    "€€€ Treat yourself":                   "mid_range_high",
-    "€€€€ Splurge":                         "splurge",
+    "€ Cheap & cheerful":                "cheap",
+    "€€ Mid-range":                      "mid_range_low",
+    "€€€ Treat yourself":                "mid_range_high",
+    "€€€€ Splurge":                      "splurge",
     # q5
-    "🗺 Take me somewhere unexpected":      "adventurous",
-    "🏠 Something familiar and comforting": "familiar",
-    "😌 Either is fine":                    "neutral",
+    "Take me somewhere unexpected":      "adventurous",
+    "Something familiar and comforting": "familiar",
+    "Either is fine":                    "neutral",
     # q6
-    "🍖 No restrictions":                   "none",
-    "🥗 Vegetarian":                        "vegetarian",
-    "🌱 Vegan":                             "vegan",
-    "🌾 Gluten-free":                       "gluten_free",
+    "No restrictions":                   "none",
+    "Vegetarian":                        "vegetarian",
+    "Vegan":                             "vegan",
+    "Gluten-free":                       "gluten_free",
 }
+
+# Frontend labels historically carried a leading emoji ("🕯 Date night …").
+# Strip any leading non-letter prefix so both old and new label styles map —
+# but leave "€…" budget answers untouched (the € prefix is meaningful).
+_EMOJI_PREFIX = re.compile(r"^[^\w€]+", re.UNICODE)
+
+
+def _strip_emoji_prefix(answer: str) -> str:
+    return _EMOJI_PREFIX.sub("", answer).strip()
 
 
 # The dataset only has three price tokens: "€", "€€-€€€", "€€€€".
@@ -86,9 +96,11 @@ def _normalise_answers(answers: dict[str, str]) -> dict[str, str]:
     normalised = {}
     for q_key, answer in answers.items():
         mapped_key = _Q_KEY_MAP.get(q_key, q_key)
-        mapped_answer = _ANSWER_MAP.get(answer, answer)
-        if mapped_answer == answer:
+        stripped = _strip_emoji_prefix(answer)
+        mapped_answer = _ANSWER_MAP.get(stripped)
+        if mapped_answer is None:
             logger.warning("No answer mapping found for '%s' — passing through as-is", answer)
+            mapped_answer = answer
         normalised[mapped_key] = mapped_answer
     return normalised
 

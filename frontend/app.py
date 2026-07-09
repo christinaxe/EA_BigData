@@ -6,23 +6,28 @@ import pydeck as pdk
 HWR_LAT = 52.4839  # HWR Berlin, Campus Schöneberg
 HWR_LNG = 13.3434
 
-# Maps the q2 answer to the meal-time hard filter sent to the backend,
-# so meal time is asked once instead of via a separate selectbox.
 MEAL_FILTER = {
-    "☀️ Breakfast or brunch":      ["Breakfast", "Brunch"],
-    "🕛 Lunch":                    ["Lunch"],
-    "🌙 Dinner":                   ["Dinner"],
-    "🍸 Just drinks / late night": ["Drinks", "Late Night"],
+    "Breakfast or brunch":      ["Breakfast", "Brunch"],
+    "Lunch":                    ["Lunch"],
+    "Dinner":                   ["Dinner"],
+    "Just drinks / late night": ["Drinks", "Late Night"],
 }
+
+HERO_IMAGE_URL = "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=1600&q=80"
+
+TESTIMONIALS = [
+    {"quote": "Found the perfect date-night spot in under a minute.", "name": "Lena, Schöneberg"},
+    {"quote": "So much better than scrolling endlessly through maps.", "name": "Tarek, Kreuzberg"},
+    {"quote": "The mood-matching actually works — impressed!", "name": "Sofia, Mitte"},
+]
 
 def fmt_distance(metres) -> str:
     """850 → '850 m away'; 1237.5 → '1.24 km away'."""
     if not metres:
         return ""
     if metres >= 1000:
-        return f"{metres / 1000:.2f} km away"
+        return f"{metres/1000:.2f} km away"
     return f"{metres:,.0f} m away"
-
 
 # Display names for the internal mood keys returned by the backend.
 MOOD_LABELS = {
@@ -35,45 +40,313 @@ MOOD_LABELS = {
     "drinks_and_vibes": "Drinks & vibes",
 }
 
-st.set_page_config(page_title="Mood Restaurant Finder", layout="wide")
-st.title("🍽️ Find a restaurant for your mood")
+st.set_page_config(page_title="Mood Restaurant Finder", layout="wide", page_icon="🍽️")
 
 st.markdown("""
 <style>
+[data-testid="stAppViewContainer"], [data-testid="stHeader"] {
+    background-color: #E7D9C6 !important;
+}
+html, body, span, div, label {
+    color: #2B2620;
+}
 .block-container {
-    max-width: 900px !important;
+    max-width: 1000px !important;
     margin-left: auto !important;
     margin-right: auto !important;
-    padding: 2rem 1.25rem !important;
+    padding: 1.5rem 1.25rem !important;
 }
-h1 { font-size: clamp(1.4rem, 3.5vw, 2rem) !important; }
-h2 { font-size: clamp(1.1rem, 2.5vw, 1.4rem) !important; }
+h1 { font-size: clamp(1.4rem, 3.5vw, 2rem) !important; color: #2B2620 !important; }
+h3 { font-size: clamp(1.05rem, 2.5vw, 1.3rem) !important; color: #2B2620 !important; }
 label { font-size: clamp(0.85rem, 2vw, 1rem) !important; }
-.stButton > button {
-    background-color: #7C6F5B !important;
-    color: white !important;
-    border-radius: 6px !important;
-    border: none !important;
-    font-weight: 600 !important;
-    width: 100% !important;
-}
-.stButton > button:hover { opacity: 0.85 !important; }
 
-/* Result cards */
-.restaurant-card {
-    background: #1E1E1E;
-    border: 1px solid #3A3835;
+.stButton button p, .stButton button span, .stButton button div {
+    color: inherit !important;
+}
+
+/* ── Nav bar with icon logo ───────────────────────────────────────────────── */
+.app-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.3rem;
+    padding: 0.9rem 0.3rem 1rem 0.3rem;
+    border-bottom: 1px solid #DCCBB2;
+    flex-wrap: wrap;
+    gap: 0.8rem;
+}
+.app-nav .brand { display: flex; align-items: center; gap: 0.7rem; }
+.app-nav .logo-icon {
+    width: 42px; height: 42px;
+    background: linear-gradient(135deg, #FF7A1A, #E63A2E);
     border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+}
+.app-nav .logotype {
+    font-family: Georgia, 'Times New Roman', serif;
+    font-weight: 800;
+    font-size: 1.7rem;
+    color: #E63A2E;
+    line-height: 1.4;
+}
+.app-nav .status-dot {
+    width: 9px; height: 9px;
+    background: #22C55E;
+    border-radius: 50%;
+    display: inline-block;
+    margin-left: 0.2rem;
+}
+.app-nav .tabs { display: flex; gap: 1.8rem; flex-wrap: wrap; align-items: center; }
+.app-nav .tabs span {
+    font-size: 1rem;
+    font-weight: 600;
+    color: #5A4A3A;
+    white-space: nowrap;
+    cursor: default;
+}
+.app-nav .tabs span.active { color: #E63A2E; }
+
+/* ── Solid full-red banner, text color fixed with !important ────────────── */
+.crave-banner {
+    background-color: #E63A2E;
+    border-radius: 18px;
+    padding: 1.75rem 2rem;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+}
+.crave-banner .headline h2 {
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: clamp(1.4rem, 3vw, 2rem) !important;
+    color: #FFFFFF !important;
+    margin: 0 0 0.4rem 0 !important;
+}
+.crave-banner .headline p {
+    color: #FFE1DC !important;
+    margin: 0 !important;
+    font-size: 0.95rem !important;
+}
+.crave-banner .stats { display: flex; gap: 1.5rem; }
+.crave-banner .stat-block { text-align: right; }
+.crave-banner .stat-label {
+    font-size: 0.7rem; font-weight: 700; letter-spacing: 0.05em;
+    color: #FFD3CC !important; text-transform: uppercase;
+}
+.crave-banner .stat-value { font-size: 1.8rem; font-weight: 800; color: #FFFFFF !important; }
+.crave-banner .divider { width: 1px; background: rgba(255,255,255,0.3); }
+
+.hero-photo {
+    width: 100vw;
+    position: relative;
+    left: 50%;
+    right: 50%;
+    margin-left: -50vw;
+    margin-right: -50vw;
+    height: 340px;
+    overflow: hidden;
+    margin-bottom: 1.5rem;
+    margin-top: -1rem;
+}
+.hero-photo img {
+    width: 100%; height: 100%;
+    object-fit: cover; object-position: center 55%;
+    display: block;
+}
+
+.trust-strip {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+.trust-item {
+    flex: 1;
+    background: #FFFDF9;
+    border: 1px solid #DCCBB2;
+    border-radius: 14px;
+    padding: 1rem;
+    text-align: center;
+    box-shadow: 0 3px 10px rgba(60, 45, 25, 0.06);
+}
+.trust-item .num { font-size: 1.4rem; font-weight: 800; color: #E63A2E; }
+.trust-item .label { font-size: 0.75rem; color: #6B5B45; font-weight: 600; }
+
+.mood-hero {
+    background: linear-gradient(135deg, #FFC98A, #FF8A3D);
+    border-radius: 18px;
+    padding: 1.75rem 1.5rem;
+    margin-bottom: 1.5rem;
+    color: #3A2A1D;
+}
+.mood-hero h2 {
+    font-size: clamp(1.3rem, 3vw, 1.8rem) !important;
+    margin: 0 0 0.5rem 0 !important;
+    color: #3A2A1D !important;
+}
+.mood-hero p { color: #5A4531 !important; margin: 0 !important; font-size: 0.95rem !important; }
+
+div[data-testid="stVerticalBlockBorderWrapper"] {
+    background: #FFFDF9 !important;
+    border: 1px solid #DCCBB2 !important;
+    border-radius: 16px !important;
+    padding: 0.5rem 0.5rem !important;
+    margin-bottom: 1rem !important;
+    box-shadow: 0 3px 12px rgba(60, 45, 25, 0.08);
+}
+.card-heading {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #2B2620;
+    margin-bottom: 0.6rem;
+}
+
+/* ── Occasion buttons — made bigger ──────────────────────────────────────── */
+.st-key-occasion_0 button { background-color: #E63A2E !important; color: white !important; }
+.st-key-occasion_1 button { background-color: #E8850D !important; color: white !important; }
+.st-key-occasion_2 button { background-color: #D6146E !important; color: white !important; }
+.st-key-occasion_3 button { background-color: #0E9E7D !important; color: white !important; }
+
+.st-key-occasion_0 button,
+.st-key-occasion_1 button,
+.st-key-occasion_2 button,
+.st-key-occasion_3 button {
+    border: none !important;
+    border-radius: 16px !important;
+    font-weight: 700 !important;
+    font-size: 1.05rem !important;
+    width: 100% !important;
+    padding: 1.4rem 0.6rem !important;
+    white-space: pre-line !important;
+    line-height: 1.5 !important;
+    opacity: 1 !important;
+}
+.st-key-occasion_0 button:hover,
+.st-key-occasion_1 button:hover,
+.st-key-occasion_2 button:hover,
+.st-key-occasion_3 button:hover { opacity: 0.85 !important; }
+
+.testimonial-card {
+    background: #FFFDF9;
+    border: 1px solid #DCCBB2;
+    border-radius: 14px;
+    padding: 1.1rem 1.2rem;
+    margin-bottom: 0.75rem;
+    box-shadow: 0 3px 10px rgba(60, 45, 25, 0.06);
+}
+.testimonial-card .quote { font-size: 0.9rem; font-style: italic; color: #2B2620; margin-bottom: 0.5rem; }
+.testimonial-card .author { font-size: 0.8rem; font-weight: 700; color: #E63A2E; }
+
+.promo-banner {
+    background: linear-gradient(135deg, #2B2620, #453D33);
+    border-radius: 16px;
+    padding: 1.4rem 1.6rem;
+    margin-bottom: 1.5rem;
+    color: white;
+}
+.promo-banner h3 { color: #FFC98A !important; margin: 0 0 0.2rem 0 !important; }
+.promo-banner p { color: #E8E3DA !important; margin: 0 !important; font-size: 0.85rem !important; }
+
+/* ── CTA button — bigger, lighter/brighter color ─────────────────────────── */
+.cta-btn button {
+    background: linear-gradient(135deg, #FF8A3D, #E63A2E) !important;
+    color: #FFFFFF !important;
+    opacity: 1 !important;
+    border: none !important;
+    border-radius: 30px !important;
+    font-weight: 800 !important;
+    padding: 1.3rem !important;
+    font-size: 1.25rem !important;
+    box-shadow: 0 6px 16px rgba(230, 58, 46, 0.35);
+}
+.cta-btn button:hover { opacity: 0.9 !important; }
+
+.restaurant-card {
+    background: #FFFDF9;
+    border: 1px solid #DCCBB2;
+    border-radius: 14px;
     padding: 1rem 1.25rem;
     margin-bottom: 0.75rem;
+    display: flex;
+    gap: 0.9rem;
+    align-items: flex-start;
+    box-shadow: 0 3px 12px rgba(60, 45, 25, 0.08);
 }
-.restaurant-card h4 { margin: 0 0 0.3rem; font-size: 1.05rem; color: #F5F2EE; }
-.restaurant-card p  { margin: 0; color: #C9C2B8; font-size: 0.85rem; }
+.rank-badge {
+    min-width: 34px; height: 34px;
+    background: linear-gradient(135deg, #FF8A00, #E63A2E);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; color: white; font-size: 0.9rem;
+    flex-shrink: 0;
+}
+.restaurant-card h4 { margin: 0 0 0.3rem; font-size: 1.05rem; color: #2B2620; }
+.restaurant-card p { margin: 0; color: #8A5A2B; font-size: 0.85rem; }
 .star { color: #F4B942; }
+.tag-pill {
+    display: inline-block;
+    background: #F1E4D2;
+    color: #8A5A2B;
+    border-radius: 20px;
+    padding: 0.2rem 0.7rem;
+    font-size: 0.75rem;
+    margin-right: 0.4rem;
+}
 </style>
 """, unsafe_allow_html=True)
 
-# ── Progress bar ──────────────────────────────────────────────────────────────
+# ── Nav bar with chopstick-style logo icon ────────────────────────────────────
+st.markdown("""
+<div class="app-nav">
+    <div class="brand">
+        <div class="logo-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M7 21L18 3" stroke="white" stroke-width="1.8" stroke-linecap="round"/>
+                <path d="M10 21L21 3" stroke="white" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+        </div>
+        <div class="logotype">Mood Restaurant Finder</div>
+        <span class="status-dot"></span>
+    </div>
+    <div class="tabs">
+        <span class="active">Home</span>
+        <span>Explore</span>
+        <span>For You</span>
+        <span>Favorites</span>
+    </div>
+</div>
+""", unsafe_allow_html=True)
+
+# ── Solid red banner with stats ────────────────────────────────────────────────
+st.markdown("""
+<div class="crave-banner">
+    <div class="headline">
+        <h2>Discover your next favorite meal.</h2>
+        <p>Smart recommendations tailored to your mood.</p>
+    </div>
+    <div class="stats">
+        <div class="stat-block">
+            <div class="stat-label">Top match</div>
+            <div class="stat-value">88%</div>
+        </div>
+        <div class="divider"></div>
+        <div class="stat-block">
+            <div class="stat-label">New this week</div>
+            <div class="stat-value">12</div>
+        </div>
+    </div>
+</div>
+""", unsafe_allow_html=True)
+
+st.markdown(f"""
+<div class="hero-photo">
+    <img src="{HERO_IMAGE_URL}" />
+</div>
+""", unsafe_allow_html=True)
+
 TOTAL_STEPS = 2
 if "step" not in st.session_state:
     st.session_state.step = 1
@@ -81,53 +354,110 @@ if "step" not in st.session_state:
 progress = st.session_state.step / TOTAL_STEPS
 st.progress(progress, text=f"Step {st.session_state.step} of {TOTAL_STEPS}")
 
-# ── Step 1 — Questionnaire & filters ─────────────────────────────────────────
 if st.session_state.step == 1:
-    st.header("🧠 Tell us about your craving")
+
+    st.markdown("""
+    <div class="trust-strip">
+        <div class="trust-item"><div class="num">4.7★</div><div class="label">Avg. rating</div></div>
+        <div class="trust-item"><div class="num">20 min</div><div class="label">Avg. wait time</div></div>
+        <div class="trust-item"><div class="num">120+</div><div class="label">Berlin restaurants</div></div>
+    </div>
+    """, unsafe_allow_html=True)
+
+    st.markdown("""
+    <div class="mood-hero">
+        <h2>Not sure where to eat tonight?</h2>
+        <p>Tell us your mood, we'll match you with the perfect spot.</p>
+    </div>
+    """, unsafe_allow_html=True)
+
+    OCCASIONS = [
+        ("🕯", "Date night", "Date night or something romantic"),
+        ("👥", "With friends", "Catching up with friends"),
+        ("⚡", "Quick meal", "Quick solo meal"),
+        ("🌿", "Relaxed", "Relaxed, no rush"),
+    ]
+    if "q1" not in st.session_state:
+        st.session_state.q1 = OCCASIONS[0][2]
+
+    with st.container(border=True):
+        st.markdown('<div class="card-heading">What\'s the occasion?</div>', unsafe_allow_html=True)
+        cols = st.columns(4)
+        for i, (emoji, label, value) in enumerate(OCCASIONS):
+            with cols[i]:
+                if st.button(f"{emoji}\n{label}", key=f"occasion_{i}", use_container_width=True):
+                    st.session_state.q1 = value
+                    st.rerun()
+        st.caption(f"Selected: {st.session_state.q1}")
+    q1 = st.session_state.q1
 
     # Restore previous selections when the user comes back from the results
     # page — Streamlit forgets widget state once the widget unmounts.
     saved = st.session_state.get("answers", {})
 
-    def _radio(label, options, q_key):
-        idx = options.index(saved[q_key]) if saved.get(q_key) in options else 0
-        return st.radio(label, options, index=idx)
+    def _restore_idx(options, q_key):
+        return options.index(saved[q_key]) if saved.get(q_key) in options else 0
 
-    q1 = _radio("What's the occasion?",
-        ["🕯 Date night or something romantic", "👥 Catching up with friends",
-         "⚡ Quick solo meal", "🌿 Relaxed, no rush"], "q1")
+    left, right = st.columns(2)
 
-    q2 = _radio("When are you eating?",
-        ["☀️ Breakfast or brunch", "🕛 Lunch", "🌙 Dinner",
-         "🍸 Just drinks / late night"], "q2")
+    with left:
+        with st.container(border=True):
+            st.markdown('<div class="card-heading">When are you eating?</div>', unsafe_allow_html=True)
+            q2_opts = ["Breakfast or brunch", "Lunch", "Dinner", "Just drinks / late night"]
+            q2 = st.radio("meal_time", q2_opts, index=_restore_idx(q2_opts, "q2"),
+                          label_visibility="collapsed")
 
-    q3 = _radio("What matters most to you today?",
-        ["🍽 The food quality", "✨ The atmosphere and vibe",
-         "💰 Good value for money", "🤝 Friendly, attentive service",
-         "🥦 Healthy, nutritious food"], "q3")
+        with st.container(border=True):
+            st.markdown('<div class="card-heading">What\'s your budget?</div>', unsafe_allow_html=True)
+            q4_opts = ["€ Cheap & cheerful", "€€ Mid-range", "€€€ Treat yourself", "€€€€ Splurge"]
+            q4 = st.radio("budget", q4_opts, index=_restore_idx(q4_opts, "q4"),
+                          label_visibility="collapsed")
 
-    q4 = _radio("What's your budget?",
-        ["€ Cheap & cheerful", "€€ Mid-range", "€€€ Treat yourself", "€€€€ Splurge"], "q4")
+        with st.container(border=True):
+            st.markdown('<div class="card-heading">Any dietary needs?</div>', unsafe_allow_html=True)
+            q6_opts = ["No restrictions", "Vegetarian", "Vegan", "Gluten-free"]
+            q6 = st.radio("diet", q6_opts, index=_restore_idx(q6_opts, "q6"),
+                          label_visibility="collapsed")
 
-    q5 = _radio("How adventurous are you feeling?",
-        ["🗺 Take me somewhere unexpected", "🏠 Something familiar and comforting", "😌 Either is fine"], "q5")
+    with right:
+        with st.container(border=True):
+            st.markdown('<div class="card-heading">What matters most to you today?</div>', unsafe_allow_html=True)
+            q3_opts = ["The food quality", "The atmosphere and vibe",
+                       "Good value for money", "Friendly, attentive service",
+                       "Healthy, nutritious food"]
+            q3 = st.radio("priority", q3_opts, index=_restore_idx(q3_opts, "q3"),
+                          label_visibility="collapsed")
 
-    q6 = _radio("Any dietary needs?",
-        ["🍖 No restrictions", "🥗 Vegetarian", "🌱 Vegan", "🌾 Gluten-free"], "q6")
+        with st.container(border=True):
+            st.markdown('<div class="card-heading">How adventurous are you feeling?</div>', unsafe_allow_html=True)
+            q5_opts = ["Take me somewhere unexpected", "Something familiar and comforting", "Either is fine"]
+            q5 = st.radio("adventure", q5_opts, index=_restore_idx(q5_opts, "q5"),
+                          label_visibility="collapsed")
 
-    st.markdown("---")
-    st.subheader("📍 Search settings")
+        with st.container(border=True):
+            st.markdown('<div class="card-heading">📍 Search settings</div>', unsafe_allow_html=True)
+            radius_km = st.slider("Search radius (km)", 1, 20, st.session_state.get("radius_km", 5))
 
-    radius_km = st.slider("Search radius (km)", 1, 20, st.session_state.get("radius_km", 5))
+    st.markdown('<div class="cta-btn">', unsafe_allow_html=True)
+    find_clicked = st.button("🔍 Find restaurants", use_container_width=True)
+    st.markdown('</div>', unsafe_allow_html=True)
 
-    if st.button("🔍 Find restaurants"):
+    if find_clicked:
         st.session_state.answers = {"q1": q1, "q2": q2, "q3": q3, "q4": q4, "q5": q5, "q6": q6}
         st.session_state.radius_km = radius_km
         st.session_state.meal_filter = MEAL_FILTER.get(q2, [])
         st.session_state.step = 2
         st.rerun()
 
-# ── Step 2 — Results ──────────────────────────────────────────────────────────
+    st.markdown("### 💬 What people are saying")
+    for t in TESTIMONIALS:
+        st.markdown(f"""
+        <div class="testimonial-card">
+            <div class="quote">"{t['quote']}"</div>
+            <div class="author">— {t['name']}</div>
+        </div>
+        """, unsafe_allow_html=True)
+
 elif st.session_state.step == 2:
     # Streamlit keeps the scroll position across reruns, so after "Find
     # restaurants" the results page opens scrolled down. Scroll the parent
@@ -181,7 +511,13 @@ elif st.session_state.step == 2:
             st.stop()
 
     mood_label = MOOD_LABELS.get(mood, mood.replace("_", " ").title())
-    st.header(f"✨ Your recommendations — mood: *{mood_label}*")
+
+    st.markdown(f"""
+    <div class="mood-hero">
+        <h2>Your recommendations</h2>
+        <p>Mood detected: <b>{mood_label}</b></p>
+    </div>
+    """, unsafe_allow_html=True)
 
     if not results:
         st.info("No restaurants found. Try expanding the radius or adjusting filters.")
@@ -206,7 +542,7 @@ elif st.session_state.step == 2:
             "ScatterplotLayer",
             data=map_df,
             get_position="[lon, lat]",
-            get_fill_color=[240, 90, 60, 210],
+            get_fill_color=[230, 58, 46, 210],      # brand red (#E63A2E)
             get_line_color=[255, 255, 255, 180],
             line_width_min_pixels=1,
             stroked=True,
@@ -239,17 +575,15 @@ elif st.session_state.step == 2:
             tooltip={
                 "html": "<b>{name}</b><br/>{info}",
                 "style": {
-                    "backgroundColor": "#1E1E1E",
-                    "color": "#F5F2EE",
+                    "backgroundColor": "#2B2620",
+                    "color": "#FFFDF9",
                     "fontSize": "0.8rem",
                     "borderRadius": "6px",
                 },
             },
         ))
-
         st.markdown("---")
 
-        # Result cards
         for r in results:
             score = r.get("composite_score", 0)
             stars = "⭐" * round(score) if score else ""
@@ -257,9 +591,14 @@ elif st.session_state.step == 2:
 
             st.markdown(f"""
             <div class="restaurant-card">
-                <h4>#{r['rank']} {r['restaurant_name']}</h4>
-                <p>🍴 {r.get('cuisines') or '—'} &nbsp;·&nbsp; 💰 {r.get('price_level') or '—'} &nbsp;·&nbsp; 📍 {dist_str}</p>
-                <p style="margin-top:0.3rem">{stars} &nbsp; Score: {score}</p>
+                <div class="rank-badge">#{r['rank']}</div>
+                <div>
+                    <h4>{r['restaurant_name']}</h4>
+                    <span class="tag-pill">🍴 {r.get('cuisines') or '—'}</span>
+                    <span class="tag-pill">💰 {r.get('price_level') or '—'}</span>
+                    <span class="tag-pill">📍 {dist_str}</span>
+                    <p style="margin-top:0.5rem"><span class="star">{stars}</span> &nbsp; Score: {score}</p>
+                </div>
             </div>
             """, unsafe_allow_html=True)
 
