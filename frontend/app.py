@@ -34,7 +34,7 @@ MOOD_LABELS = {
     "drinks_and_vibes": "Drinks & vibes",
 }
 
-st.set_page_config(page_title="MoodFood", layout="wide", page_icon="🍽️")
+st.set_page_config(page_title="FoodMood", layout="wide", page_icon="🍽️")
 
 st.markdown("""
 <style>
@@ -299,7 +299,7 @@ st.markdown("""
                 <path d="M10 21L21 3" stroke="white" stroke-width="1.8" stroke-linecap="round"/>
             </svg>
         </div>
-        <div class="logotype">MoodFood</div>
+        <div class="logotype">FoodMood</div>
         <span class="status-dot"></span>
     </div>
     <div class="tabs">
