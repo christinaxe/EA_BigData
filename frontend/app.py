@@ -7,19 +7,13 @@ HWR_LAT = 52.4839  # HWR Berlin, Campus Schöneberg
 HWR_LNG = 13.3434
 
 MEAL_FILTER = {
-    "Breakfast or brunch":      ["Breakfast", "Brunch"],
-    "Lunch":                    ["Lunch"],
-    "Dinner":                   ["Dinner"],
-    "Just drinks / late night": ["Drinks", "Late Night"],
+    "☀️ Breakfast or brunch":      ["Breakfast", "Brunch"],
+    "🕛 Lunch":                    ["Lunch"],
+    "🌙 Dinner":                   ["Dinner"],
+    "🍸 Just drinks / late night": ["Drinks", "Late Night"],
 }
 
 HERO_IMAGE_URL = "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=1600&q=80"
-
-TESTIMONIALS = [
-    {"quote": "Found the perfect date-night spot in under a minute.", "name": "Lena, Schöneberg"},
-    {"quote": "So much better than scrolling endlessly through maps.", "name": "Tarek, Kreuzberg"},
-    {"quote": "The mood-matching actually works — impressed!", "name": "Sofia, Mitte"},
-]
 
 def fmt_distance(metres) -> str:
     """850 → '850 m away'; 1237.5 → '1.24 km away'."""
@@ -40,15 +34,23 @@ MOOD_LABELS = {
     "drinks_and_vibes": "Drinks & vibes",
 }
 
-st.set_page_config(page_title="Mood Restaurant Finder", layout="wide", page_icon="🍽️")
+st.set_page_config(page_title="MoodFood", layout="wide", page_icon="🍽️")
 
 st.markdown("""
 <style>
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800&display=swap');
+
 [data-testid="stAppViewContainer"], [data-testid="stHeader"] {
     background-color: #E7D9C6 !important;
 }
-html, body, span, div, label {
+html, body, span, div, label, p, button, input {
     color: #2B2620;
+    font-family: 'Nunito', 'Segoe UI', sans-serif;
+}
+/* Radio option text — bigger than Streamlit's default */
+div[role="radiogroup"] label p {
+    font-size: 1.05rem !important;
+    font-weight: 600 !important;
 }
 .block-container {
     max-width: 1000px !important;
@@ -58,7 +60,7 @@ html, body, span, div, label {
 }
 h1 { font-size: clamp(1.4rem, 3.5vw, 2rem) !important; color: #2B2620 !important; }
 h3 { font-size: clamp(1.05rem, 2.5vw, 1.3rem) !important; color: #2B2620 !important; }
-label { font-size: clamp(0.85rem, 2vw, 1rem) !important; }
+label { font-size: clamp(0.95rem, 2vw, 1.1rem) !important; }
 
 .stButton button p, .stButton button span, .stButton button div {
     color: inherit !important;
@@ -198,8 +200,8 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
     box-shadow: 0 3px 12px rgba(60, 45, 25, 0.08);
 }
 .card-heading {
-    font-size: 0.95rem;
-    font-weight: 700;
+    font-size: 1.15rem;
+    font-weight: 800;
     color: #2B2620;
     margin-bottom: 0.6rem;
 }
@@ -228,17 +230,6 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
 .st-key-occasion_1 button:hover,
 .st-key-occasion_2 button:hover,
 .st-key-occasion_3 button:hover { opacity: 0.85 !important; }
-
-.testimonial-card {
-    background: #FFFDF9;
-    border: 1px solid #DCCBB2;
-    border-radius: 14px;
-    padding: 1.1rem 1.2rem;
-    margin-bottom: 0.75rem;
-    box-shadow: 0 3px 10px rgba(60, 45, 25, 0.06);
-}
-.testimonial-card .quote { font-size: 0.9rem; font-style: italic; color: #2B2620; margin-bottom: 0.5rem; }
-.testimonial-card .author { font-size: 0.8rem; font-weight: 700; color: #E63A2E; }
 
 .promo-banner {
     background: linear-gradient(135deg, #2B2620, #453D33);
@@ -283,8 +274,8 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
     font-weight: 700; color: white; font-size: 0.9rem;
     flex-shrink: 0;
 }
-.restaurant-card h4 { margin: 0 0 0.3rem; font-size: 1.05rem; color: #2B2620; }
-.restaurant-card p { margin: 0; color: #8A5A2B; font-size: 0.85rem; }
+.restaurant-card h4 { margin: 0 0 0.3rem; font-size: 1.2rem; color: #2B2620; }
+.restaurant-card p { margin: 0; color: #8A5A2B; font-size: 0.95rem; }
 .star { color: #F4B942; }
 .tag-pill {
     display: inline-block;
@@ -292,7 +283,7 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
     color: #8A5A2B;
     border-radius: 20px;
     padding: 0.2rem 0.7rem;
-    font-size: 0.75rem;
+    font-size: 0.85rem;
     margin-right: 0.4rem;
 }
 </style>
@@ -308,7 +299,7 @@ st.markdown("""
                 <path d="M10 21L21 3" stroke="white" stroke-width="1.8" stroke-linecap="round"/>
             </svg>
         </div>
-        <div class="logotype">Mood Restaurant Finder</div>
+        <div class="logotype">MoodFood</div>
         <span class="status-dot"></span>
     </div>
     <div class="tabs">
@@ -388,7 +379,21 @@ if st.session_state.step == 1:
                 if st.button(f"{emoji}\n{label}", key=f"occasion_{i}", use_container_width=True):
                     st.session_state.q1 = value
                     st.rerun()
-        st.caption(f"Selected: {st.session_state.q1}")
+
+    # Highlight the selected occasion button: dark ring + full colour, while
+    # the unselected ones are dimmed. Injected per-run since selection lives
+    # in session state.
+    sel = next((i for i, (_, _, v) in enumerate(OCCASIONS) if v == st.session_state.q1), 0)
+    dimmed = ", ".join(f".st-key-occasion_{i} button" for i in range(len(OCCASIONS)) if i != sel)
+    st.markdown(f"""
+    <style>
+    .st-key-occasion_{sel} button {{
+        box-shadow: 0 0 0 4px #2B2620 !important;
+        transform: scale(1.03);
+    }}
+    {dimmed} {{ opacity: 0.45 !important; }}
+    </style>
+    """, unsafe_allow_html=True)
     q1 = st.session_state.q1
 
     # Restore previous selections when the user comes back from the results
@@ -403,7 +408,7 @@ if st.session_state.step == 1:
     with left:
         with st.container(border=True):
             st.markdown('<div class="card-heading">When are you eating?</div>', unsafe_allow_html=True)
-            q2_opts = ["Breakfast or brunch", "Lunch", "Dinner", "Just drinks / late night"]
+            q2_opts = ["☀️ Breakfast or brunch", "🕛 Lunch", "🌙 Dinner", "🍸 Just drinks / late night"]
             q2 = st.radio("meal_time", q2_opts, index=_restore_idx(q2_opts, "q2"),
                           label_visibility="collapsed")
 
@@ -415,22 +420,22 @@ if st.session_state.step == 1:
 
         with st.container(border=True):
             st.markdown('<div class="card-heading">Any dietary needs?</div>', unsafe_allow_html=True)
-            q6_opts = ["No restrictions", "Vegetarian", "Vegan", "Gluten-free"]
+            q6_opts = ["🍖 No restrictions", "🥗 Vegetarian", "🌱 Vegan", "🌾 Gluten-free"]
             q6 = st.radio("diet", q6_opts, index=_restore_idx(q6_opts, "q6"),
                           label_visibility="collapsed")
 
     with right:
         with st.container(border=True):
             st.markdown('<div class="card-heading">What matters most to you today?</div>', unsafe_allow_html=True)
-            q3_opts = ["The food quality", "The atmosphere and vibe",
-                       "Good value for money", "Friendly, attentive service",
-                       "Healthy, nutritious food"]
+            q3_opts = ["🍽 The food quality", "✨ The atmosphere and vibe",
+                       "💰 Good value for money", "🤝 Friendly, attentive service",
+                       "🥦 Healthy, nutritious food"]
             q3 = st.radio("priority", q3_opts, index=_restore_idx(q3_opts, "q3"),
                           label_visibility="collapsed")
 
         with st.container(border=True):
             st.markdown('<div class="card-heading">How adventurous are you feeling?</div>', unsafe_allow_html=True)
-            q5_opts = ["Take me somewhere unexpected", "Something familiar and comforting", "Either is fine"]
+            q5_opts = ["🗺 Take me somewhere unexpected", "🏠 Something familiar and comforting", "😌 Either is fine"]
             q5 = st.radio("adventure", q5_opts, index=_restore_idx(q5_opts, "q5"),
                           label_visibility="collapsed")
 
@@ -448,15 +453,6 @@ if st.session_state.step == 1:
         st.session_state.meal_filter = MEAL_FILTER.get(q2, [])
         st.session_state.step = 2
         st.rerun()
-
-    st.markdown("### 💬 What people are saying")
-    for t in TESTIMONIALS:
-        st.markdown(f"""
-        <div class="testimonial-card">
-            <div class="quote">"{t['quote']}"</div>
-            <div class="author">— {t['name']}</div>
-        </div>
-        """, unsafe_allow_html=True)
 
 elif st.session_state.step == 2:
     # Streamlit keeps the scroll position across reruns, so after "Find
