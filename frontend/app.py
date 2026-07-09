@@ -1,5 +1,7 @@
 import streamlit as st
+import streamlit.components.v1 as components
 import pandas as pd
+import pydeck as pdk
 
 HWR_LAT = 52.4839  # HWR Berlin, Campus Schöneberg
 HWR_LNG = 13.3434
@@ -389,39 +391,52 @@ if st.session_state.step == 1:
         st.caption(f"Selected: {st.session_state.q1}")
     q1 = st.session_state.q1
 
+    # Restore previous selections when the user comes back from the results
+    # page — Streamlit forgets widget state once the widget unmounts.
+    saved = st.session_state.get("answers", {})
+
+    def _restore_idx(options, q_key):
+        return options.index(saved[q_key]) if saved.get(q_key) in options else 0
+
     left, right = st.columns(2)
 
     with left:
         with st.container(border=True):
             st.markdown('<div class="card-heading">When are you eating?</div>', unsafe_allow_html=True)
-            q2 = st.radio("meal_time", ["Breakfast or brunch", "Lunch", "Dinner", "Just drinks / late night"],
+            q2_opts = ["Breakfast or brunch", "Lunch", "Dinner", "Just drinks / late night"]
+            q2 = st.radio("meal_time", q2_opts, index=_restore_idx(q2_opts, "q2"),
                           label_visibility="collapsed")
 
         with st.container(border=True):
             st.markdown('<div class="card-heading">What\'s your budget?</div>', unsafe_allow_html=True)
-            q4 = st.radio("budget", ["€ Cheap & cheerful", "€€ Mid-range", "€€€ Treat yourself", "€€€€ Splurge"],
+            q4_opts = ["€ Cheap & cheerful", "€€ Mid-range", "€€€ Treat yourself", "€€€€ Splurge"]
+            q4 = st.radio("budget", q4_opts, index=_restore_idx(q4_opts, "q4"),
                           label_visibility="collapsed")
 
         with st.container(border=True):
             st.markdown('<div class="card-heading">Any dietary needs?</div>', unsafe_allow_html=True)
-            q6 = st.radio("diet", ["No restrictions", "Vegetarian", "Vegan", "Gluten-free"],
+            q6_opts = ["No restrictions", "Vegetarian", "Vegan", "Gluten-free"]
+            q6 = st.radio("diet", q6_opts, index=_restore_idx(q6_opts, "q6"),
                           label_visibility="collapsed")
 
     with right:
         with st.container(border=True):
             st.markdown('<div class="card-heading">What matters most to you today?</div>', unsafe_allow_html=True)
-            q3 = st.radio("priority", ["The food quality", "The atmosphere and vibe",
-                          "Good value for money", "Friendly, attentive service",
-                          "Healthy, nutritious food"], label_visibility="collapsed")
+            q3_opts = ["The food quality", "The atmosphere and vibe",
+                       "Good value for money", "Friendly, attentive service",
+                       "Healthy, nutritious food"]
+            q3 = st.radio("priority", q3_opts, index=_restore_idx(q3_opts, "q3"),
+                          label_visibility="collapsed")
 
         with st.container(border=True):
             st.markdown('<div class="card-heading">How adventurous are you feeling?</div>', unsafe_allow_html=True)
-            q5 = st.radio("adventure", ["Take me somewhere unexpected", "Something familiar and comforting", "Either is fine"],
+            q5_opts = ["Take me somewhere unexpected", "Something familiar and comforting", "Either is fine"]
+            q5 = st.radio("adventure", q5_opts, index=_restore_idx(q5_opts, "q5"),
                           label_visibility="collapsed")
 
         with st.container(border=True):
             st.markdown('<div class="card-heading">📍 Search settings</div>', unsafe_allow_html=True)
-            radius_km = st.slider("Search radius (km)", 1, 20, 5)
+            radius_km = st.slider("Search radius (km)", 1, 20, st.session_state.get("radius_km", 5))
 
     st.markdown('<div class="cta-btn">', unsafe_allow_html=True)
     find_clicked = st.button("🔍 Find restaurants", use_container_width=True)
@@ -444,6 +459,29 @@ if st.session_state.step == 1:
         """, unsafe_allow_html=True)
 
 elif st.session_state.step == 2:
+    # Streamlit keeps the scroll position across reruns, so after "Find
+    # restaurants" the results page opens scrolled down. Scroll the parent
+    # app container back to the top (selector varies across Streamlit versions).
+    components.html("""
+    <script>
+      const doc = window.parent.document;
+      const targets = [
+          doc.querySelector('section.main'),
+          doc.querySelector('[data-testid="stAppViewContainer"]'),
+          doc.querySelector('.stMain'),
+          doc.scrollingElement,
+      ];
+      for (const el of targets) {
+          if (el) el.scrollTo({top: 0, left: 0, behavior: 'instant'});
+      }
+      window.parent.scrollTo(0, 0);
+    </script>
+    """, height=0)
+
+    if st.button("← Back to questions"):
+        st.session_state.step = 1
+        st.rerun()
+
     def call_recommend_api(answers, lat, lng, radius_km, meals):
         import requests
         payload = {
@@ -472,7 +510,7 @@ elif st.session_state.step == 2:
                 st.rerun()
             st.stop()
 
-    mood_label = MOOD_LABELS.get(mood, mood)
+    mood_label = MOOD_LABELS.get(mood, mood.replace("_", " ").title())
 
     st.markdown(f"""
     <div class="mood-hero">
@@ -484,8 +522,66 @@ elif st.session_state.step == 2:
     if not results:
         st.info("No restaurants found. Try expanding the radius or adjusting filters.")
     else:
-        map_df = pd.DataFrame([{"lat": r["latitude"], "lon": r["longitude"]} for r in results])
-        st.map(map_df)
+        # Map — pydeck instead of st.map so the dots get hover tooltips
+        map_df = pd.DataFrame([{
+            "lat":  r["latitude"],
+            "lon":  r["longitude"],
+            "name": f"#{r['rank']} {r['restaurant_name']}",
+            "info": f"🍴 {r.get('cuisines') or '—'} · 💰 {r.get('price_level') or '—'}"
+                    f" · 📍 {fmt_distance(r.get('distance_m'))}",
+        } for r in results])
+
+        user_df = pd.DataFrame([{
+            "lat":  HWR_LAT,
+            "lon":  HWR_LNG,
+            "name": "📍 You are here",
+            "info": "HWR Berlin, Campus Schöneberg",
+        }])
+
+        restaurants_layer = pdk.Layer(
+            "ScatterplotLayer",
+            data=map_df,
+            get_position="[lon, lat]",
+            get_fill_color=[230, 58, 46, 210],      # brand red (#E63A2E)
+            get_line_color=[255, 255, 255, 180],
+            line_width_min_pixels=1,
+            stroked=True,
+            radius_min_pixels=7,
+            radius_max_pixels=14,
+            pickable=True,          # enables hover
+        )
+
+        user_layer = pdk.Layer(
+            "ScatterplotLayer",
+            data=user_df,
+            get_position="[lon, lat]",
+            get_fill_color=[0, 122, 255, 230],
+            get_line_color=[255, 255, 255, 255],
+            line_width_min_pixels=2,
+            stroked=True,
+            radius_min_pixels=9,
+            radius_max_pixels=16,
+            pickable=True,
+        )
+
+        # Fit the view around the restaurants AND the user's position
+        all_points = pd.concat([map_df[["lon", "lat"]], user_df[["lon", "lat"]]])
+        view = pdk.data_utils.compute_view(all_points)
+        view.zoom = min(view.zoom, 15)
+
+        st.pydeck_chart(pdk.Deck(
+            layers=[restaurants_layer, user_layer],
+            initial_view_state=view,
+            tooltip={
+                "html": "<b>{name}</b><br/>{info}",
+                "style": {
+                    "backgroundColor": "#2B2620",
+                    "color": "#FFFDF9",
+                    "fontSize": "0.8rem",
+                    "borderRadius": "6px",
+                },
+            },
+        ))
         st.markdown("---")
 
         for r in results:
@@ -498,8 +594,8 @@ elif st.session_state.step == 2:
                 <div class="rank-badge">#{r['rank']}</div>
                 <div>
                     <h4>{r['restaurant_name']}</h4>
-                    <span class="tag-pill">🍴 {r.get('cuisines','—')}</span>
-                    <span class="tag-pill">💰 {r.get('price_level','—')}</span>
+                    <span class="tag-pill">🍴 {r.get('cuisines') or '—'}</span>
+                    <span class="tag-pill">💰 {r.get('price_level') or '—'}</span>
                     <span class="tag-pill">📍 {dist_str}</span>
                     <p style="margin-top:0.5rem"><span class="star">{stars}</span> &nbsp; Score: {score}</p>
                 </div>
