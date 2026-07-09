@@ -69,7 +69,7 @@ Streamlit map view
 
 ### Stage 2 — Filter & Rank (`backend/recommender.py`)
 1. **Fetch candidates** — PostGIS radius query around user location (`ST_DWithin` / `ST_DistanceSphere` on the `geom` column)
-2. **Hard filters** — dietary requirements (vegetarian/vegan/gluten-free from `MoodProfile.hard_filters`), price level (from the mood profile's `preferred_price_levels`), meal time (derived from the q2 answer in the frontend)
+2. **Hard filters** — dietary requirements (vegetarian/vegan/gluten-free from `MoodProfile.hard_filters`), user budget from q4 (restaurants without a price_level pass through), meal time (derived from the q2 answer in the frontend). The mood profile's `preferred_price_levels` is a soft scoring boost, not a filter.
 3. **Score each restaurant:**
    - `weighted_rating` — dot product of `attribute_weights` × sub-ratings (food, service, value, atmosphere), normalised by 5.0
    - `boost_score` — +0.05 per cuisine/feature match, −0.05 per penalised match, clamped to [−0.3, 0.3]

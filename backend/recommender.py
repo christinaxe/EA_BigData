@@ -22,6 +22,7 @@ class RecommendationInputs:
     lng: float
     radius_km: float = 2.0
     meals: list[str] = field(default_factory=list)
+    price_levels: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -113,7 +114,8 @@ def apply_hard_filters(
 
     Filters are applied in this order:
       1. Dietary flags from profile.hard_filters
-      2. Price level (from profile.preferred_price_levels)
+      2. Price level — user budget from inputs.price_levels; restaurants
+         without a price_level pass through (never dropped for missing data)
       3. Meal time (if inputs.meals is non-empty)
 
     Args:
@@ -139,15 +141,19 @@ def apply_hard_filters(
                 column, dropped, len(result),
             )
 
-    # 2. Price level — driven by mood profile's preferred_price_levels
-    if profile.preferred_price_levels:
+    # 2. Price level — the user's budget (q4). The mood profile's
+    # preferred_price_levels is a soft boost in score_restaurant, not a filter.
+    if inputs.price_levels:
         before = len(result)
-        result = [r for r in result if r.get("price_level") in profile.preferred_price_levels]
+        result = [
+            r for r in result
+            if not r.get("price_level") or r.get("price_level") in inputs.price_levels
+        ]
         dropped = before - len(result)
         if dropped:
             logger.debug(
-                "Price filter %s dropped %d restaurant(s) (%d remaining)",
-                profile.preferred_price_levels, dropped, len(result),
+                "Budget filter %s dropped %d restaurant(s) (%d remaining)",
+                inputs.price_levels, dropped, len(result),
             )
 
     # 3. Meal time
@@ -183,7 +189,8 @@ def score_restaurant(
         sub-ratings (food, service, value, atmosphere), normalised by 5.0.
 
     Signal 2 — boost_score:
-        +0.05 per cuisine/feature boost match, -0.05 per penalised match,
+        +0.05 per cuisine/feature boost match, +0.05 if the price level matches
+        the mood's preferred_price_levels, -0.05 per penalised match,
         clamped to [-0.3, 0.3].
 
     Signal 3 — nlp_bonus:
@@ -219,6 +226,8 @@ def score_restaurant(
     for feat in profile.penalise_features:
         if feat.lower() in features_str:
             boost -= 0.05
+    if restaurant.get("price_level") in profile.preferred_price_levels:
+        boost += 0.05
 
     boost_score = max(-0.3, min(0.3, boost))
 
@@ -352,7 +361,10 @@ if __name__ == "__main__":
         mood_scores={"romantic": 8, "cozy_comfort": 4, "adventurous": 1},
     )
 
-    inputs = RecommendationInputs(lat=52.5200, lng=13.4050, radius_km=2.0)
+    inputs = RecommendationInputs(
+        lat=52.5200, lng=13.4050, radius_km=2.0,
+        price_levels=["€€-€€€", "€€€€"],  # splurge-ish budget
+    )
 
     # Hardcoded candidates — bypasses fetch_candidates (no real DB needed)
     mock_candidates = [

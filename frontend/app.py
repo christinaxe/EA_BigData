@@ -19,6 +19,25 @@ TESTIMONIALS = [
     {"quote": "The mood-matching actually works — impressed!", "name": "Sofia, Mitte"},
 ]
 
+def fmt_distance(metres) -> str:
+    """850 → '850 m away'; 1237.5 → '1.24 km away'."""
+    if not metres:
+        return ""
+    if metres >= 1000:
+        return f"{metres/1000:.2f} km away"
+    return f"{metres:,.0f} m away"
+
+# Display names for the internal mood keys returned by the backend.
+MOOD_LABELS = {
+    "romantic":         "Romantic",
+    "quick_bite":       "Quick bite",
+    "brunch_social":    "Social brunch",
+    "cozy_comfort":     "Cozy comfort",
+    "adventurous":      "Adventurous",
+    "health_conscious": "Health-conscious",
+    "drinks_and_vibes": "Drinks & vibes",
+}
+
 st.set_page_config(page_title="Mood Restaurant Finder", layout="wide", page_icon="🍽️")
 
 st.markdown("""
@@ -263,6 +282,8 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
     flex-shrink: 0;
 }
 .restaurant-card h4 { margin: 0 0 0.3rem; font-size: 1.05rem; color: #2B2620; }
+.restaurant-card p { margin: 0; color: #8A5A2B; font-size: 0.85rem; }
+.star { color: #F4B942; }
 .tag-pill {
     display: inline-block;
     background: #F1E4D2;
@@ -451,10 +472,12 @@ elif st.session_state.step == 2:
                 st.rerun()
             st.stop()
 
+    mood_label = MOOD_LABELS.get(mood, mood)
+
     st.markdown(f"""
     <div class="mood-hero">
         <h2>Your recommendations</h2>
-        <p>Mood detected: <b>{mood}</b></p>
+        <p>Mood detected: <b>{mood_label}</b></p>
     </div>
     """, unsafe_allow_html=True)
 
@@ -468,8 +491,7 @@ elif st.session_state.step == 2:
         for r in results:
             score = r.get("composite_score", 0)
             stars = "⭐" * round(score) if score else ""
-            distance = r.get("distance_m", "")
-            dist_str = f"{distance}m away" if distance else ""
+            dist_str = fmt_distance(r.get("distance_m"))
 
             st.markdown(f"""
             <div class="restaurant-card">
@@ -479,7 +501,7 @@ elif st.session_state.step == 2:
                     <span class="tag-pill">🍴 {r.get('cuisines','—')}</span>
                     <span class="tag-pill">💰 {r.get('price_level','—')}</span>
                     <span class="tag-pill">📍 {dist_str}</span>
-                    <p style="margin-top:0.5rem">{stars} &nbsp; Score: {score}</p>
+                    <p style="margin-top:0.5rem"><span class="star">{stars}</span> &nbsp; Score: {score}</p>
                 </div>
             </div>
             """, unsafe_allow_html=True)

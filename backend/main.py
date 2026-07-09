@@ -71,6 +71,17 @@ _ANSWER_MAP = {
 }
 
 
+# The dataset only has three price tokens: "€", "€€-€€€", "€€€€".
+# Maps the q4 budget answer to the price levels the user is willing to pay —
+# used as a hard filter in Stage 2 (restaurants without a price pass through).
+_BUDGET_PRICE_LEVELS = {
+    "cheap":          ["€"],
+    "mid_range_low":  ["€", "€€-€€€"],
+    "mid_range_high": ["€", "€€-€€€"],
+    "splurge":        ["€", "€€-€€€", "€€€€"],
+}
+
+
 def _normalise_answers(answers: dict[str, str]) -> dict[str, str]:
     normalised = {}
     for q_key, answer in answers.items():
@@ -131,8 +142,9 @@ def recommend(request: RecommendRequest):
     )
 
     rules_path = str(Path(__file__).parent.parent / "config" / "mood_rules.json")
+    normalised = _normalise_answers(request.answers)
     try:
-        profile = map_answers(_normalise_answers(request.answers), rules_path=rules_path)
+        profile = map_answers(normalised, rules_path=rules_path)
     except (KeyError, FileNotFoundError) as exc:
         raise HTTPException(status_code=422, detail=str(exc))
 
@@ -143,6 +155,7 @@ def recommend(request: RecommendRequest):
         lng=request.lng,
         radius_km=request.radius_km,
         meals=request.meals,
+        price_levels=_BUDGET_PRICE_LEVELS.get(normalised.get("q4_budget"), []),
     )
 
     try:
