@@ -1,6 +1,7 @@
 import streamlit as st
 import streamlit.components.v1 as components
 import pandas as pd
+import pydeck as pdk
 
 HWR_LAT = 52.4839  # HWR Berlin, Campus Schöneberg
 HWR_LNG = 13.3434
@@ -176,9 +177,66 @@ elif st.session_state.step == 2:
     if not results:
         st.info("No restaurants found. Try expanding the radius or adjusting filters.")
     else:
-        # Map
-        map_df = pd.DataFrame([{"lat": r["latitude"], "lon": r["longitude"]} for r in results])
-        st.map(map_df)
+        # Map — pydeck instead of st.map so the dots get hover tooltips
+        map_df = pd.DataFrame([{
+            "lat":  r["latitude"],
+            "lon":  r["longitude"],
+            "name": f"#{r['rank']} {r['restaurant_name']}",
+            "info": f"🍴 {r.get('cuisines') or '—'} · 💰 {r.get('price_level') or '—'}"
+                    f" · 📍 {r.get('distance_m', 0):,.0f} m away",
+        } for r in results])
+
+        user_df = pd.DataFrame([{
+            "lat":  HWR_LAT,
+            "lon":  HWR_LNG,
+            "name": "📍 You are here",
+            "info": "HWR Berlin, Campus Schöneberg",
+        }])
+
+        restaurants_layer = pdk.Layer(
+            "ScatterplotLayer",
+            data=map_df,
+            get_position="[lon, lat]",
+            get_fill_color=[240, 90, 60, 210],
+            get_line_color=[255, 255, 255, 180],
+            line_width_min_pixels=1,
+            stroked=True,
+            radius_min_pixels=7,
+            radius_max_pixels=14,
+            pickable=True,          # enables hover
+        )
+
+        user_layer = pdk.Layer(
+            "ScatterplotLayer",
+            data=user_df,
+            get_position="[lon, lat]",
+            get_fill_color=[0, 122, 255, 230],
+            get_line_color=[255, 255, 255, 255],
+            line_width_min_pixels=2,
+            stroked=True,
+            radius_min_pixels=9,
+            radius_max_pixels=16,
+            pickable=True,
+        )
+
+        # Fit the view around the restaurants AND the user's position
+        all_points = pd.concat([map_df[["lon", "lat"]], user_df[["lon", "lat"]]])
+        view = pdk.data_utils.compute_view(all_points)
+        view.zoom = min(view.zoom, 15)
+
+        st.pydeck_chart(pdk.Deck(
+            layers=[restaurants_layer, user_layer],
+            initial_view_state=view,
+            tooltip={
+                "html": "<b>{name}</b><br/>{info}",
+                "style": {
+                    "backgroundColor": "#1E1E1E",
+                    "color": "#F5F2EE",
+                    "fontSize": "0.8rem",
+                    "borderRadius": "6px",
+                },
+            },
+        ))
 
         st.markdown("---")
 
