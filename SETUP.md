@@ -39,7 +39,7 @@ POSTGRES_DB=ea_db
 # Database URLs — switch the last line to change target
 # Local Docker Postgres listens on 5433; the VM's native Postgres on 5432.
 DATABASE_URL_LOCAL=postgresql://ea_user:<password>@localhost:5433/ea_db
-DATABASE_URL_CLOUD=postgresql://ea_user:<password>@34.141.174.251:5432/ea_db
+DATABASE_URL_CLOUD=postgresql://ea_user:<password>@34.91.219.201:5432/ea_db
 DATABASE_URL=${DATABASE_URL_LOCAL}
 
 # API keys
@@ -140,7 +140,7 @@ there — Docker is not used on the VM. Native Postgres listens on **5432**
 ### SSH into the VM
 
 ```bash
-ssh <your-user>@34.141.174.251
+ssh <your-user>@34.91.219.201
 ```
 
 ### First-time VM setup
@@ -188,8 +188,8 @@ make vm-start
 
 This starts FastAPI (port 8000) and Streamlit (port 8501) in the background.
 
-- Frontend: http://34.141.174.251:8501
-- Backend API docs: http://34.141.174.251:8000/docs
+- Frontend: http://34.91.219.201:8501
+- Backend API docs: http://34.91.219.201:8000/docs
 
 ### Stop the app
 

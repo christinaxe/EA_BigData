@@ -1,4 +1,5 @@
 import streamlit as st
+import streamlit.components.v1 as components
 import pandas as pd
 
 HWR_LAT = 52.4839  # HWR Berlin, Campus Schöneberg
@@ -11,6 +12,17 @@ MEAL_FILTER = {
     "🕛 Lunch":                    ["Lunch"],
     "🌙 Dinner":                   ["Dinner"],
     "🍸 Just drinks / late night": ["Drinks", "Late Night"],
+}
+
+# Display names for the internal mood keys returned by the backend.
+MOOD_LABELS = {
+    "romantic":         "Romantic",
+    "quick_bite":       "Quick bite",
+    "brunch_social":    "Social brunch",
+    "cozy_comfort":     "Cozy comfort",
+    "adventurous":      "Adventurous",
+    "health_conscious": "Health-conscious",
+    "drinks_and_vibes": "Drinks & vibes",
 }
 
 st.set_page_config(page_title="Mood Restaurant Finder", layout="wide")
@@ -45,8 +57,8 @@ label { font-size: clamp(0.85rem, 2vw, 1rem) !important; }
     padding: 1rem 1.25rem;
     margin-bottom: 0.75rem;
 }
-.restaurant-card h4 { margin: 0 0 0.3rem; font-size: 1.05rem; }
-.restaurant-card p  { margin: 0; color: #A09890; font-size: 0.85rem; }
+.restaurant-card h4 { margin: 0 0 0.3rem; font-size: 1.05rem; color: #F5F2EE; }
+.restaurant-card p  { margin: 0; color: #C9C2B8; font-size: 0.85rem; }
 .star { color: #F4B942; }
 </style>
 """, unsafe_allow_html=True)
@@ -99,6 +111,25 @@ if st.session_state.step == 1:
 
 # ── Step 2 — Results ──────────────────────────────────────────────────────────
 elif st.session_state.step == 2:
+    # Streamlit keeps the scroll position across reruns, so after "Find
+    # restaurants" the results page opens scrolled down. Scroll the parent
+    # app container back to the top (selector varies across Streamlit versions).
+    components.html("""
+    <script>
+      const doc = window.parent.document;
+      const targets = [
+          doc.querySelector('section.main'),
+          doc.querySelector('[data-testid="stAppViewContainer"]'),
+          doc.querySelector('.stMain'),
+          doc.scrollingElement,
+      ];
+      for (const el of targets) {
+          if (el) el.scrollTo({top: 0, left: 0, behavior: 'instant'});
+      }
+      window.parent.scrollTo(0, 0);
+    </script>
+    """, height=0)
+
     def call_recommend_api(answers, lat, lng, radius_km, meals):
         import requests
         payload = {
@@ -127,7 +158,8 @@ elif st.session_state.step == 2:
                 st.rerun()
             st.stop()
 
-    st.header(f"✨ Your recommendations — mood: *{mood}*")
+    mood_label = MOOD_LABELS.get(mood, mood.replace("_", " ").title())
+    st.header(f"✨ Your recommendations — mood: *{mood_label}*")
 
     if not results:
         st.info("No restaurants found. Try expanding the radius or adjusting filters.")
@@ -143,7 +175,7 @@ elif st.session_state.step == 2:
             score = r.get("composite_score", 0)
             stars = "⭐" * round(score) if score else ""
             distance = r.get("distance_m", "")
-            dist_str = f"{distance}m away" if distance else ""
+            dist_str = f"{distance:,.0f} m away" if distance else ""
 
             st.markdown(f"""
             <div class="restaurant-card">
