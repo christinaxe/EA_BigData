@@ -15,6 +15,15 @@ MEAL_FILTER = {
     "🍸 Just drinks / late night": ["Drinks", "Late Night"],
 }
 
+def fmt_distance(metres) -> str:
+    """850 → '850 m away'; 1237.5 → '1.24 km away'."""
+    if not metres:
+        return ""
+    if metres >= 1000:
+        return f"{metres / 1000:.2f} km away"
+    return f"{metres:,.0f} m away"
+
+
 # Display names for the internal mood keys returned by the backend.
 MOOD_LABELS = {
     "romantic":         "Romantic",
@@ -183,7 +192,7 @@ elif st.session_state.step == 2:
             "lon":  r["longitude"],
             "name": f"#{r['rank']} {r['restaurant_name']}",
             "info": f"🍴 {r.get('cuisines') or '—'} · 💰 {r.get('price_level') or '—'}"
-                    f" · 📍 {r.get('distance_m', 0):,.0f} m away",
+                    f" · 📍 {fmt_distance(r.get('distance_m'))}",
         } for r in results])
 
         user_df = pd.DataFrame([{
@@ -244,13 +253,12 @@ elif st.session_state.step == 2:
         for r in results:
             score = r.get("composite_score", 0)
             stars = "⭐" * round(score) if score else ""
-            distance = r.get("distance_m", "")
-            dist_str = f"{distance:,.0f} m away" if distance else ""
+            dist_str = fmt_distance(r.get("distance_m"))
 
             st.markdown(f"""
             <div class="restaurant-card">
                 <h4>#{r['rank']} {r['restaurant_name']}</h4>
-                <p>🍴 {r.get('cuisines','—')} &nbsp;·&nbsp; 💰 {r.get('price_level','—')} &nbsp;·&nbsp; 📍 {dist_str}</p>
+                <p>🍴 {r.get('cuisines') or '—'} &nbsp;·&nbsp; 💰 {r.get('price_level') or '—'} &nbsp;·&nbsp; 📍 {dist_str}</p>
                 <p style="margin-top:0.3rem">{stars} &nbsp; Score: {score}</p>
             </div>
             """, unsafe_allow_html=True)
