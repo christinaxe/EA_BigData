@@ -1,7 +1,8 @@
 .PHONY: install ingest sample pipeline backend frontend notebook \
         docker-up docker-down docker-logs smoke-test download-jdbc \
         docker-pipeline docker-pipeline-sample migrate review-generator nlp-tagger \
-        vm-pull vm-pipeline vm-pipeline-sample vm-start vm-stop vm-urls
+        vm-pull vm-pipeline vm-pipeline-sample vm-services vm-restart vm-logs \
+        vm-start vm-stop vm-urls
 
 # python3 everywhere — the VM has no bare `python` binary; inside an activated
 # venv python3 resolves to the venv interpreter, so this works in both places.
@@ -60,6 +61,7 @@ docker-pipeline:
 		--packages org.apache.hadoop:hadoop-aws:3.3.4,com.amazonaws:aws-java-sdk-bundle:1.12.367 \
 		--jars /opt/spark/jars/extra/postgresql-42.7.3.jar \
 		/pipeline/spark_pipeline.py
+	$(MAKE) migrate
 
 docker-pipeline-sample:
 	docker exec spark-master \
@@ -67,10 +69,12 @@ docker-pipeline-sample:
 		--packages org.apache.hadoop:hadoop-aws:3.3.4,com.amazonaws:aws-java-sdk-bundle:1.12.367 \
 		--jars /opt/spark/jars/extra/postgresql-42.7.3.jar \
 		/pipeline/spark_pipeline.py --input s3a://tripadvisor-raw/sample/berlin_sample.csv
+	$(MAKE) migrate
 
 # ── DB migration ─────────────────────────────────────────────────────────────
 # Adds the geom (PostGIS) + GIST index and mood_tags columns to the restaurants
-# table. Must run after every Spark pipeline run — Spark's overwrite drops both.
+# table. Spark's overwrite drops both, so every *-pipeline* target chains this
+# automatically; run it standalone only if a pipeline run was interrupted.
 # DB target comes from DATABASE_URL in .env.
 
 migrate:
@@ -112,12 +116,35 @@ vm-pipeline:
 		--packages org.apache.hadoop:hadoop-aws:3.3.4,com.amazonaws:aws-java-sdk-bundle:1.12.367 \
 		--jars infra/jars/postgresql-42.7.3.jar \
 		pipeline/spark_pipeline.py
+	$(MAKE) migrate
 
 vm-pipeline-sample:
 	spark-submit \
 		--packages org.apache.hadoop:hadoop-aws:3.3.4,com.amazonaws:aws-java-sdk-bundle:1.12.367 \
 		--jars infra/jars/postgresql-42.7.3.jar \
 		pipeline/spark_pipeline.py --input s3a://tripadvisor-raw/sample/berlin_sample.csv
+	$(MAKE) migrate
+
+# ── systemd services (preferred way to run the app on the VM) ────────────────
+# One-time install; afterwards the app auto-starts on boot and auto-restarts
+# on crash. Deploy = make vm-pull (backend reloads itself; streamlit picks up
+# changes on next page interaction). Force a clean restart with vm-restart.
+
+vm-services:
+	sudo cp infra/systemd/foodmood-backend.service \
+	        infra/systemd/foodmood-frontend.service /etc/systemd/system/
+	sudo systemctl daemon-reload
+	sudo systemctl enable --now foodmood-backend foodmood-frontend
+	@echo "Services installed. Status:"
+	@systemctl --no-pager --lines=0 status foodmood-backend foodmood-frontend || true
+
+vm-restart:
+	sudo systemctl restart foodmood-backend foodmood-frontend
+
+vm-logs:
+	journalctl -u foodmood-backend -u foodmood-frontend -f
+
+# ── Legacy manual start (fallback if systemd services are not installed) ─────
 
 vm-start:
 	@# sudo so it also kills processes started by other teammates on the shared VM

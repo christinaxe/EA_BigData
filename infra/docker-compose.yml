@@ -37,6 +37,11 @@ services:
     command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.master.Master"]
     restart: unless-stopped
     env_file: ../.env
+    environment:
+      # Override the host-oriented URL from .env (localhost:5433) — inside the
+      # compose network Spark must address the postgres service directly.
+      # Local-dev credentials only; the VM runs Spark natively without compose.
+      DATABASE_URL: postgresql://ea_user:ea_creative@postgres:5432/ea_db
     volumes:
         - ./jars:/opt/spark/jars/extra:ro
         - ../pipeline:/pipeline:ro

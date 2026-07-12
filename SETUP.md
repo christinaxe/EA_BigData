@@ -70,13 +70,12 @@ make smoke-test
 ### Load data (Berlin sample)
 
 ```bash
-make docker-pipeline-sample   # Spark: R2 → Postgres
-make migrate                  # adds geom (PostGIS) + mood_tags columns — required
+make docker-pipeline-sample   # Spark: R2 → Postgres, then applies the DB migration
 ```
 
-`make migrate` must be re-run after **every** pipeline run: Spark writes the
-`restaurants` table in overwrite mode, which drops both columns. Without it,
-`POST /recommend` fails.
+The migration (geom + mood_tags columns) runs automatically at the end of every
+pipeline target. If a pipeline run is interrupted midway, re-apply it manually
+with `make migrate` — without those columns, `POST /recommend` fails.
 
 Optionally populate reviews and mood tags (needs API keys; the tagger is slow locally):
 
@@ -166,36 +165,52 @@ make vm-pull      # git pull origin main
 ### Run the full pipeline (VM only)
 
 ```bash
-# 1. Load data into Postgres via Spark (native spark-submit)
+# 1. Load data into Postgres via Spark (native spark-submit).
+#    The DB migration (geom + mood_tags) runs automatically afterwards.
 make vm-pipeline          # full dataset
 make vm-pipeline-sample   # Berlin sample only
 
-# 2. Apply the DB migration (geom + mood_tags columns) — required after every Spark run
-make migrate
-
-# 3. Generate synthetic reviews
+# 2. Generate synthetic reviews
 make review-generator
 
-# 4. Populate mood_tags via NLP tagger (compute-heavy — run on VM)
+# 3. Populate mood_tags via NLP tagger (compute-heavy — run on VM)
 make nlp-tagger
 ```
 
-### Start the app
+### Run the app as systemd services (recommended)
+
+One-time install — afterwards the app starts on boot and restarts on crash
+automatically, no tmux or SSH session needed:
 
 ```bash
-make vm-start
+make vm-services
 ```
-
-This starts FastAPI (port 8000) and Streamlit (port 8501) in the background.
 
 - Frontend: http://34.91.219.201:8501
 - Backend API docs: http://34.91.219.201:8000/docs
 
-### Stop the app
+Day-to-day:
 
 ```bash
+make vm-pull      # deploy latest code (backend auto-reloads)
+make vm-restart   # force a clean restart of both services
+make vm-logs      # follow live logs (Ctrl+C to stop)
+```
+
+Note: the service files run as user `s_duezguener25` from
+`/home/s_duezguener25/EA_HWR` — edit `infra/systemd/*.service` if the shared
+checkout ever moves.
+
+### Manual start (fallback, if services are not installed)
+
+```bash
+make vm-start   # starts both in the foreground of your SSH session
 make vm-stop
 ```
+
+Caution: don't mix the two — `vm-start` frees ports 8000/8501 by killing
+whatever holds them, and systemd would immediately restart its services.
+If the services are installed, always use `vm-restart` instead.
 
 ### Required firewall rules (GCP Console)
 
