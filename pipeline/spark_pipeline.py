@@ -3,7 +3,8 @@ R2 → PostgreSQL batch pipeline.
 
 Reads the raw TripAdvisor CSV from Cloudflare R2, fixes the original_location
 column-shift parsing bug, cleans/casts all fields, and writes the enriched
-table to PostgreSQL (with a PostGIS geometry column for geo queries).
+table to PostgreSQL. The PostGIS geometry column is added afterwards by
+pipeline/migrate.py (chained automatically by the make pipeline targets).
 
 Run on the Google Cloud VM:
     spark-submit \
@@ -200,14 +201,6 @@ def main():
             F.when(F.col("price_level").isNotNull(),
                    F.length(F.regexp_replace(F.col("price_level"), r"[^$€£]", "")))
              .otherwise(F.lit(None).cast(IntegerType()))
-        )
-        # PostGIS geometry column (WKT) — Spark writes it as text;
-        # a follow-up ALTER TABLE or DB trigger converts it to geometry.
-        .withColumn(
-            "geom_wkt",
-            F.concat(
-                F.lit("POINT("), F.col("longitude"), F.lit(" "), F.col("latitude"), F.lit(")")
-            )
         )
     )
 

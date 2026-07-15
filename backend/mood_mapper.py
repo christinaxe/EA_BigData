@@ -26,7 +26,6 @@ class MoodProfile:
     penalise_cuisines: list[str]
     penalise_features: list[str]
     preferred_price_levels: list[str]
-    preferred_meals: list[str]
     hard_filters: dict
     mood_scores: dict
 
@@ -206,7 +205,6 @@ def map_answers(
         penalise_cuisines=profile.get("penalise_cuisines", []),
         penalise_features=profile.get("penalise_features", []),
         preferred_price_levels=profile.get("preferred_price_levels", []),
-        preferred_meals=profile.get("preferred_meals", []),
         hard_filters=hard_filters,
         mood_scores=scores,
     )

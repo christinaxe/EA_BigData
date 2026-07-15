@@ -356,7 +356,6 @@ if __name__ == "__main__":
         penalise_cuisines=["Fast Food"],
         penalise_features=["Takeout", "Drive Thru"],
         preferred_price_levels=["€€-€€€", "€€€€"],
-        preferred_meals=["Dinner"],
         hard_filters={"vegetarian_friendly": True},
         mood_scores={"romantic": 8, "cozy_comfort": 4, "adventurous": 1},
     )

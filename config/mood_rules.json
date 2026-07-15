@@ -53,7 +53,6 @@
         "value":      0.05
       },
       "preferred_price_levels": ["€€-€€€", "€€€€"],
-      "preferred_meals": ["Dinner"],
       "cuisine_boosts": [
         "Italian", "French", "Mediterranean", "Fusion", "Contemporary"
       ],
@@ -74,7 +73,6 @@
         "atmosphere": 0.10
       },
       "preferred_price_levels": ["€"],
-      "preferred_meals": ["Lunch"],
       "cuisine_boosts": [
         "Fast food", "Street Food", "Deli", "German",
         "American", "Asian", "Soups"
@@ -95,7 +93,6 @@
         "value":      0.10
       },
       "preferred_price_levels": ["€", "€€-€€€"],
-      "preferred_meals": ["Breakfast", "Brunch", "Lunch"],
       "cuisine_boosts": [
         "Cafe", "Mediterranean", "Healthy", "European",
         "Bakeries", "Deli", "American"
@@ -117,7 +114,6 @@
         "value":      0.10
       },
       "preferred_price_levels": ["€€-€€€"],
-      "preferred_meals": ["Dinner", "Lunch"],
       "cuisine_boosts": [
         "German", "Austrian", "Central European", "Eastern European",
         "Soups", "Italian", "Hungarian"
@@ -139,7 +135,6 @@
         "value":      0.05
       },
       "preferred_price_levels": ["€", "€€-€€€", "€€€€"],
-      "preferred_meals": ["Dinner", "Lunch"],
       "cuisine_boosts": [
         "Ethiopian", "Georgian", "Tibetan", "Nepalese",
         "Taiwanese", "Afghani", "Mongolian", "Sri Lankan",
@@ -160,7 +155,6 @@
         "service":    0.10
       },
       "preferred_price_levels": ["€", "€€-€€€"],
-      "preferred_meals": ["Breakfast", "Brunch", "Lunch", "Dinner"],
       "cuisine_boosts": [
         "Healthy", "Mediterranean", "Asian", "Japanese",
         "Middle Eastern", "Israeli", "Cafe", "Vietnamese",
@@ -180,7 +174,6 @@
         "value":      0.10
       },
       "preferred_price_levels": ["€€-€€€", "€€€€"],
-      "preferred_meals": ["Drinks", "Dinner"],
       "cuisine_boosts": [
         "Bar", "Wine Bar", "Gastropub", "Brew Pub",
         "Pub", "Dining bars", "Beer restaurants"

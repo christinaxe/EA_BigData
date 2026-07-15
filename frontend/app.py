@@ -231,16 +231,6 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
 .st-key-occasion_2 button:hover,
 .st-key-occasion_3 button:hover { opacity: 0.85 !important; }
 
-.promo-banner {
-    background: linear-gradient(135deg, #2B2620, #453D33);
-    border-radius: 16px;
-    padding: 1.4rem 1.6rem;
-    margin-bottom: 1.5rem;
-    color: white;
-}
-.promo-banner h3 { color: #FFC98A !important; margin: 0 0 0.2rem 0 !important; }
-.promo-banner p { color: #E8E3DA !important; margin: 0 !important; font-size: 0.85rem !important; }
-
 /* ── CTA button — bigger, lighter/brighter color ─────────────────────────── */
 .cta-btn button {
     background: linear-gradient(135deg, #FF8A3D, #E63A2E) !important;

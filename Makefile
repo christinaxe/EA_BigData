@@ -1,4 +1,4 @@
-.PHONY: install ingest sample pipeline backend frontend notebook \
+.PHONY: install ingest sample backend frontend notebook \
         docker-up docker-down docker-logs smoke-test download-jdbc \
         docker-pipeline docker-pipeline-sample migrate review-generator nlp-tagger \
         vm-pull vm-pipeline vm-pipeline-sample vm-services vm-restart vm-logs \
