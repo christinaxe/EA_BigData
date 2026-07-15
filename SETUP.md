@@ -37,9 +37,10 @@ POSTGRES_PASSWORD=...
 POSTGRES_DB=ea_db
 
 # Database URLs — switch the last line to change target
-# Local Docker Postgres listens on 5433; the VM's native Postgres on 5432.
+# Postgres listens on 5433 in BOTH environments (Docker port-mapping locally,
+# native postgresql.conf setting on the VM).
 DATABASE_URL_LOCAL=postgresql://ea_user:<password>@localhost:5433/ea_db
-DATABASE_URL_CLOUD=postgresql://ea_user:<password>@34.91.219.201:5432/ea_db
+DATABASE_URL_CLOUD=postgresql://ea_user:<password>@34.91.219.201:5433/ea_db
 DATABASE_URL=${DATABASE_URL_LOCAL}
 
 # API keys
@@ -133,8 +134,8 @@ make docker-up
 ## Google Cloud VM
 
 The VM is the demo environment. Postgres (+ PostGIS) and Spark run **natively**
-there — Docker is not used on the VM. Native Postgres listens on **5432**
-(unlike local Docker's 5433); `DATABASE_URL_CLOUD` in `.env` must use 5432.
+there — Docker is not used on the VM. Native Postgres is configured to listen
+on **5433** (same port as local Docker, kept for consistent `.env` files).
 
 ### SSH into the VM
 
@@ -149,8 +150,8 @@ git clone <repo-url>
 cd EA_HWR
 
 # Add .env with production credentials (get from teammate).
-# On the VM, set DATABASE_URL=${DATABASE_URL_CLOUD} — but pointing at
-# localhost:5432 since Postgres runs on the same machine.
+# On the VM, DATABASE_URL should point at localhost:5433 —
+# Postgres runs on the same machine.
 
 make install
 make download-jdbc
@@ -214,15 +215,16 @@ If the services are installed, always use `vm-restart` instead.
 
 ### Required firewall rules (GCP Console)
 
-| Rule name | Protocol | Port |
-|---|---|---|
-| allow-postgres | TCP | 5432 |
-| allow-backend | TCP | 8000 |
-| allow-frontend | TCP | 8501 |
+| Rule name | Protocol | Port | Scope |
+|---|---|---|---|
+| allow-postgres | TCP | 5433 | **Restrict to team IPs — currently open to the internet, must be fixed** |
+| allow-backend | TCP | 8000 | public (demo) |
+| allow-frontend | TCP | 8501 | public (demo) |
 
-Add missing rules in GCP Console → VPC Network → Firewall. Note: native Postgres
-listens on 5432 — if an old `allow-postgres` rule still says 5433 (from the
-Docker-era setup), update it.
+Manage rules in GCP Console → VPC Network → Firewall. The app itself talks to
+Postgres over localhost, so `allow-postgres` exists only for teammates'
+notebooks/DB tools — restrict its source IP ranges to the team, or delete it
+if nobody needs remote DB access.
 
 ---
 
@@ -234,7 +236,7 @@ Local machine
   └── make frontend   →  Streamlit :8501  →  FastAPI :8000
 
 Google Cloud VM (demo environment — everything native, no Docker)
-  ├── Postgres + PostGIS :5432 (native)
+  ├── Postgres + PostGIS :5433 (native)
   ├── Spark (native spark-submit)
   ├── make backend    →  FastAPI :8000
   └── make frontend   →  Streamlit :8501

@@ -21,7 +21,7 @@ Code lives on GitHub. Workflow: edit locally → push → SSH into VM → `git p
 |---|---|---|
 | **Cloudflare R2** | Cloudflare (cloud) | Immutable raw data lake. Stores TripAdvisor CSV as-downloaded. S3-compatible, accessed via `s3a://`. |
 | **Apache Spark (PySpark)** | VM (native) | Batch pipeline: reads raw CSV from R2, fixes column-shift parsing bug, cleans data, writes to PostgreSQL. |
-| **PostgreSQL + PostGIS** | VM (native, port 5432) / Local (Docker, port 5433) | Enriched data store. PostGIS powers radius queries (`ST_DWithin` on indexed `geom`). Two key tables: `restaurants` (incl. `mood_tags TEXT[]` aggregated from reviews) and `reviews`. |
+| **PostgreSQL + PostGIS** | VM (native) / Local (Docker) — port 5433 in both | Enriched data store. PostGIS powers radius queries (`ST_DWithin` on indexed `geom`). Two key tables: `restaurants` (incl. `mood_tags TEXT[]` aggregated from reviews) and `reviews`. |
 | **Synthetic Review Generator** | VM | Calls an LLM API to generate synthetic review text per restaurant. Writes to `reviews` table. |
 | **NLP Mood Tagger** | VM | HuggingFace `facebook/bart-large-mnli` zero-shot classification. Reads `reviews`, assigns mood tags, propagates to `restaurants.mood_tags`. |
 | **FastAPI** | Local + VM | Single endpoint: `POST /recommend`. Runs the two-stage algorithm, returns ranked results. |
@@ -126,7 +126,7 @@ infra/
 
 | Decision | Rationale |
 |---|---|
-| Docker local-only, VM runs natively | Teammates SSH into VM directly — containerisation added no benefit there. Port difference (`5433` local, `5432` VM) handled via `.env` which is gitignored. |
+| Docker local-only, VM runs natively | Teammates SSH into VM directly — containerisation added no benefit there. Postgres kept on port `5433` in both environments so `.env` connection strings stay consistent. |
 | Geographic scope: Berlin | Demo scope — HWR Berlin campus coordinates used as default location. |
 | Berlin sample for Spark dev | Full ~1M row TripAdvisor dataset only for final validation. Always use Berlin sample during development. |
 | Spark in local mode (single VM) | Not a real cluster. Single node, threaded. Framed honestly in presentation as dev/demo environment. |
