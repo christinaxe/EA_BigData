@@ -301,33 +301,6 @@ st.markdown("""
 </div>
 """, unsafe_allow_html=True)
 
-# ── Solid red banner with stats ────────────────────────────────────────────────
-st.markdown("""
-<div class="crave-banner">
-    <div class="headline">
-        <h2>Discover your next favorite meal.</h2>
-        <p>Smart recommendations tailored to your mood.</p>
-    </div>
-    <div class="stats">
-        <div class="stat-block">
-            <div class="stat-label">Top match</div>
-            <div class="stat-value">88%</div>
-        </div>
-        <div class="divider"></div>
-        <div class="stat-block">
-            <div class="stat-label">New this week</div>
-            <div class="stat-value">12</div>
-        </div>
-    </div>
-</div>
-""", unsafe_allow_html=True)
-
-st.markdown(f"""
-<div class="hero-photo">
-    <img src="{HERO_IMAGE_URL}" />
-</div>
-""", unsafe_allow_html=True)
-
 TOTAL_STEPS = 2
 if "step" not in st.session_state:
     st.session_state.step = 1
@@ -336,6 +309,33 @@ progress = st.session_state.step / TOTAL_STEPS
 st.progress(progress, text=f"Step {st.session_state.step} of {TOTAL_STEPS}")
 
 if st.session_state.step == 1:
+
+    # ── Marketing banner + hero photo — questionnaire page only ──────────────
+    st.markdown("""
+    <div class="crave-banner">
+        <div class="headline">
+            <h2>Discover your next favorite meal.</h2>
+            <p>Smart recommendations tailored to your mood.</p>
+        </div>
+        <div class="stats">
+            <div class="stat-block">
+                <div class="stat-label">Top match</div>
+                <div class="stat-value">88%</div>
+            </div>
+            <div class="divider"></div>
+            <div class="stat-block">
+                <div class="stat-label">New this week</div>
+                <div class="stat-value">12</div>
+            </div>
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
+
+    st.markdown(f"""
+    <div class="hero-photo">
+        <img src="{HERO_IMAGE_URL}" />
+    </div>
+    """, unsafe_allow_html=True)
 
     st.markdown("""
     <div class="trust-strip">

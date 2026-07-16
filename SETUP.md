@@ -217,14 +217,14 @@ If the services are installed, always use `vm-restart` instead.
 
 | Rule name | Protocol | Port | Scope |
 |---|---|---|---|
-| allow-postgres | TCP | 5433 | **Restrict to team IPs — currently open to the internet, must be fixed** |
-| allow-backend | TCP | 8000 | public (demo) |
-| allow-frontend | TCP | 8501 | public (demo) |
+| allow-frontend | TCP | 8501 | public — the only port the demo needs |
+| allow-backend | TCP | 8000 | optional — only to show /docs publicly; Streamlit reaches the backend VM-internally |
+| allow-postgres | TCP | 5433 | restricted to team members' IPs (`/32` entries) — never open this to 0.0.0.0/0 |
 
-Manage rules in GCP Console → VPC Network → Firewall. The app itself talks to
-Postgres over localhost, so `allow-postgres` exists only for teammates'
-notebooks/DB tools — restrict its source IP ranges to the team, or delete it
-if nobody needs remote DB access.
+Manage rules in GCP Console → VPC Network → Firewall. The app talks to
+Postgres and FastAPI over localhost, so only 8501 must be public.
+`allow-postgres` exists only for teammates' notebooks/DB tools — restrict its
+source IP ranges to the team, or delete it if nobody needs remote DB access.
 
 ---
 
