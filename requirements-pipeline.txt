@@ -1,0 +1,20 @@
+# Dependencies for the data pipeline stages (ingestion, Spark job run natively,
+# synthetic review generator, NLP mood tagger). Heavy: torch alone is ~2 GB.
+# Not needed to run the app itself — see requirements-app.txt.
+
+boto3>=1.34
+tqdm>=4.66
+kaggle>=1.6
+duckdb>=1.0            # used by pipeline/data_loader.py
+
+# --- Spark (only when running spark-submit natively, e.g. on the VM;
+#     local dev uses the Spark Docker container instead) ---
+pyspark>=3.5
+
+# --- Synthetic review generator ---
+anthropic>=0.40
+google-genai>=1.0
+
+# --- NLP mood tagger ---
+transformers>=4.40
+torch>=2.0

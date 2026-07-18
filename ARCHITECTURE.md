@@ -152,3 +152,28 @@ infra/
 - Google Cloud VM is a single node, not a real distributed cluster.
 - No real-time processing, no user accounts, no production deployment.
 - CSV parsing bug in raw TripAdvisor data (column-shift from `original_location` array) — fixed in `spark_pipeline.py` as first step before any other processing.
+
+---
+
+## Real-World vs Project Architecture
+
+Where this project deviates from what a production system at scale would look like, and why.
+
+| Dimension | Real-World Architecture | Project Architecture |
+|---|---|---|
+| Data acquisition | Continuous feed from TripAdvisor or a similar provider API, with scheduled incremental ingestion | Static Kaggle snapshot, one-time batch load into R2 |
+| Raw data layer | Data lakehouse (e.g. Delta Lake on S3/GCS) — versioning, schema enforcement, transactions, enforced immutability | Flat R2 object store; immutability by convention only, nothing technically prevents overwriting the raw file |
+| Review data | Authentic, user-submitted reviews | Synthetic, LLM-generated reviews; mood tags reflect model priors, not real sentiment |
+| Processing model | Incremental upserts on new/changed records | Full overwrite Spark batch; schema migration is chained automatically into every pipeline run |
+| Pipeline orchestration | DAG scheduler with retries, dependencies, lineage | Manual make targets (self-contained) over SSH |
+| Data quality & validation | Schema/contract validation and automated data-quality checks between pipeline stages | Manual SQL checkpoints after each stage (row counts, geometry coverage) |
+| Data store hosting | Managed database, dedicated resources, automated backups, point-in-time recovery, read replicas so read queries don't compete with writes | Postgres co-located on the VM; shared resources, shared failure domain — mitigated by recomputable raw layer in R2 |
+| Infrastructure scale | Multi-node distributed cluster — managed Spark (Dataproc/EMR/Databricks); same pipeline script, different `--master` | Single VM, Spark in local mode |
+| NLP component | Supervised model fine-tuned on labelled data, evaluated and retrained periodically | Zero-shot classification applied once, hand-tuned thresholds |
+| Recommendation logic | Ranking learned from user interaction data, A/B tested | Hand-crafted rules + weighted scoring — scope decision: course focus is architecture, not ranking quality |
+| Serving | Scalable, orchestrated, monitored service (e.g. Cloud Run/Kubernetes behind a load balancer) | FastAPI + Streamlit as systemd services (auto-start on boot, auto-restart on crash) on a static IP; single instance, no load balancing or metrics |
+| Frontend | Dedicated frontend framework (React/Next.js), CDN-served, mobile-optimised, calling the same API | Streamlit — Python-native, fast to build; reruns the whole script on every interaction, no routing or mobile optimisation |
+| DB connection handling | A connection pooler — thousands of concurrent users share a small set of DB connections instead of each holding one | FastAPI opens a connection per request against a single Postgres (fine at demo load with only a handful of users) |
+| Environments & deployment | Separate dev/staging/prod environments; automated tests gating a CI/CD deploy pipeline | Local dev plus one VM that doubles as staging and demo; deploy is `git pull` + service restart over SSH |
+| User features | Accounts, persisted preferences, feedback loop | Stateless, single-session questionnaire |
+| Geographic scope | Worldwide coverage, real browser geolocation | European dataset, demo pinned to Berlin, user position hardcoded to HWR campus |

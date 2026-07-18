@@ -1,15 +1,43 @@
-.PHONY: install ingest sample backend frontend notebook \
+.PHONY: install install-app setup quickstart reset ingest sample backend frontend notebook \
         docker-up docker-down docker-logs smoke-test download-jdbc \
         docker-pipeline docker-pipeline-sample migrate review-generator nlp-tagger \
-        vm-pull vm-pipeline vm-pipeline-sample vm-services vm-restart vm-logs \
-        vm-start vm-stop vm-urls
+        vm-pull vm-pipeline vm-pipeline-sample vm-services vm-restart vm-logs vm-urls
 
 # python3 everywhere — the VM has no bare `python` binary; inside an activated
 # venv python3 resolves to the venv interpreter, so this works in both places.
 PYTHON ?= python3
 
+COMPOSE  = docker compose -f infra/docker-compose.yml
+# JDBC jar as a real file target (rule further down) — targets that need it
+# depend on it, so it downloads automatically when missing.
+JDBC_JAR = infra/jars/postgresql-42.7.3.jar
+
 install:
 	$(PYTHON) -m pip install -r requirements.txt --break-system-packages
+
+# App-only deps (backend + frontend + migrate) — skips torch/pyspark (~2.5 GB).
+# Enough to run everything locally except review-generator and nlp-tagger.
+install-app:
+	$(PYTHON) -m pip install -r requirements-app.txt --break-system-packages
+
+# ── One-command local setup (reviewers start here) ──────────────────────────
+
+setup: install-app $(JDBC_JAR)
+
+quickstart: setup
+	$(MAKE) docker-up
+	$(MAKE) docker-pipeline-sample
+	@echo ""
+	@echo "  Data loaded. Now run (in two terminals):"
+	@echo "    make backend    →  http://localhost:8000/docs"
+	@echo "    make frontend   →  http://localhost:8501"
+	@echo ""
+
+# Wipe the local database and start fresh (containers restart, data volume is recreated).
+reset:
+	$(COMPOSE) down
+	docker volume rm pgdata
+	$(COMPOSE) up -d
 
 # ── Data ────────────────────────────────────────────────────────────────────
 
@@ -34,8 +62,6 @@ notebook:
 
 # ── Docker infra ─────────────────────────────────────────────────────────────
 
-COMPOSE = docker compose -f infra/docker-compose.yml
-
 docker-up:
 	$(COMPOSE) up -d
 
@@ -45,17 +71,19 @@ docker-down:
 docker-logs:
 	$(COMPOSE) logs -f
 
-download-jdbc:
-	curl -L -o infra/jars/postgresql-42.7.3.jar \
-	  https://jdbc.postgresql.org/download/postgresql-42.7.3.jar
+# `make download-jdbc` kept as an alias for the file target.
+$(JDBC_JAR):
+	curl -L -o $(JDBC_JAR) https://jdbc.postgresql.org/download/postgresql-42.7.3.jar
 
-smoke-test:
+download-jdbc: $(JDBC_JAR)
+
+smoke-test: $(JDBC_JAR)
 	docker exec spark-master \
     	/opt/spark/bin/spark-submit \
 		--jars /opt/spark/jars/extra/postgresql-42.7.3.jar \
     	/opt/spark/smoke_test.py
 
-docker-pipeline:
+docker-pipeline: $(JDBC_JAR)
 	docker exec spark-master \
 		/opt/spark/bin/spark-submit \
 		--packages org.apache.hadoop:hadoop-aws:3.3.4,com.amazonaws:aws-java-sdk-bundle:1.12.367 \
@@ -63,7 +91,7 @@ docker-pipeline:
 		/pipeline/spark_pipeline.py
 	$(MAKE) migrate
 
-docker-pipeline-sample:
+docker-pipeline-sample: $(JDBC_JAR)
 	docker exec spark-master \
 		/opt/spark/bin/spark-submit \
 		--packages org.apache.hadoop:hadoop-aws:3.3.4,com.amazonaws:aws-java-sdk-bundle:1.12.367 \
@@ -95,8 +123,8 @@ review-generator:
 
 # ── NLP tagger ───────────────────────────────────────────────────────────────
 # Populates mood_tags column in PostgreSQL via HuggingFace zero-shot classification.
-# Run on the GCP VM — compute-heavy, not suitable for local machines.
-# DB target comes from DATABASE_URL in .env.
+# Compute-heavy: full runs belong on the VM. Locally, use LIMIT=10 for a quick
+# taste (first run downloads a ~1.6 GB model). DB target: DATABASE_URL in .env.
 
 nlp-tagger:
 	$(PYTHON) pipeline/nlp_tagger.py \
@@ -111,14 +139,14 @@ nlp-tagger:
 vm-pull:
 	git pull origin main
 
-vm-pipeline:
+vm-pipeline: $(JDBC_JAR)
 	spark-submit \
 		--packages org.apache.hadoop:hadoop-aws:3.3.4,com.amazonaws:aws-java-sdk-bundle:1.12.367 \
 		--jars infra/jars/postgresql-42.7.3.jar \
 		pipeline/spark_pipeline.py
 	$(MAKE) migrate
 
-vm-pipeline-sample:
+vm-pipeline-sample: $(JDBC_JAR)
 	spark-submit \
 		--packages org.apache.hadoop:hadoop-aws:3.3.4,com.amazonaws:aws-java-sdk-bundle:1.12.367 \
 		--jars infra/jars/postgresql-42.7.3.jar \
@@ -143,25 +171,6 @@ vm-restart:
 
 vm-logs:
 	journalctl -u foodmood-backend -u foodmood-frontend -f
-
-# ── Legacy manual start (fallback if systemd services are not installed) ─────
-
-vm-start:
-	@# sudo so it also kills processes started by other teammates on the shared VM
-	@sudo fuser -k 8000/tcp 2>/dev/null || true
-	@sudo fuser -k 8501/tcp 2>/dev/null || true
-	@sleep 2
-	@VM_IP=$$(curl -s ifconfig.me) && \
-	echo "" && \
-	echo "  Frontend: http://$$VM_IP:8501" && \
-	echo "  Backend:  http://$$VM_IP:8000/docs" && \
-	echo ""
-	$(MAKE) backend &
-	$(MAKE) frontend
-
-vm-stop:
-	sudo fuser -k 8000/tcp || true
-	sudo fuser -k 8501/tcp || true
 
 vm-urls:
 	@VM_IP=$$(curl -s ifconfig.me) && \

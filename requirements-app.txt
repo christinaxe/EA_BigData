@@ -1,0 +1,15 @@
+# Minimal dependencies to run the app locally (backend + frontend + DB migration).
+# Spark runs inside Docker locally, so pyspark is NOT needed on the host for this.
+
+python-dotenv>=1.0
+
+# --- Backend (FastAPI + DB) ---
+fastapi>=0.111
+uvicorn[standard]>=0.29
+psycopg2-binary>=2.9   # PostgreSQL driver (also used by pipeline/migrate.py)
+
+# --- Frontend ---
+streamlit>=1.35
+pydeck>=0.8            # map rendering (imported directly by frontend/app.py)
+pandas>=2.0
+requests>=2.32
