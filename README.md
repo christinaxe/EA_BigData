@@ -88,3 +88,32 @@ docker exec postgres psql -U ea_user -d ea_db \
   survives in the `pgdata` Docker volume.
 - Secrets (R2 keys, LLM API keys) are deliberately not in this repository —
   the `.env` file is shared privately.
+
+---
+
+## The live demo — how it differs from the local setup
+
+The instructions above cover local reproduction; the live demo linked at the
+top runs on a separate **Google Cloud VM** that only the team has access to
+(it's not something you can reproduce, just documented here for reference).
+
+On that VM, Postgres + PostGIS and Spark run **natively** rather than in
+Docker — the team SSHes directly into the VM, so containerising them there
+added no benefit. Postgres is still kept on port `5433` (matching the local
+Docker setup) purely so `.env` connection strings stay consistent across both
+environments. FastAPI and Streamlit run as **systemd services**, so the app
+auto-starts on boot and auto-restarts on crash without anyone holding an SSH
+session open.
+
+The data pipeline itself is identical to the local one — Spark reads the raw
+CSV from Cloudflare R2, cleans it, and writes to Postgres, followed by the
+PostGIS migration — except on the VM it also runs against the **full ~1M-row
+TripAdvisor dataset** (not just the Berlin sample) and includes the two
+optional stages fully populated: synthetic review generation via an LLM API,
+and zero-shot NLP mood tagging (HuggingFace `facebook/bart-large-mnli`) writing
+into the `mood_tags` column that the recommender's NLP bonus term reads from.
+
+This VM is a single node, not a real distributed cluster — Spark runs in
+local mode there too. It's a development/demo environment standing in for
+what would otherwise be a managed, multi-node deployment, and is described
+that way in the project report.
