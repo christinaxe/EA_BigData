@@ -1,7 +1,12 @@
+import os
+
 import streamlit as st
 import streamlit.components.v1 as components
 import pandas as pd
 import pydeck as pdk
+
+# Overridden in Docker, where the backend is reachable as http://backend:8000
+API_URL = os.environ.get("API_URL", "http://localhost:8000")
 
 HWR_LAT = 52.4839  # HWR Berlin, Campus Schöneberg
 HWR_LNG = 13.3434
@@ -476,7 +481,7 @@ elif st.session_state.step == 2:
             "radius_km": radius_km,
             "meals": meals,
         }
-        response = requests.post("http://localhost:8000/recommend", json=payload)
+        response = requests.post(f"{API_URL}/recommend", json=payload)
         response.raise_for_status()
         data = response.json()
         return data["mood"], data["results"]

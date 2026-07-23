@@ -29,6 +29,41 @@ services:
       start_period: 30s
 
 
+  backend:
+    build:
+      context: ..
+      dockerfile: infra/app.Dockerfile
+    image: foodmood-app
+    container_name: backend
+    restart: unless-stopped
+    command: uvicorn backend.main:app --host 0.0.0.0 --port 8000
+    env_file: ../.env
+    environment:
+      # Inside the compose network the DB is the postgres service, not localhost.
+      DATABASE_URL: postgresql://ea_user:ea_creative@postgres:5432/ea_db
+    ports:
+      - "8000:8000"
+    networks:
+      - ea-net
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    image: foodmood-app
+    container_name: frontend
+    restart: unless-stopped
+    command: streamlit run frontend/app.py --server.address 0.0.0.0 --server.port 8501
+    environment:
+      # Streamlit calls FastAPI server-side, so it uses the compose-internal name.
+      API_URL: http://backend:8000
+    ports:
+      - "8501:8501"
+    networks:
+      - ea-net
+    depends_on:
+      - backend
+
   spark-master:
     image: apache/spark:3.5.5
     container_name: spark-master

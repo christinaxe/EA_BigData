@@ -18,10 +18,10 @@ Architecture, design decisions, and evaluation are covered in the separate
 
 ## Run it locally
 
-Prerequisites: **Docker**, **git**, **GNU make**, **Python 3.11+** (on Windows,
-use WSL2). Postgres runs in Docker on port **5433**, so an existing local
-Postgres on 5432 won't conflict. Optionally activate a Python venv first — all
-installs go through `python3 -m pip`.
+Everything runs in Docker — prerequisites are just **Docker**, **git**, and
+**GNU make** (on Windows, use WSL2). No local Python needed, except for the
+optional stages below. Postgres runs on port **5433**, so an existing local
+Postgres on 5432 won't conflict.
 
 ```bash
 git clone <repo-url> && cd EA_HWR
@@ -29,19 +29,14 @@ cp .env.example .env    # add the R2 keys we provide privately — the rest is p
 make quickstart
 ```
 
-`make quickstart` installs the app dependencies and JDBC driver, starts the
-Postgres + Spark containers, runs the Spark pipeline (reads the ~1,000-row Berlin
-sample from R2, fixes the raw CSV's parsing bug, cleans the data, writes to
-Postgres), and applies the PostGIS migration (`geom` column + spatial index).
+`make quickstart` downloads the JDBC driver, builds and starts the containers
+(Postgres + PostGIS, Spark, FastAPI, Streamlit), runs the Spark pipeline (reads
+the ~1,000-row Berlin sample from R2, fixes the raw CSV's parsing bug, cleans
+the data, writes to Postgres), and applies the PostGIS migration (`geom` column
++ spatial index).
 
-Then, in two terminals:
-
-```bash
-make backend    # FastAPI   →  http://localhost:8000/docs
-make frontend   # Streamlit →  http://localhost:8501
-```
-
-Open http://localhost:8501, answer the questionnaire, get recommendations.
+Then open http://localhost:8501, answer the questionnaire, get recommendations.
+API docs (Swagger UI): http://localhost:8000/docs
 
 ### Checkpoint — did the pipeline work?
 
@@ -61,6 +56,8 @@ Expect ~997 rows, with `with_geom` equal to `rows`.
 The app above already works; these stages add the `mood_tags` signal that feeds
 the recommender's NLP bonus term (the live demo's database includes their full
 output). Both are heavy, so try them on a small subset:
+
+These run on the host and need **Python 3.11+**:
 
 ```bash
 make install                     # full deps, incl. torch/transformers (~2.5 GB)
@@ -85,6 +82,7 @@ docker exec postgres psql -U ea_user -d ea_db \
   tags must be regenerated after any pipeline run:
   `docker-pipeline-sample → review-generator → nlp-tagger`.
 - `make reset` — wipe the local database and start fresh.
+- `make docker-logs` — follow the logs of all containers.
 - `make smoke-test` — verifies Spark can reach Postgres, if the pipeline misbehaves.
 - `make docker-down` / `make docker-up` — stop/start the containers; data
   survives in the `pgdata` Docker volume.

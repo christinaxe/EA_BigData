@@ -1,6 +1,6 @@
 .PHONY: install install-app setup quickstart reset ingest sample backend frontend notebook \
         docker-up docker-down docker-logs smoke-test download-jdbc \
-        docker-pipeline docker-pipeline-sample migrate review-generator nlp-tagger \
+        docker-pipeline docker-pipeline-sample migrate docker-migrate review-generator nlp-tagger \
         vm-pull vm-pipeline vm-pipeline-sample vm-services vm-restart vm-logs vm-urls
 
 # python3 everywhere — the VM has no bare `python` binary; inside an activated
@@ -21,17 +21,22 @@ install-app:
 	$(PYTHON) -m pip install -r requirements-app.txt --break-system-packages
 
 # ── One-command local setup (reviewers start here) ──────────────────────────
+# Fully containerized: needs Docker + make + curl, no host Python.
+# (Host Python is only needed for the optional review-generator / nlp-tagger
+# stages and for running the app natively — see `make setup`.)
 
-setup: install-app $(JDBC_JAR)
-
-quickstart: setup
+quickstart: $(JDBC_JAR)
 	$(MAKE) docker-up
 	$(MAKE) docker-pipeline-sample
 	@echo ""
-	@echo "  Data loaded. Now run (in two terminals):"
-	@echo "    make backend    →  http://localhost:8000/docs"
-	@echo "    make frontend   →  http://localhost:8501"
+	@echo "  Done. App is running:"
+	@echo "    Frontend  →  http://localhost:8501"
+	@echo "    API docs  →  http://localhost:8000/docs"
 	@echo ""
+
+# Host-python setup, for native dev (make backend / make frontend) and the
+# optional pipeline stages.
+setup: install-app $(JDBC_JAR)
 
 # Wipe the local database and start fresh (containers restart, data volume is recreated).
 reset:
@@ -89,7 +94,7 @@ docker-pipeline: $(JDBC_JAR)
 		--packages org.apache.hadoop:hadoop-aws:3.3.4,com.amazonaws:aws-java-sdk-bundle:1.12.367 \
 		--jars /opt/spark/jars/extra/postgresql-42.7.3.jar \
 		/pipeline/spark_pipeline.py
-	$(MAKE) migrate
+	$(MAKE) docker-migrate
 
 docker-pipeline-sample: $(JDBC_JAR)
 	docker exec spark-master \
@@ -97,16 +102,20 @@ docker-pipeline-sample: $(JDBC_JAR)
 		--packages org.apache.hadoop:hadoop-aws:3.3.4,com.amazonaws:aws-java-sdk-bundle:1.12.367 \
 		--jars /opt/spark/jars/extra/postgresql-42.7.3.jar \
 		/pipeline/spark_pipeline.py --input s3a://tripadvisor-raw/sample/berlin_sample.csv
-	$(MAKE) migrate
+	$(MAKE) docker-migrate
 
 # ── DB migration ─────────────────────────────────────────────────────────────
 # Adds the geom (PostGIS) + GIST index and mood_tags columns to the restaurants
 # table. Spark's overwrite drops both, so every *-pipeline* target chains this
-# automatically; run it standalone only if a pipeline run was interrupted.
-# DB target comes from DATABASE_URL in .env.
+# automatically (docker-migrate locally, migrate on the VM); run standalone only
+# if a pipeline run was interrupted. DB target comes from DATABASE_URL.
 
 migrate:
 	$(PYTHON) pipeline/migrate.py
+
+# Same migration, run inside the backend container — no host Python needed.
+docker-migrate:
+	docker exec backend python3 pipeline/migrate.py
 
 # ── Review generator ──────────────────────────────────────────────────────────
 # DB target comes from DATABASE_URL in .env (local Docker or VM Postgres).
