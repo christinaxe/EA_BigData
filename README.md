@@ -161,6 +161,8 @@ Measured on Free Edition: about 2 minutes for the whole job.
 | `gold_restaurants_berlin` | 7,175 (5 restaurants tagged Berlin but geocoded elsewhere are excluded) |
 | `gold_country_stats` | 24 |
 
+![AI/BI dashboard built from the gold tables: restaurants per country, mean rating, price-level mix, a map of Berlin and the latest data quality checks](assets/databricks-dashboard.png)
+
 The dashboard (`FoodMood — restaurants in Europe`) shows:
 - restaurants per country, mean rating and price-level mix
 - a map of the Berlin restaurants
