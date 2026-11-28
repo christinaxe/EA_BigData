@@ -113,8 +113,11 @@ def to_double(col):
 
 
 def to_int(col):
+    # The raw CSV stores counts as floats ("12.0"), so accept an all-zero
+    # fractional part; a digits-only pattern nulled every value.
     return F.when(
-        F.col(col).rlike(r"^\d+$"), F.col(col).cast(IntegerType())
+        F.col(col).rlike(r"^\d+(\.0+)?$"),
+        F.col(col).cast(DoubleType()).cast(IntegerType()),
     ).otherwise(F.lit(None).cast(IntegerType()))
 
 
