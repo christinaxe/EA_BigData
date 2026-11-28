@@ -2,7 +2,8 @@
         test test-unit lint docker-test e2e-check \
         docker-up docker-down docker-logs smoke-test download-jdbc \
         docker-pipeline docker-pipeline-sample migrate docker-migrate \
-        seed docker-seed export-enrichment review-generator nlp-tagger
+        seed docker-seed export-enrichment review-generator nlp-tagger \
+        databricks-validate databricks-deploy databricks-upload-raw databricks-run databricks-pull
 
 # Prefer the project venv (.venv, created by the devcontainer) when present,
 # so make works in non-interactive shells too; otherwise python3 on PATH.
@@ -173,6 +174,42 @@ docker-seed:
 
 export-enrichment:
 	$(PYTHON) pipeline/export_enrichment.py
+
+# ── Databricks (optional second pipeline path, see databricks.yml) ──────────
+# Needs the Databricks CLI and a login profile, created once with
+#   databricks auth login --host <workspace-url> --profile foodmood
+# Order: databricks-deploy → databricks-upload-raw (after `make ingest`) →
+#        databricks-run → databricks-pull.
+
+DATABRICKS         ?= databricks
+DATABRICKS_PROFILE ?= foodmood
+DATABRICKS_CATALOG ?= workspace
+DATABRICKS_SCHEMA  ?= foodmood
+DBX     = DATABRICKS_CONFIG_PROFILE=$(DATABRICKS_PROFILE) $(DATABRICKS)
+DBX_VOL = dbfs:/Volumes/$(DATABRICKS_CATALOG)/$(DATABRICKS_SCHEMA)
+RAW_CSV = data/raw/tripadvisor_european_restaurants.csv
+
+databricks-validate:
+	$(DBX) bundle validate
+
+databricks-deploy:
+	$(DBX) bundle deploy
+
+# Uploaded gzip-compressed (680 MB → ~100 MB): a single 680 MB upload can
+# time out on a home connection, and Spark reads .csv.gz directly.
+databricks-upload-raw:
+	@test -f $(RAW_CSV) || { echo "$(RAW_CSV) missing: run make ingest first"; exit 1; }
+	@test -f $(RAW_CSV).gz || gzip -k $(RAW_CSV)
+	$(DBX) fs cp --overwrite $(RAW_CSV).gz $(DBX_VOL)/raw/
+
+databricks-run:
+	$(DBX) bundle run medallion_job
+
+# Download the gold export (one CSV) into data/gold/.
+databricks-pull:
+	rm -rf data/gold/gold_restaurants_berlin
+	mkdir -p data/gold
+	$(DBX) fs cp -r $(DBX_VOL)/exports/gold_restaurants_berlin data/gold/gold_restaurants_berlin
 
 # ── Review generator (optional, needs an LLM API key) ────────────────────────
 # Resumable: skips restaurants that already have a review, most-reviewed first.
