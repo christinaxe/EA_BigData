@@ -5,6 +5,8 @@ import pydeck as pdk
 import streamlit as st
 import streamlit.components.v1 as components
 
+import api_client
+
 # Overridden in Docker, where the backend is reachable as http://backend:8000
 API_URL = os.environ.get("API_URL", "http://localhost:8000")
 
@@ -475,33 +477,33 @@ elif st.session_state.step == 2:
         st.session_state.step = 1
         st.rerun()
 
-    def call_recommend_api(answers, lat, lng, radius_km, meals):
-        import requests
-        payload = {
-            "answers": answers,
-            "lat": lat, "lng": lng,
-            "radius_km": radius_km,
-            "meals": meals,
-        }
-        response = requests.post(f"{API_URL}/recommend", json=payload)
-        response.raise_for_status()
-        data = response.json()
-        return data["mood"], data["results"]
-
-    with st.spinner("Finding restaurants..."):
+    payload = {
+        "answers": st.session_state.answers,
+        "lat": HWR_LAT, "lng": HWR_LNG,
+        "radius_km": st.session_state.radius_km,
+        "meals": st.session_state.meal_filter,
+    }
+    notice = st.empty()
+    with st.spinner("Finding restaurants… (the free demo backend can take up to a "
+                    "minute to wake up)"):
         try:
-            mood, results = call_recommend_api(
-                st.session_state.answers,
-                HWR_LAT, HWR_LNG,
-                st.session_state.radius_km,
-                st.session_state.meal_filter,
+            data = api_client.recommend(
+                API_URL, payload,
+                on_retry=lambda _: notice.info("Still waking up the backend, one more try…"),
             )
-        except Exception as e:
-            st.error(f"Could not reach the backend: {e}")
-            if st.button("← Start over"):
+        except Exception:
+            notice.empty()
+            st.error("The recommendation service didn't respond. If it was asleep, it "
+                     "should be awake now. Please try again.")
+            col_retry, col_back = st.columns(2)
+            if col_retry.button("Try again"):
+                st.rerun()
+            if col_back.button("← Start over"):
                 st.session_state.step = 1
                 st.rerun()
             st.stop()
+    notice.empty()
+    mood, results = data["mood"], data["results"]
 
     mood_label = MOOD_LABELS.get(mood, mood.replace("_", " ").title())
 
