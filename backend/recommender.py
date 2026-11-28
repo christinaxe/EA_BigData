@@ -48,6 +48,43 @@ class RestaurantResult:
     rank: int
 
 
+# Bayesian average: a restaurant's rating is pulled towards the typical
+# rating until it has enough reviews to stand on its own. Measured on the
+# Berlin data (Nov 2026): mean avg_rating 4.15, median review count 21.
+PRIOR_RATING = 4.15
+PRIOR_WEIGHT = 20  # reviews' worth of confidence in the prior
+
+
+def mood_rating(restaurant: dict, weights: dict[str, float]) -> float | None:
+    """Weighted 0–5 rating for the mood's attributes (food, service, value,
+    atmosphere).
+
+    A missing sub-rating falls back to the overall avg_rating (sub-ratings
+    are sparse: only 23% of Berlin restaurants have an atmosphere rating). If
+    neither exists the attribute is skipped and the remaining weights are
+    re-normalised. None if the restaurant has no rating at all.
+    """
+    total = weight_sum = 0.0
+    for attr, weight in weights.items():
+        value = restaurant.get(attr)
+        if value is None:
+            value = restaurant.get("avg_rating")
+        if value is None:
+            continue
+        total += weight * value
+        weight_sum += weight
+    return total / weight_sum if weight_sum else None
+
+
+def bayesian_rating(rating: float | None, review_count: int | None) -> float:
+    """Shrink a rating towards PRIOR_RATING by how few reviews back it, so a
+    single 5-star review doesn't outrank thousands of 4.6-star ones."""
+    if rating is None:
+        return PRIOR_RATING
+    n = review_count or 0
+    return (n * rating + PRIOR_WEIGHT * PRIOR_RATING) / (n + PRIOR_WEIGHT)
+
+
 # Dietary hard filters (from mood_rules.json's q6 `_hard_filter`) → columns.
 # Whitelisted: the column name is interpolated into SQL as an identifier.
 DIETARY_COLUMNS = {"vegetarian_friendly", "vegan_options", "gluten_free"}
@@ -122,8 +159,8 @@ def score_restaurant(
     """Compute the three scoring signals for a single restaurant.
 
     Signal 1 — weighted_rating:
-        Dot product of profile.attribute_weights against the restaurant's
-        sub-ratings (food, service, value, atmosphere), normalised by 5.0.
+        The mood-weighted rating (mood_rating), adjusted for the number of
+        reviews (bayesian_rating) and normalised to 0–1.
 
     Signal 2 — boost_score:
         +0.05 per cuisine/feature boost match, +0.05 if the price level matches
@@ -141,10 +178,8 @@ def score_restaurant(
         Tuple of (weighted_rating, boost_score, nlp_bonus).
     """
     # Signal 1
-    weighted_rating = sum(
-        weight * ((restaurant.get(attr) or 0.0) / 5.0)
-        for attr, weight in profile.attribute_weights.items()
-    )
+    rating = mood_rating(restaurant, profile.attribute_weights)
+    weighted_rating = bayesian_rating(rating, restaurant.get("total_reviews_count")) / 5.0
 
     # Signal 2
     cuisines_str = (restaurant.get("cuisines") or "").lower()

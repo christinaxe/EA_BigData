@@ -93,6 +93,21 @@ def test_nlp_bonus_only_for_matching_mood_tag(client):
     assert set(bonuses.values()) == {0.0}
 
 
+def test_many_good_reviews_outrank_a_single_perfect_one(client, db):
+    # Two restaurants of their own, away from the fixture area.
+    lat, lng = 52.60, 13.20
+    with db.cursor() as cur:
+        for link, name, rating, reviews in [("r-lucky", "Lucky Newcomer", 5.0, 1),
+                                            ("r-proven", "Proven Favourite", 4.6, 2000)]:
+            cur.execute(
+                "INSERT INTO restaurants (restaurant_link, restaurant_name, latitude, longitude,"
+                " avg_rating, total_reviews_count) VALUES (%s, %s, %s, %s, %s, %s)",
+                (link, name, lat, lng, rating, reviews),
+            )
+    results = recommend(client, lat=lat, lng=lng, radius_km=1)["results"]
+    assert [r["restaurant_name"] for r in results] == ["Proven Favourite", "Lucky Newcomer"]
+
+
 def test_empty_area_returns_no_results(client):
     body = recommend(client, lat=0.0, lng=0.0)
     assert body["results"] == []
