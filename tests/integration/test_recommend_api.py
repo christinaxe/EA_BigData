@@ -27,10 +27,11 @@ def client(db) -> TestClient:
     return TestClient(app)
 
 
-def recommend(client, answers=None, lat=HWR[0], lng=HWR[1], radius_km=2.0, meals=None):
+def recommend(client, answers=None, lat=HWR[0], lng=HWR[1], radius_km=2.0, meals=None,
+              limit=100):
     response = client.post("/recommend", json={
         "answers": {**ROMANTIC_NO_LIMITS, **(answers or {})},
-        "lat": lat, "lng": lng, "radius_km": radius_km, "meals": meals or [],
+        "lat": lat, "lng": lng, "radius_km": radius_km, "meals": meals or [], "limit": limit,
     })
     assert response.status_code == 200, response.text
     return response.json()
@@ -39,7 +40,8 @@ def recommend(client, answers=None, lat=HWR[0], lng=HWR[1], radius_km=2.0, meals
 def links(body) -> set[str]:
     names = {
         "Veg Bistro": "r-veg", "Grill House": "r-meat", "No Price": "r-noprice",
-        "Fine Dining": "r-pricey", "Brunch Cafe": "r-brunch", "Far Away": "r-far",
+        "Fine Dining": "r-pricey", "Brunch Cafe": "r-brunch", "No Meals": "r-nomeals",
+        "Far Away": "r-far",
     }
     return {names[r["restaurant_name"]] for r in body["results"]}
 
@@ -73,9 +75,16 @@ def test_budget_excludes_pricier_levels_but_keeps_unpriced(client):
     assert links(body) == {"r-meat", "r-brunch", "r-noprice"}
 
 
-def test_meal_time_filter(client):
+def test_meal_time_filter_keeps_restaurants_without_meal_data(client):
     body = recommend(client, meals=["Breakfast", "Brunch"])
-    assert links(body) == {"r-brunch"}
+    assert links(body) == {"r-brunch", "r-nomeals"}
+
+
+def test_limit_returns_the_top_results(client):
+    everything = recommend(client)["results"]
+    top = recommend(client, limit=2)["results"]
+    assert [r["restaurant_name"] for r in top] == [r["restaurant_name"] for r in everything[:2]]
+    assert [r["rank"] for r in top] == [1, 2]
 
 
 def test_nlp_bonus_only_for_matching_mood_tag(client):
@@ -90,9 +99,10 @@ def test_empty_area_returns_no_results(client):
     assert body["mood"] == "romantic"
 
 
-def test_invalid_radius_is_rejected(client):
-    response = client.post("/recommend", json={"answers": {}, "lat": 0, "lng": 0, "radius_km": 0})
-    assert response.status_code == 422
+@pytest.mark.parametrize("override", [{"radius_km": 0}, {"limit": 0}, {"limit": 101}])
+def test_invalid_input_is_rejected(client, override):
+    payload = {"answers": {}, "lat": 0, "lng": 0, **override}
+    assert client.post("/recommend", json=payload).status_code == 422
 
 
 def test_health(client):

@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from backend.main import _BUDGET_PRICE_LEVELS, _normalise_answers, _strip_emoji_prefix
+from backend.main import _BUDGET_MAX_LEVEL, _normalise_answers, _strip_emoji_prefix
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -62,8 +62,8 @@ def test_unknown_answer_passes_through():
     assert _normalise_answers({"q1": "Something new"}) == {"q1_occasion": "Something new"}
 
 
-def test_every_budget_answer_has_price_levels():
+def test_every_budget_answer_has_a_price_limit():
     budgets = set(RULES["questionnaire_mapping"]["q4_budget"])
-    assert set(_BUDGET_PRICE_LEVELS) == budgets
-    # Budgets only ever widen: a bigger budget never excludes cheaper places.
-    assert all("€" in levels for levels in _BUDGET_PRICE_LEVELS.values())
+    assert set(_BUDGET_MAX_LEVEL) == budgets
+    # Levels are price_level_int values (1-3); None means no upper limit.
+    assert all(level in (1, 2, 3, None) for level in _BUDGET_MAX_LEVEL.values())

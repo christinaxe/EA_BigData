@@ -1,7 +1,7 @@
 """Stage 2 scoring and filtering without a database (backend/recommender.py).
 
-The same filters are also covered end to end in tests/integration, so these
-tests can change if filtering moves into SQL.
+The hard filters run in SQL and are tested against PostGIS in
+tests/integration.
 """
 
 import pytest
@@ -9,7 +9,7 @@ import pytest
 from backend.mood_mapper import MoodProfile
 from backend.recommender import (
     RecommendationInputs,
-    apply_hard_filters,
+    build_candidate_query,
     compute_distance_decay,
     rank_results,
     score_restaurant,
@@ -86,29 +86,25 @@ def test_distance_decay_scales_with_radius(distance_m, expected):
     assert compute_distance_decay(distance_m, radius_km=2.0) == pytest.approx(expected)
 
 
-class TestHardFilters:
-    def test_dietary_filter_requires_y(self):
-        rows = [make_restaurant(restaurant_name="veg", vegetarian_friendly="Y"),
-                make_restaurant(restaurant_name="meat")]
-        profile = make_profile(hard_filters={"vegetarian_friendly": True})
-        kept = apply_hard_filters(rows, profile, RecommendationInputs(lat=0, lng=0))
-        assert [r["restaurant_name"] for r in kept] == ["veg"]
+class TestCandidateQuery:
+    """The SQL itself is exercised against PostGIS in tests/integration."""
 
-    def test_budget_filter_keeps_rows_without_price(self):
-        rows = [make_restaurant(restaurant_name="cheap", price_level="€"),
-                make_restaurant(restaurant_name="pricey", price_level="€€€€"),
-                make_restaurant(restaurant_name="unknown", price_level=None)]
-        inputs = RecommendationInputs(lat=0, lng=0, price_levels=["€"])
-        kept = apply_hard_filters(rows, make_profile(), inputs)
-        assert [r["restaurant_name"] for r in kept] == ["cheap", "unknown"]
+    def test_parameters_for_every_filter(self):
+        profile = make_profile(hard_filters={"vegan_options": True})
+        inputs = RecommendationInputs(lat=52.5, lng=13.4, radius_km=3, meals=["Dinner"],
+                                      max_price_level=2)
+        _, params = build_candidate_query(profile, inputs)
+        assert params == {"lat": 52.5, "lng": 13.4, "radius_m": 3000,
+                          "max_price_level": 2, "meals": ["dinner"]}
 
-    def test_meal_filter_is_case_insensitive_overlap(self):
-        rows = [make_restaurant(restaurant_name="dinner", meals="Dinner"),
-                make_restaurant(restaurant_name="brunch", meals="Breakfast, Brunch"),
-                make_restaurant(restaurant_name="none", meals=None)]
-        inputs = RecommendationInputs(lat=0, lng=0, meals=["dinner"])
-        kept = apply_hard_filters(rows, make_profile(), inputs)
-        assert [r["restaurant_name"] for r in kept] == ["dinner"]
+    def test_no_optional_filters(self):
+        _, params = build_candidate_query(make_profile(), RecommendationInputs(lat=0, lng=0))
+        assert set(params) == {"lat", "lng", "radius_m"}
+
+    def test_unknown_dietary_column_is_rejected(self):
+        profile = make_profile(hard_filters={"price_level; DROP TABLE x": True})
+        with pytest.raises(ValueError, match="unknown dietary filter"):
+            build_candidate_query(profile, RecommendationInputs(lat=0, lng=0))
 
 
 def test_rank_results_sorts_descending_with_one_based_ranks():

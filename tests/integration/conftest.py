@@ -27,9 +27,10 @@ RESTAURANTS = [
     ("r-noprice", "No Price",  52.4829, 13.3434, None,     "Dinner",            "Y", None),
     ("r-pricey", "Fine Dining", 52.4859, 13.3434, "€€€€",  "Dinner",            "Y", None),
     ("r-brunch", "Brunch Cafe", 52.4839, 13.3414, "€",     "Breakfast, Brunch", "Y", None),
+    ("r-nomeals", "No Meals",  52.4839, 13.3424, "€€-€€€", None,                "Y", None),
     ("r-far",   "Far Away",    52.5200, 13.4050, "€",      "Dinner",            "Y", None),
 ]
-NEAR = {"r-veg", "r-meat", "r-noprice", "r-pricey", "r-brunch"}
+NEAR = {"r-veg", "r-meat", "r-noprice", "r-pricey", "r-brunch", "r-nomeals"}
 
 
 def _with_dbname(url: str, dbname: str) -> str:
