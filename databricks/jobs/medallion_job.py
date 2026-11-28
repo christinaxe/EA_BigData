@@ -9,6 +9,8 @@ with a different --layer, in order:
                                               + silver_quality_checks (fails the run on errors)
   gold    silver                            → gold_restaurants_berlin, gold_country_stats
   export  gold_restaurants_berlin           → CSV in the `exports` volume (hand-off to PostgreSQL)
+  publish gold_restaurants_berlin           → the hosted demo's PostgreSQL (optional: skipped
+                                              unless the secret foodmood/demo_database_url exists)
 
 The transformations live in pipeline/medallion.py (shared with the local
 pipeline and its tests); this script only reads and writes tables. On
@@ -18,8 +20,10 @@ is passed in (--repo-root) and pipeline/ is imported from there.
 
 import argparse
 import sys
+from pathlib import Path
 
-LAYERS = ("bronze", "silver", "gold", "export")
+LAYERS = ("bronze", "silver", "gold", "export", "publish")
+SECRET_SCOPE, SECRET_KEY = "foodmood", "demo_database_url"
 
 
 def parse_args(argv=None) -> argparse.Namespace:
@@ -83,6 +87,53 @@ def main(argv=None) -> None:
          .option("header", "true").option("quote", '"').option("escape", '"')
          .csv(args.target))
         print(f"exported gold_restaurants_berlin to {args.target}")
+
+    elif args.layer == "publish":
+        publish(spark.table(table("gold_restaurants_berlin")))
+
+
+def demo_database_url() -> str | None:
+    """The demo database URL from the Databricks secret, or None if unset."""
+    from databricks.sdk import WorkspaceClient
+
+    try:
+        return WorkspaceClient().dbutils.secrets.get(SECRET_SCOPE, SECRET_KEY)
+    except Exception as exc:  # secret or scope missing
+        print(f"no secret {SECRET_SCOPE}/{SECRET_KEY} ({type(exc).__name__}): skipping publish")
+        return None
+
+
+def publish(gold) -> None:
+    """Replace the demo database's restaurants with the gold table.
+
+    Serverless Spark can't write to PostgreSQL over JDBC, so the rows (7k for
+    Berlin) are collected and loaded with load_gold.load(), the same COPY the
+    local loader uses. Reviews and mood tags in the demo database are kept.
+    """
+    import csv
+    import tempfile
+
+    import psycopg2
+
+    from load_gold import load
+
+    db_url = demo_database_url()
+    if not db_url:
+        return
+    with tempfile.NamedTemporaryFile("w", suffix=".csv", newline="", encoding="utf-8",
+                                     delete=False) as f:
+        writer = csv.writer(f)
+        writer.writerow(gold.columns)
+        for row in gold.toLocalIterator():
+            writer.writerow(["" if value is None else value for value in row])
+        path = f.name
+    conn = psycopg2.connect(db_url)
+    try:
+        rows = load(conn, Path(path))
+        conn.commit()
+    finally:
+        conn.close()
+    print(f"published {rows:,} restaurants to the demo database")
 
 
 if __name__ == "__main__":
