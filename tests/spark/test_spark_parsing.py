@@ -1,10 +1,12 @@
-"""Raw CSV parsing and type casting in the Spark job (pipeline/spark_pipeline.py).
+"""Raw CSV reading and cleaning in the Spark job (pipeline/spark_pipeline.py).
 
-Needs pyspark and a Java runtime; skipped when pyspark isn't installed.
+Needs pyspark and a Java runtime; skipped when pyspark isn't installed. The
+cases come from the real dataset: negative coordinates (everything west of
+Greenwich), scientific notation, counts stored as "12.0", and records with
+line breaks inside quoted fields.
 """
 
 import csv
-import io
 
 import pytest
 
@@ -19,17 +21,11 @@ pytestmark = pytest.mark.spark
 HEADER = [*sp.COLUMNS, "extra_column"]  # the raw file has more columns than we keep
 
 
-def csv_line(values: list) -> str:
-    buf = io.StringIO()
-    csv.writer(buf).writerow(values)
-    return buf.getvalue().rstrip("\r\n")
-
-
-def raw_row(**overrides) -> list[str]:
-    values = {col: "" for col in HEADER}
-    values.update({"restaurant_link": "g1", "restaurant_name": "Cafe", "latitude": "52.5",
+def raw_record(**overrides) -> dict[str, str]:
+    record = {col: "" for col in HEADER}
+    record.update({"restaurant_link": "g1", "restaurant_name": "Cafe", "latitude": "52.5",
                    "longitude": "13.4", **overrides})
-    return [values[col] for col in HEADER]
+    return record
 
 
 @pytest.fixture(scope="module")
@@ -41,43 +37,79 @@ def spark():
     session.stop()
 
 
-def parse(lines: list[str]) -> list:
-    indices = {col: HEADER.index(col) for col in sp.COLUMNS}
-    return list(sp.make_parser(indices, len(HEADER))(iter(lines)))
+@pytest.fixture
+def load(spark, tmp_path):
+    """Write records as a raw CSV file, run read_raw + transform, return rows by link."""
+    def run(*records: dict) -> dict:
+        path = tmp_path / "raw.csv"
+        with path.open("w", newline="", encoding="utf-8") as f:
+            writer = csv.DictWriter(f, fieldnames=HEADER)
+            writer.writeheader()
+            writer.writerows(records)
+        rows = sp.transform(sp.read_raw(spark, str(path))).collect()
+        return {row.restaurant_link: row for row in rows}
+    return run
 
 
-class TestMakeParser:
-    def test_maps_columns_by_header_and_keeps_quoted_commas(self):
-        [row] = parse([csv_line(raw_row(restaurant_name="Cafe, Bar",
-                                        original_location='["Europe", "Germany", "Berlin"]'))])
-        assert row.restaurant_name == "Cafe, Bar"
-        assert row.original_location == '["Europe", "Germany", "Berlin"]'
-        assert row.latitude == "52.5"
-
-    def test_skips_header_and_wrong_column_count(self):
-        lines = [csv_line(HEADER), csv_line(raw_row()), csv_line(raw_row()[:-3]),
-                 csv_line([*raw_row(), "surplus"])]
-        assert len(parse(lines)) == 1
-
-    def test_empty_strings_become_none(self):
-        [row] = parse([csv_line(raw_row(price_level="  "))])
-        assert row.price_level is None
+def test_reads_quoted_fields_with_commas_and_line_breaks(load):
+    rows = load(raw_record(restaurant_name="Cafe, Bar", address="Street 1\nBerlin",
+                           original_location='["Europe", "Germany", "Berlin"]'))
+    row = rows["g1"]
+    assert row.restaurant_name == "Cafe, Bar"
+    assert row.address == "Street 1\nBerlin"
+    assert row.original_location == '["Europe", "Germany", "Berlin"]'
 
 
-def cast(spark, func, values: list[str | None]) -> list:
-    df = spark.createDataFrame([(v,) for v in values], "v string")
-    return [r[0] for r in df.select(func("v")).collect()]
+def test_keeps_negative_coordinates_and_scientific_notation(load):
+    rows = load(raw_record(restaurant_link="lisbon", latitude="38.72", longitude="-9.14"),
+                raw_record(restaurant_link="sci", latitude="51.6", longitude="4.2e-05"))
+    assert (rows["lisbon"].latitude, rows["lisbon"].longitude) == (38.72, -9.14)
+    assert rows["sci"].longitude == pytest.approx(4.2e-05)
 
 
-def test_to_double(spark):
-    assert cast(spark, sp.to_double, ["4.5", "4", "abc", "", None]) == [4.5, 4.0, None, None, None]
+def test_casts_numbers_and_nulls_garbage(load):
+    row = load(raw_record(avg_rating="4.5", food="", service="n/a",
+                          total_reviews_count="12.0"))["g1"]
+    assert row.avg_rating == 4.5
+    assert row.food is None
+    assert row.service is None
+    assert row.total_reviews_count == 12
 
 
-def test_to_int_accepts_float_formatted_counts(spark):
-    assert cast(spark, sp.to_int, ["12.0", "12", "12.5", "x", None]) == [12, 12, None, None, None]
+@pytest.mark.parametrize(("price", "ordinal"),
+                         [("€", 1), ("€€-€€€", 2), ("€€€€", 3), ("", None)])
+def test_price_level_ordinal(load, price, ordinal):
+    assert load(raw_record(price_level=price))["g1"].price_level_int == ordinal
 
 
-@pytest.mark.xfail(strict=True, reason="Known bug: negative coordinates (west of Greenwich, "
-                                       "e.g. Lisbon, Madrid, London) are parsed as null")
-def test_to_double_accepts_negative_coordinates(spark):
-    assert cast(spark, sp.to_double, ["-9.14", "-0.12"]) == [-9.14, -0.12]
+def test_blank_strings_become_null(load):
+    row = load(raw_record(meals="  ", cuisines=" Italian "))["g1"]
+    assert row.meals is None
+    assert row.cuisines == "Italian"
+
+
+def test_drops_unusable_rows_and_duplicates(load):
+    rows = load(raw_record(restaurant_link="ok"),
+                raw_record(restaurant_link="ok"),
+                raw_record(restaurant_link="no-coords", latitude=""),
+                raw_record(restaurant_link="no-name", restaurant_name=""),
+                raw_record(restaurant_link="bad-coords", longitude="abc"))
+    assert set(rows) == {"ok"}
+
+
+def test_keeps_only_pipeline_columns(load):
+    row = load(raw_record())["g1"]
+    assert set(row.asDict()) == {*sp.COLUMNS, "price_level_int"}
+
+
+def test_missing_raw_column_is_a_clear_error(spark, tmp_path):
+    path = tmp_path / "raw.csv"
+    path.write_text("restaurant_link,restaurant_name\ng1,Cafe\n")
+    with pytest.raises(ValueError, match="missing columns"):
+        sp.transform(sp.read_raw(spark, str(path)))
+
+
+def test_jdbc_target_splits_credentials():
+    url, props = sp.jdbc_target("postgresql://user:p%40ss@db:5432/ea")
+    assert url == "jdbc:postgresql://db:5432/ea"
+    assert (props["user"], props["password"]) == ("user", "p%40ss")

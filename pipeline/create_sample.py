@@ -5,15 +5,13 @@ Reads the raw TripAdvisor CSV downloaded by `make ingest` (data/raw/) and
 writes every Berlin restaurant to sample_data/berlin_sample.csv.
 
 Lines are copied **verbatim** (no CSV re-serialisation), so the sample keeps
-the raw file's quirks — including the column-shift parsing bug that
-spark_pipeline.py has to deal with. A sample rewritten by a CSV library would
-silently "fix" the data and the Spark job would no longer be tested against
-what the real raw layer contains.
+the raw file's exact formatting (quoting, JSON-array fields, counts written as
+"12.0"), and the Spark job is tested against what the real raw layer contains.
 
-Selection mirrors how Spark reads the file (one record per line):
+Selection works line by line:
   - lines that parse with the header's column count and region == "Berlin"
-  - plus malformed lines (wrong column count) mentioning Berlin, so the
-    Spark job's handling of broken rows is exercised too
+  - plus lines that don't parse but mention Berlin (in the full file, a few
+    records span several lines because of line breaks inside quoted fields)
 
 Usage:
     make sample
