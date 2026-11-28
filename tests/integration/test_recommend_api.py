@@ -1,0 +1,99 @@
+"""POST /recommend end to end: FastAPI → mood mapping → PostGIS query → ranking.
+
+Written against observable API behaviour, so it keeps passing if filtering or
+scoring moves between Python and SQL.
+"""
+
+import pytest
+from conftest import HWR, NEAR
+from fastapi.testclient import TestClient
+
+from backend.main import app
+
+pytestmark = pytest.mark.integration
+
+ROMANTIC_NO_LIMITS = {
+    "q1": "Date night or something romantic",
+    "q2": "Dinner",
+    "q3": "The atmosphere and vibe",
+    "q4": "€€€€ Splurge",
+    "q5": "Either is fine",
+    "q6": "No restrictions",
+}
+
+
+@pytest.fixture
+def client(db) -> TestClient:
+    return TestClient(app)
+
+
+def recommend(client, answers=None, lat=HWR[0], lng=HWR[1], radius_km=2.0, meals=None):
+    response = client.post("/recommend", json={
+        "answers": {**ROMANTIC_NO_LIMITS, **(answers or {})},
+        "lat": lat, "lng": lng, "radius_km": radius_km, "meals": meals or [],
+    })
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def links(body) -> set[str]:
+    names = {
+        "Veg Bistro": "r-veg", "Grill House": "r-meat", "No Price": "r-noprice",
+        "Fine Dining": "r-pricey", "Brunch Cafe": "r-brunch", "Far Away": "r-far",
+    }
+    return {names[r["restaurant_name"]] for r in body["results"]}
+
+
+def test_returns_ranked_results_within_radius(client):
+    body = recommend(client)
+    results = body["results"]
+    assert body["mood"] == "romantic"
+    assert links(body) == NEAR
+    assert [r["rank"] for r in results] == list(range(1, len(results) + 1))
+    scores = [r["composite_score"] for r in results]
+    assert scores == sorted(scores, reverse=True)
+
+
+def test_distance_is_reported_in_metres(client):
+    veg = next(r for r in recommend(client)["results"] if r["restaurant_name"] == "Veg Bistro")
+    assert veg["distance_m"] == pytest.approx(111, abs=5)
+
+
+def test_larger_radius_includes_far_restaurant(client):
+    assert "r-far" in links(recommend(client, radius_km=10))
+
+
+def test_vegetarian_keeps_only_vegetarian_friendly(client):
+    body = recommend(client, answers={"q6": "Vegetarian"})
+    assert links(body) == NEAR - {"r-meat"}
+
+
+def test_budget_excludes_pricier_levels_but_keeps_unpriced(client):
+    body = recommend(client, answers={"q4": "€ Cheap & cheerful"})
+    assert links(body) == {"r-meat", "r-brunch", "r-noprice"}
+
+
+def test_meal_time_filter(client):
+    body = recommend(client, meals=["Breakfast", "Brunch"])
+    assert links(body) == {"r-brunch"}
+
+
+def test_nlp_bonus_only_for_matching_mood_tag(client):
+    bonuses = {r["restaurant_name"]: r["nlp_bonus"] for r in recommend(client)["results"]}
+    assert bonuses.pop("Veg Bistro") == pytest.approx(0.1)
+    assert set(bonuses.values()) == {0.0}
+
+
+def test_empty_area_returns_no_results(client):
+    body = recommend(client, lat=0.0, lng=0.0)
+    assert body["results"] == []
+    assert body["mood"] == "romantic"
+
+
+def test_invalid_radius_is_rejected(client):
+    response = client.post("/recommend", json={"answers": {}, "lat": 0, "lng": 0, "radius_km": 0})
+    assert response.status_code == 422
+
+
+def test_health(client):
+    assert client.get("/health").json() == {"status": "ok"}
