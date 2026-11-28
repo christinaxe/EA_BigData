@@ -4,116 +4,117 @@ University project for *Enterprise Architecture for Big Data* (HWR Berlin). A us
 answers a 6-question questionnaire; the system maps the answers to a mood profile
 and returns ranked nearby restaurants on a map.
 
-Data flow: TripAdvisor dataset in **Cloudflare R2** (immutable raw layer) →
-**Apache Spark** batch pipeline (cleaning) → **PostgreSQL + PostGIS** (enriched
-layer, geo queries) → **LLM-generated synthetic reviews** → **zero-shot NLP mood
-tagging** → **FastAPI** (`POST /recommend`) → **Streamlit** UI.
+Data flow: TripAdvisor dataset (~1M European restaurants, CC0) in **S3-compatible
+object storage** (immutable raw layer) → **Apache Spark** batch pipeline (cleaning)
+→ **PostgreSQL + PostGIS** (enriched layer, geo queries) → **LLM-generated synthetic
+reviews** → **zero-shot NLP mood tagging** → **FastAPI** (`POST /recommend`) →
+**Streamlit** UI.
 
-Architecture, design decisions, and evaluation are covered in the separate
-**project report** — this README only explains how to run the system.
+---
 
-**Live demo:** http://34.91.219.201:8501
+## Run it in the browser (GitHub Codespaces): nothing to install
+
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/christinaxe/EA_BigData)
+
+1. Click the badge. This creates a free cloud dev machine with Docker; the
+   first build takes a few minutes. Codespaces is free within GitHub's monthly
+   personal quota.
+2. In the codespace terminal, run `make quickstart`.
+3. Open the **Ports** tab and click the globe icon next to port **8501**
+   (it may open automatically).
+
+Stop the codespace when you're done (GitHub → Codespaces → ⋯ → Stop) to save
+quota. It also stops on its own after 30 idle minutes.
 
 ---
 
 ## Run it locally
 
-Everything runs in Docker — prerequisites are just **Docker**, **git**, and
-**GNU make** (on Windows, use WSL2). No local Python needed, except for the
-optional stages below. Postgres runs on port **5433**, so an existing local
-Postgres on 5432 won't conflict.
+Prerequisites: **Docker**, **git**, **GNU make** (on Windows, use WSL2). No
+Python, no accounts, no API keys.
 
 ```bash
-git clone <repo-url> && cd EA_HWR
-cp .env.example .env    # add the R2 keys we provide privately — the rest is pre-filled
+git clone https://github.com/christinaxe/EA_BigData.git && cd EA_BigData
 make quickstart
 ```
 
-`make quickstart` downloads the JDBC driver, builds and starts the containers
-(Postgres + PostGIS, Spark, FastAPI, Streamlit), runs the Spark pipeline (reads
-the ~1,000-row Berlin sample from R2, fixes the raw CSV's parsing bug, cleans
-the data, writes to Postgres), and applies the PostGIS migration (`geom` column
-+ spatial index).
+`make quickstart`:
+1. creates `.env` from `.env.example` (working local defaults)
+2. starts the containers: SeaweedFS (S3-compatible raw layer), PostgreSQL +
+   PostGIS, Spark, FastAPI, Streamlit
+3. uploads the committed Berlin sample ([`sample_data/`](sample_data/)) into
+   the object store
+4. runs the Spark pipeline (reads the raw CSV via `s3a://`, fixes the raw
+   file's parsing bug, cleans and casts, writes to Postgres)
+5. applies the PostGIS migration (`geom` column and spatial index)
+6. loads the pre-generated synthetic reviews and NLP mood tags
 
-Then open http://localhost:8501, answer the questionnaire, get recommendations.
-API docs (Swagger UI): http://localhost:8000/docs
+Then open:
+
+| | |
+|---|---|
+| App | http://localhost:8501 |
+| API docs (Swagger) | http://localhost:8000/docs |
+| Raw data lake (SeaweedFS filer UI) | http://localhost:8888/buckets/ |
+| Spark master UI | http://localhost:8080 |
+
+The first run downloads the Docker images and Spark's S3 connector, which takes
+a few minutes. Ports used: 5433 (Postgres), 8000, 8080, 8333 (S3 API), 8501, 8888.
+On Apple Silicon the PostGIS image runs under emulation, which works but is a
+little slower.
 
 ### Checkpoint — did the pipeline work?
 
-No local `psql` needed — it runs inside the container:
-
 ```bash
-docker exec postgres psql -U ea_user -d ea_db \
-  -c "SELECT count(*) AS rows, count(geom) AS with_geom FROM restaurants;"
+docker exec postgres psql -U ea_user -d ea_db -c \
+  "SELECT count(*) AS rows, count(geom) AS with_geom,
+          count(*) FILTER (WHERE cardinality(mood_tags) > 0) AS with_mood_tags
+   FROM restaurants;"
 ```
 
-Expect ~997 rows, with `with_geom` equal to `rows`.
+Expect **7,180** rows, with `with_geom` equal to `rows`. The sample holds 7,217
+Berlin restaurants; Spark drops 37 that have no coordinates or name.
+Expect `with_mood_tags` = **1,965**. Reviews exist for the 2,000 most-reviewed
+restaurants; for 35 of them no mood scored above the tagger's threshold.
 
 ---
 
-## Optional stages — synthetic reviews & NLP mood tags
+## Regenerating the data (optional)
 
-The app above already works; these stages add the `mood_tags` signal that feeds
-the recommender's NLP bonus term (the live demo's database includes their full
-output). Both are heavy, so try them on a small subset:
+Not needed to run the app. Only needed to rebuild what ships in `sample_data/`.
+These steps need **Python 3.11+** on the host (`make install`, ~2.5 GB including
+torch) and the stack running (`make docker-up`).
 
-These run on the host and need **Python 3.11+**:
+| Step | Command | Needs |
+|---|---|---|
+| Full dataset → `data/raw/` + object storage | `make ingest` | — (public dataset, no Kaggle account) |
+| Cut the Berlin sample | `make sample` | — |
+| Full 1M-row Spark run | `make docker-pipeline` | — |
+| Synthetic reviews | `make review-generator` | free `GOOGLE_API_KEY` ([AI Studio](https://aistudio.google.com/apikey)) in `.env` |
+| Zero-shot mood tags | `make nlp-tagger` | ~1.6 GB model download on first run |
+| Write the seed file | `make export-enrichment` | — |
 
-```bash
-make install                     # full deps, incl. torch/transformers (~2.5 GB)
-make review-generator LIMIT=10   # LLM reviews via Gemini — needs GOOGLE_API_KEY in .env
-make nlp-tagger LIMIT=10         # zero-shot classification — first run downloads a ~1.6 GB model
-```
-
-Checkpoint:
-
-```bash
-docker exec postgres psql -U ea_user -d ea_db \
-  -c "SELECT unnest(mood_tags) AS mood, count(*) FROM restaurants
-      GROUP BY 1 ORDER BY 2 DESC;"
-```
+The review generator is built for Gemini's free tier, which allows 10 requests
+per minute and **20 requests per day** per model (measured November 2026). It
+sends 100 restaurants per request, so one run covers about 2,000 restaurants in
+a few minutes. It's resumable: restaurants that already have a review are
+skipped, the most-reviewed go first, and a run stops cleanly when the daily
+quota is used up, so you can continue the next day. `LIMIT=N` caps the number of
+new reviews in a run; `BATCH`, `RPM` and `MODEL` override the defaults.
 
 ---
 
 ## Good to know
 
-- **Re-run order matters.** The Spark pipeline *overwrites* the `restaurants`
-  table (the PostGIS migration re-applies automatically), so reviews and mood
-  tags must be regenerated after any pipeline run:
-  `docker-pipeline-sample → review-generator → nlp-tagger`.
-- `make reset` — wipe the local database and start fresh.
-- `make docker-logs` — follow the logs of all containers.
-- `make smoke-test` — verifies Spark can reach Postgres, if the pipeline misbehaves.
-- `make docker-down` / `make docker-up` — stop/start the containers; data
-  survives in the `pgdata` Docker volume.
-- Secrets (R2 keys, LLM API keys) are deliberately not in this repository —
-  the `.env` file is shared privately.
-
----
-
-## The live demo — how it differs from the local setup
-
-The instructions above cover local reproduction; the live demo linked at the
-top runs on a separate **Google Cloud VM** that only the team has access to
-(it's not something you can reproduce, just documented here for reference).
-
-On that VM, Postgres + PostGIS and Spark run **natively** rather than in
-Docker — the team SSHes directly into the VM, so containerising them there
-added no benefit. Postgres is still kept on port `5433` (matching the local
-Docker setup) purely so `.env` connection strings stay consistent across both
-environments. FastAPI and Streamlit run as **systemd services**, so the app
-auto-starts on boot and auto-restarts on crash without anyone holding an SSH
-session open.
-
-The data pipeline itself is identical to the local one — Spark reads the raw
-CSV from Cloudflare R2, cleans it, and writes to Postgres, followed by the
-PostGIS migration — except on the VM it also runs against the **full ~1M-row
-TripAdvisor dataset** (not just the Berlin sample) and includes the two
-optional stages fully populated: synthetic review generation via an LLM API,
-and zero-shot NLP mood tagging (HuggingFace `facebook/bart-large-mnli`) writing
-into the `mood_tags` column that the recommender's NLP bonus term reads from.
-
-This VM is a single node, not a real distributed cluster — Spark runs in
-local mode there too. It's a development/demo environment standing in for
-what would otherwise be a managed, multi-node deployment, and is described
-that way in the project report.
+- **Re-run order matters.** Spark *overwrites* the `restaurants` table. The
+  make targets re-apply the PostGIS migration automatically; run `make docker-seed`
+  afterwards to re-apply the mood tags (the `reviews` table itself survives).
+- **Synthetic reviews.** The TripAdvisor dataset has no review text, so reviews
+  are LLM-generated from each restaurant's attributes. Mood tags therefore reflect
+  LLM priors, not real customer sentiment.
+- **Single node.** Spark runs in local mode and the object store is one
+  container. This is a development/demo stand-in for a multi-node deployment.
+  Pointing `S3_ENDPOINT` at Cloudflare R2, Backblaze B2 or AWS S3 swaps the raw
+  layer without code changes.
+- `make reset` wipes the database and object storage. `make docker-logs` follows
+  the logs of all containers. `make smoke-test` checks Spark ↔ Postgres connectivity.
