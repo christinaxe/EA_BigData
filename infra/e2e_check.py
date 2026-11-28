@@ -21,7 +21,7 @@ PAYLOAD = {
         "q1": "Date night or something romantic",
         "q2": "Dinner",
         "q3": "The atmosphere and vibe",
-        "q4": "€€€ Treat yourself",
+        "q4": "€€–€€€ Mid-range",
         "q5": "Something familiar and comforting",
         "q6": "No restrictions",
     },

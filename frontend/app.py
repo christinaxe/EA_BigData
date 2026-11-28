@@ -15,7 +15,8 @@ MEAL_FILTER = {
     "☀️ Breakfast or brunch":      ["Breakfast", "Brunch"],
     "🕛 Lunch":                    ["Lunch"],
     "🌙 Dinner":                   ["Dinner"],
-    "🍸 Just drinks / late night": ["Drinks", "Late Night"],
+    # The dataset's meal values: Breakfast, Brunch, Lunch, Dinner, Drinks, After-hours.
+    "🍸 Just drinks / late night": ["Drinks", "After-hours"],
 }
 
 HERO_IMAGE_URL = "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=1600&q=80"
@@ -409,7 +410,8 @@ if st.session_state.step == 1:
 
         with st.container(border=True):
             st.markdown('<div class="card-heading">What\'s your budget?</div>', unsafe_allow_html=True)
-            q4_opts = ["€ Cheap & cheerful", "€€ Mid-range", "€€€ Treat yourself", "€€€€ Splurge"]
+            # One answer per price level in the data (€, €€-€€€, €€€€).
+            q4_opts = ["€ Cheap & cheerful", "€€–€€€ Mid-range", "€€€€ Splurge"]
             q4 = st.radio("budget", q4_opts, index=_restore_idx(q4_opts, "q4"),
                           label_visibility="collapsed")
 

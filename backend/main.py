@@ -57,8 +57,7 @@ _ANSWER_MAP = {
     "Healthy, nutritious food":          "health",
     # q4
     "€ Cheap & cheerful":                "cheap",
-    "€€ Mid-range":                      "mid_range_low",
-    "€€€ Treat yourself":                "mid_range_high",
+    "€€–€€€ Mid-range":                  "mid_range",
     "€€€€ Splurge":                      "splurge",
     # q5
     "Take me somewhere unexpected":      "adventurous",
@@ -86,10 +85,9 @@ def _strip_emoji_prefix(answer: str) -> str:
 # level the user is willing to pay — a hard filter in Stage 2 (restaurants
 # without a price pass through). None = no upper limit.
 _BUDGET_MAX_LEVEL = {
-    "cheap":          1,
-    "mid_range_low":  2,
-    "mid_range_high": 2,
-    "splurge":        None,
+    "cheap":     1,
+    "mid_range": 2,
+    "splurge":   None,
 }
 
 
@@ -113,7 +111,7 @@ class RecommendRequest(BaseModel):
             "q1": "🕯 Date night or something romantic",
             "q2": "🌙 Dinner",
             "q3": "✨ The atmosphere and vibe",
-            "q4": "€€€ Treat yourself",
+            "q4": "€€–€€€ Mid-range",
             "q5": "🏠 Something familiar and comforting",
             "q6": "🍖 No restrictions",
         }],
