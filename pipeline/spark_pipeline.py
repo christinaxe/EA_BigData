@@ -1,18 +1,19 @@
 """
-R2 → PostgreSQL batch pipeline.
+Object storage (S3-compatible) → PostgreSQL batch pipeline.
 
-Reads the raw TripAdvisor CSV from Cloudflare R2, fixes the original_location
-column-shift parsing bug, cleans/casts all fields, and writes the enriched
+Reads the raw TripAdvisor CSV from the S3-compatible raw layer (local MinIO
+by default; Cloudflare R2 / Backblaze B2 / AWS S3 work the same), fixes the
+original_location column-shift parsing bug, cleans/casts all fields, and
+writes the enriched
 table to PostgreSQL. The PostGIS geometry column is added afterwards by
 pipeline/migrate.py (chained automatically by the make pipeline targets).
 
-Run on the Google Cloud VM:
-    spark-submit \
-        --jars /opt/spark/jars/postgresql-42.7.3.jar \
-        pipeline/spark_pipeline.py
+Normally run via make (inside the Spark container):
+    make docker-pipeline-sample     # Berlin sample (default dev data)
+    make docker-pipeline            # full dataset (after `make ingest`)
 
-Set R2_* and DATABASE_URL in config/.env before running.
-Develop/test against the Berlin sample by setting --input to its R2 path.
+Needs S3_ENDPOINT / S3_ACCESS_KEY_ID / S3_SECRET_ACCESS_KEY / S3_BUCKET and
+DATABASE_URL (from .env). --input also accepts a local file path.
 """
 
 import argparse
@@ -35,9 +36,13 @@ from pyspark.sql.types import (
 if load_dotenv:
     load_dotenv(Path(__file__).parent.parent / ".env")
 
-R2_INPUT = (
-    "s3a://tripadvisor-raw/raw/tripadvisor/tripadvisor_european_restaurants.csv"
+S3_BUCKET = os.environ.get("S3_BUCKET", "tripadvisor-raw")
+DEFAULT_INPUT = (
+    f"s3a://{S3_BUCKET}/raw/tripadvisor/tripadvisor_european_restaurants.csv"
 )
+# Committed Berlin dev sample, uploaded to the bucket by docker-compose's
+# storage-init service (source: sample_data/berlin_sample.csv).
+SAMPLE_INPUT = f"s3a://{S3_BUCKET}/sample/berlin_sample.csv"
 PG_TABLE = "restaurants"
 
 # Known columns in the dataset after the CSV-shift bug is resolved.
@@ -121,19 +126,25 @@ def to_int(col):
     ).otherwise(F.lit(None).cast(IntegerType()))
 
 
-def build_spark(r2_endpoint=None, r2_key=None, r2_secret=None):
+def build_spark(s3_endpoint=None, s3_key=None, s3_secret=None):
     builder = (
         SparkSession.builder
         .appName("tripadvisor-pipeline")
         .config("spark.sql.shuffle.partitions", "8")
     )
-    if r2_endpoint:
+    if s3_endpoint:
         builder = (
             builder
-            .config("spark.hadoop.fs.s3a.endpoint", r2_endpoint)
-            .config("spark.hadoop.fs.s3a.access.key", r2_key)
-            .config("spark.hadoop.fs.s3a.secret.key", r2_secret)
+            .config("spark.hadoop.fs.s3a.endpoint", s3_endpoint)
+            .config("spark.hadoop.fs.s3a.access.key", s3_key)
+            .config("spark.hadoop.fs.s3a.secret.key", s3_secret)
+            # Path-style URLs: required by MinIO, fine for R2/B2.
             .config("spark.hadoop.fs.s3a.path.style.access", "true")
+            # Local MinIO speaks plain HTTP; cloud providers use HTTPS.
+            .config(
+                "spark.hadoop.fs.s3a.connection.ssl.enabled",
+                "false" if s3_endpoint.startswith("http://") else "true",
+            )
         )
     return builder.getOrCreate()
 
@@ -142,19 +153,22 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--input",
-        default=R2_INPUT,
-        help="Input CSV path — s3a:// for R2 or a local path for dev (default: R2 full dataset)",
+        default=DEFAULT_INPUT,
+        help="Input CSV path — s3a:// for object storage or a local path (default: full raw dataset)",
+    )
+    parser.add_argument(
+        "--sample", action="store_true",
+        help=f"Use the Berlin dev sample ({SAMPLE_INPUT}) instead of --input",
     )
     args = parser.parse_args()
-    input_path = args.input
+    input_path = SAMPLE_INPUT if args.sample else args.input
 
-    use_r2 = input_path.startswith("s3a://")
-    if use_r2:
-        r2_endpoint = os.environ["R2_ENDPOINT"]
-        r2_key      = os.environ["R2_ACCESS_KEY_ID"]
-        r2_secret   = os.environ["R2_SECRET_ACCESS_KEY"]
+    if input_path.startswith("s3a://"):
+        s3_endpoint = os.environ["S3_ENDPOINT"]
+        s3_key      = os.environ["S3_ACCESS_KEY_ID"]
+        s3_secret   = os.environ["S3_SECRET_ACCESS_KEY"]
     else:
-        r2_endpoint = r2_key = r2_secret = None
+        s3_endpoint = s3_key = s3_secret = None
 
     db_url = os.environ["DATABASE_URL"]
 
@@ -168,7 +182,7 @@ def main():
     else:
         jdbc_user = jdbc_pass = None
 
-    spark = build_spark(r2_endpoint, r2_key, r2_secret)
+    spark = build_spark(s3_endpoint, s3_key, s3_secret)
     spark.sparkContext.setLogLevel("WARN")
 
     print(f"Reading raw CSV from {input_path} …")

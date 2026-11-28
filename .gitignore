@@ -1,7 +1,8 @@
 # macOS
 .DS_Store
 
-# Data — never commit raw datasets
+# Data — never commit the raw dataset (data/raw/, ~680 MB).
+# The small committed dev sample lives in sample_data/ instead.
 /data/
 /docs
 

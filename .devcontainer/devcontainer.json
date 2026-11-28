@@ -1,0 +1,38 @@
+// GitHub Codespaces / Dev Containers setup: a free remote machine with Docker,
+// so the full stack runs without installing anything locally.
+// Inside the codespace: `make quickstart`, then open the forwarded port 8501.
+{
+  "name": "FoodMood",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "features": {
+    // Docker inside the codespace, used by infra/docker-compose.yml.
+    // moby=false installs Docker CE: moby packages are unavailable on the
+    // image's Debian trixie base.
+    "ghcr.io/devcontainers/features/docker-in-docker:2": { "moby": false },
+    // Lets `gh codespace ssh` drive the codespace from a terminal.
+    "ghcr.io/devcontainers/features/sshd:1": {}
+  },
+  // 2 cores / 8 GB is enough for the Berlin sample and the smallest free-quota
+  // machine. Pick a 4-core machine for the full 1M-row Spark run.
+  "hostRequirements": {
+    "cpus": 2,
+    "memory": "8gb",
+    "storage": "32gb"
+  },
+  "forwardPorts": [8501, 8000, 8888, 8080, 5433],
+  "portsAttributes": {
+    "8501": { "label": "App (Streamlit)", "onAutoForward": "openBrowser" },
+    "8000": { "label": "API (FastAPI docs at /docs)" },
+    "8888": { "label": "Raw data lake (SeaweedFS filer)" },
+    "8080": { "label": "Spark master UI" },
+    "5433": { "label": "PostgreSQL", "onAutoForward": "silent" }
+  },
+  // App deps + the light pipeline deps (ingest, sample, seed). torch for the
+  // optional NLP tagger is installed on demand: see README.
+  "postCreateCommand": "python -m venv .venv && .venv/bin/pip install -q -r requirements-app.txt kagglehub boto3 tqdm && echo 'source ${containerWorkspaceFolder}/.venv/bin/activate' >> ~/.bashrc",
+  "customizations": {
+    "vscode": {
+      "extensions": ["ms-python.python", "ms-azuretools.vscode-docker"]
+    }
+  }
+}

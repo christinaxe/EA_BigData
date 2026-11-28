@@ -4,8 +4,8 @@
 
 boto3>=1.34
 tqdm>=4.66
-kaggle>=1.6
-duckdb>=1.0            # used by pipeline/data_loader.py
+kagglehub>=0.3       # Kaggle download; public datasets need no token
+duckdb>=1.0            # used by notebooks/explore_data.ipynb
 
 # --- Spark (only when running spark-submit natively, e.g. on the VM;
 #     local dev uses the Spark Docker container instead) ---
