@@ -1,3 +1,8 @@
+# Local stack: object storage (raw layer) → Spark → PostgreSQL/PostGIS → FastAPI → Streamlit.
+# Run via the Makefile (`make quickstart`), which passes `--env-file .env` so the
+# ${VAR} references below resolve from the project-root .env. The `:-default`
+# fallbacks mirror .env.example, so a bare `docker compose -f infra/…` works too.
+
 networks:
   ea-net:
     name: ea-net
@@ -5,16 +10,82 @@ networks:
 volumes:
   pgdata:
     name: pgdata
+  s3data:
+    name: s3data
   ivy-cache:
     name: ivy-cache
 
+x-db-url: &compose-db-url
+  # Inside the compose network the DB is the `postgres` service on 5432,
+  # not localhost:5433 as in .env (which is for host-side scripts).
+  DATABASE_URL: postgresql://${POSTGRES_USER:-ea_user}:${POSTGRES_PASSWORD:-ea_dev_password}@postgres:5432/${POSTGRES_DB:-ea_db}
+
 services:
 
+  # ── Raw layer: S3-compatible object storage (stands in for R2 / S3) ─────────
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.55
+    container_name: seaweedfs
+    restart: unless-stopped
+    environment:
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-ea_dev_access_key}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-ea_dev_secret_key}
+    # The S3 identity file is generated from the env vars, so credentials live
+    # in .env only. `weed server -s3` runs master + volume + filer + S3 gateway
+    # in one process (single node, dev only).
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        mkdir -p /etc/seaweedfs
+        cat > /etc/seaweedfs/s3.json <<EOF
+        {"identities": [{"name": "dev",
+          "credentials": [{"accessKey": "$$S3_ACCESS_KEY_ID", "secretKey": "$$S3_SECRET_ACCESS_KEY"}],
+          "actions": ["Admin", "Read", "Write", "List", "Tagging"]}]}
+        EOF
+        exec weed server -dir=/data -ip.bind=0.0.0.0 -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json
+    volumes:
+      - s3data:/data
+    ports:
+      - "8333:8333"   # S3 API
+      - "8888:8888"   # filer web UI: browse /buckets/<bucket>
+    networks:
+      - ea-net
+
+  # One-shot: create the bucket and upload the committed Berlin sample.
+  storage-init:
+    image: amazon/aws-cli:2.42.4
+    container_name: storage-init
+    environment:
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-ea_dev_access_key}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-ea_dev_secret_key}
+      AWS_DEFAULT_REGION: us-east-1
+      S3_BUCKET: ${S3_BUCKET:-tripadvisor-raw}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        S3="aws --endpoint-url http://seaweedfs:8333"
+        echo "Waiting for object storage…"
+        for i in $$(seq 1 60); do $$S3 s3api list-buckets >/dev/null 2>&1 && break; sleep 2; done
+        $$S3 s3api head-bucket --bucket "$$S3_BUCKET" 2>/dev/null || $$S3 s3 mb "s3://$$S3_BUCKET"
+        $$S3 s3 cp /seed/berlin_sample.csv "s3://$$S3_BUCKET/sample/berlin_sample.csv"
+        echo "Raw layer ready: s3://$$S3_BUCKET/sample/berlin_sample.csv"
+    volumes:
+      - ../sample_data:/seed:ro
+    networks:
+      - ea-net
+    depends_on:
+      - seaweedfs
+
+  # ── Processed layer ───────────────────────────────────────────────────────────
   postgres:
     image: postgis/postgis:16-3.4
     container_name: postgres
     restart: unless-stopped
-    env_file: ../.env
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-ea_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ea_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-ea_db}
     volumes:
       - pgdata:/var/lib/postgresql/data
     ports:
@@ -28,7 +99,7 @@ services:
       retries: 5
       start_period: 30s
 
-
+  # ── Serving layer ─────────────────────────────────────────────────────────────
   backend:
     build:
       context: ..
@@ -37,10 +108,11 @@ services:
     container_name: backend
     restart: unless-stopped
     command: uvicorn backend.main:app --host 0.0.0.0 --port 8000
-    env_file: ../.env
     environment:
-      # Inside the compose network the DB is the postgres service, not localhost.
-      DATABASE_URL: postgresql://ea_user:ea_creative@postgres:5432/ea_db
+      <<: *compose-db-url
+    volumes:
+      # Read by pipeline/seed_enrichment.py (`make docker-seed`).
+      - ../sample_data:/app/sample_data:ro
     ports:
       - "8000:8000"
     networks:
@@ -53,7 +125,7 @@ services:
     image: foodmood-app
     container_name: frontend
     restart: unless-stopped
-    command: streamlit run frontend/app.py --server.address 0.0.0.0 --server.port 8501
+    command: streamlit run frontend/app.py --server.address 0.0.0.0 --server.port 8501 --server.headless true
     environment:
       # Streamlit calls FastAPI server-side, so it uses the compose-internal name.
       API_URL: http://backend:8000
@@ -64,6 +136,7 @@ services:
     depends_on:
       - backend
 
+  # ── Batch processing ─────────────────────────────────────────────────────────
   spark-master:
     image: apache/spark:3.5.5
     container_name: spark-master
@@ -71,12 +144,16 @@ services:
     entrypoint: ["/entrypoint.sh"]
     command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.master.Master"]
     restart: unless-stopped
-    env_file: ../.env
     environment:
-      # Override the host-oriented URL from .env (localhost:5433) — inside the
-      # compose network Spark must address the postgres service directly.
-      # Local-dev credentials only; the VM runs Spark natively without compose.
-      DATABASE_URL: postgresql://ea_user:ea_creative@postgres:5432/ea_db
+      <<: *compose-db-url
+      # Read by infra/smoke_test.py (`make smoke-test`).
+      POSTGRES_USER: ${POSTGRES_USER:-ea_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ea_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-ea_db}
+      S3_ENDPOINT: http://seaweedfs:8333
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-ea_dev_access_key}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-ea_dev_secret_key}
+      S3_BUCKET: ${S3_BUCKET:-tripadvisor-raw}
     volumes:
         - ./jars:/opt/spark/jars/extra:ro
         - ../pipeline:/pipeline:ro
@@ -91,3 +168,5 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      storage-init:
+        condition: service_completed_successfully

@@ -1,55 +1,68 @@
 """
-Creates a Berlin restaurant sample from the full TripAdvisor dataset in R2.
+Cuts the committed Berlin development sample out of the full raw dataset.
 
-Filters for region == 'Berlin', writes up to 1,000 rows back to R2 as a
-shared development dataset. Run once; safe to re-run (overwrites).
+Reads the raw TripAdvisor CSV downloaded by `make ingest` (data/raw/) and
+writes every Berlin restaurant to sample_data/berlin_sample.csv.
+
+Lines are copied **verbatim** (no CSV re-serialisation), so the sample keeps
+the raw file's quirks — including the column-shift parsing bug that
+spark_pipeline.py has to deal with. A sample rewritten by a CSV library would
+silently "fix" the data and the Spark job would no longer be tested against
+what the real raw layer contains.
+
+Selection mirrors how Spark reads the file (one record per line):
+  - lines that parse with the header's column count and region == "Berlin"
+  - plus malformed lines (wrong column count) mentioning Berlin, so the
+    Spark job's handling of broken rows is exercised too
 
 Usage:
-    python pipeline/create_sample.py
+    make sample
 """
 
-import os
+import csv
+import io
 from pathlib import Path
-from dotenv import load_dotenv
-import duckdb
 
-load_dotenv(Path(__file__).parent.parent / ".env")
-
-R2_FULL   = "s3://tripadvisor-raw/raw/tripadvisor/tripadvisor_european_restaurants.csv"
-R2_SAMPLE = "s3://tripadvisor-raw/sample/berlin_sample.csv"
+PROJECT_ROOT = Path(__file__).parent.parent
+RAW_CSV = PROJECT_ROOT / "data" / "raw" / "tripadvisor_european_restaurants.csv"
+SAMPLE_CSV = PROJECT_ROOT / "sample_data" / "berlin_sample.csv"
+REGION = "Berlin"
 
 
-def main():
-    endpoint = os.environ["R2_ENDPOINT"].replace("https://", "")
-    key      = os.environ["R2_ACCESS_KEY_ID"]
-    secret   = os.environ["R2_SECRET_ACCESS_KEY"]
+def main() -> None:
+    if not RAW_CSV.exists():
+        raise SystemExit(f"{RAW_CSV} not found — run `make ingest` first.")
 
-    con = duckdb.connect()
-    con.execute("INSTALL httpfs; LOAD httpfs;")
-    con.execute(f"""
-        SET s3_endpoint='{endpoint}';
-        SET s3_access_key_id='{key}';
-        SET s3_secret_access_key='{secret}';
-        SET s3_region='auto';
-        SET s3_url_style='path';
-    """)
+    kept = malformed_kept = total = 0
+    SAMPLE_CSV.parent.mkdir(parents=True, exist_ok=True)
 
-    print("Reading full dataset and filtering for Berlin…")
-    count = con.execute(f"""
-        SELECT COUNT(*) FROM read_csv_auto('{R2_FULL}')
-        WHERE region = 'Berlin'
-    """).fetchone()[0]
-    print(f"Found {count:,} Berlin restaurants — writing up to 1,000 to R2…")
+    # newline="" keeps the original line endings byte-for-byte.
+    with RAW_CSV.open(encoding="utf-8", newline="") as src, \
+         SAMPLE_CSV.open("w", encoding="utf-8", newline="") as dst:
+        header_line = src.readline()
+        header = next(csv.reader(io.StringIO(header_line)))
+        region_idx = header.index("region")
+        n_cols = len(header)
+        dst.write(header_line)
 
-    con.execute(f"""
-        COPY (
-            SELECT * FROM read_csv_auto('{R2_FULL}')
-            WHERE region = 'Berlin'
-            LIMIT 1000
-        ) TO '{R2_SAMPLE}' (HEADER, DELIMITER ',')
-    """)
+        for line in src:
+            total += 1
+            try:
+                fields = next(csv.reader(io.StringIO(line)))
+            except (csv.Error, StopIteration):
+                fields = []
 
-    print(f"Sample written to {R2_SAMPLE}")
+            if len(fields) == n_cols:
+                if fields[region_idx].strip() == REGION:
+                    dst.write(line)
+                    kept += 1
+            elif REGION in line:
+                dst.write(line)
+                malformed_kept += 1
+
+    print(f"Scanned {total:,} raw lines.")
+    print(f"Wrote {kept:,} well-formed + {malformed_kept:,} malformed Berlin lines "
+          f"to {SAMPLE_CSV.relative_to(PROJECT_ROOT)}")
 
 
 if __name__ == "__main__":

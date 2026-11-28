@@ -8,7 +8,8 @@ COPY requirements-app.txt .
 RUN pip install --no-cache-dir -r requirements-app.txt
 
 # App code + the config it reads; pipeline/ is included so the one-shot
-# migration (pipeline/migrate.py) can run inside this image too.
+# migration and seed steps (pipeline/migrate.py, pipeline/seed_enrichment.py)
+# can run inside this image too. sample_data/ is mounted by docker-compose.
 COPY backend/ backend/
 COPY frontend/ frontend/
 COPY pipeline/ pipeline/

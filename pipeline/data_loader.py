@@ -166,7 +166,10 @@ def load_restaurants_from_db(db_url: str, limit: int | None = None) -> list[dict
                total_reviews_count
         FROM restaurants
         WHERE avg_rating IS NOT NULL
-        ORDER BY restaurant_link
+        -- Most-reviewed first, so a partial (rate-limited) generator run
+        -- covers the most relevant restaurants; restaurant_link breaks ties
+        -- deterministically.
+        ORDER BY total_reviews_count DESC NULLS LAST, restaurant_link
     """
     if limit is not None:
         query += f" LIMIT {int(limit)}"
