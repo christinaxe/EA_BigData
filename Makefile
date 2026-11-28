@@ -3,7 +3,8 @@
         docker-up docker-down docker-logs smoke-test download-jdbc \
         docker-pipeline docker-pipeline-sample migrate docker-migrate \
         seed docker-seed export-enrichment review-generator nlp-tagger \
-        databricks-validate databricks-deploy databricks-upload-raw databricks-run databricks-pull
+        databricks-validate databricks-deploy databricks-upload-raw databricks-run databricks-pull \
+        load-gold docker-load-gold
 
 # Prefer the project venv (.venv, created by the devcontainer) when present,
 # so make works in non-interactive shells too; otherwise python3 on PATH.
@@ -179,7 +180,7 @@ export-enrichment:
 # Needs the Databricks CLI and a login profile, created once with
 #   databricks auth login --host <workspace-url> --profile foodmood
 # Order: databricks-deploy → databricks-upload-raw (after `make ingest`) →
-#        databricks-run → databricks-pull.
+#        databricks-run → databricks-pull → load-gold.
 
 DATABRICKS         ?= databricks
 DATABRICKS_PROFILE ?= foodmood
@@ -210,6 +211,14 @@ databricks-pull:
 	rm -rf data/gold/gold_restaurants_berlin
 	mkdir -p data/gold
 	$(DBX) fs cp -r $(DBX_VOL)/exports/gold_restaurants_berlin data/gold/gold_restaurants_berlin
+
+# Replace the restaurants rows with the pulled gold export (reviews are kept).
+load-gold:
+	$(PYTHON) pipeline/load_gold.py
+
+docker-load-gold:
+	docker cp data/gold/gold_restaurants_berlin backend:/tmp/gold_restaurants_berlin
+	docker exec backend python3 pipeline/load_gold.py --csv /tmp/gold_restaurants_berlin
 
 # ── Review generator (optional, needs an LLM API key) ────────────────────────
 # Resumable: skips restaurants that already have a review, most-reviewed first.
