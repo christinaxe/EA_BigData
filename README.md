@@ -10,7 +10,9 @@ Data flow: TripAdvisor dataset (~1M European restaurants, CC0) in **S3-compatibl
 object storage** (immutable raw layer) → **Apache Spark** batch pipeline (cleaning)
 → **PostgreSQL + PostGIS** (enriched layer, geo queries) → **LLM-generated synthetic
 reviews** → **zero-shot NLP mood tagging** → **FastAPI** (`POST /recommend`) →
-**Streamlit** UI.
+**Streamlit** UI. The same Spark cleaning step can also run on **Databricks**
+(bronze / silver / gold Delta tables and a dashboard), see
+[Run the pipeline on Databricks](#run-the-pipeline-on-databricks-optional).
 
 ---
 
@@ -107,6 +109,70 @@ new reviews in a run; `BATCH`, `RPM` and `MODEL` override the defaults.
 
 ---
 
+## Run the pipeline on Databricks (optional)
+
+The cleaning logic also runs on Databricks, defined as code in a Databricks
+Asset Bundle ([`databricks.yml`](databricks.yml)). It was developed on the
+free [Databricks Free Edition](https://www.databricks.com/learn/free-edition):
+serverless compute and Unity Catalog. Local Docker stays the default path; this
+is a second one.
+
+```
+raw CSV (volume) → bronze_restaurants_raw → silver_restaurants → gold_restaurants_berlin → CSV export → PostgreSQL
+                    raw strings + metadata   cleaned, all Europe   + gold_country_stats      (exports volume)   (make load-gold)
+                                             + quality checks       → AI/BI dashboard
+```
+
+- **One transformation, two platforms.** Silver is
+  `spark_pipeline.transform()`, the same function the local Spark job uses
+  ([`pipeline/medallion.py`](pipeline/medallion.py)). Both produce the same
+  1,067,607 restaurants.
+- **Quality gate.** The silver task checks the row count, duplicate IDs,
+  missing coordinates and the price and rating ranges, records the results
+  in `silver_quality_checks`, and fails the run if a check fails.
+- **Hand-off by file.** Serverless compute treats PostgreSQL as a read-only
+  source, so the gold table is exported as a CSV and loaded by
+  [`pipeline/load_gold.py`](pipeline/load_gold.py).
+
+Setup (once): install the [Databricks CLI](https://docs.databricks.com/aws/en/dev-tools/cli/install),
+then log in. The host stays in your local CLI profile, not in the repo.
+
+```bash
+databricks auth login --host https://<your-workspace>.cloud.databricks.com --profile foodmood
+```
+
+Run:
+
+```bash
+make ingest                 # raw CSV into data/raw/ (no Kaggle account needed)
+make databricks-deploy      # schema, volumes, job, dashboard
+make databricks-upload-raw  # gzip-compressed raw CSV into the `raw` volume (~100 MB)
+make databricks-run         # bronze → silver → gold → export, about 2 min
+make databricks-pull        # gold export into data/gold/
+make docker-load-gold       # into the local app database (reviews and mood tags are kept)
+```
+
+Measured on Free Edition: about 2 minutes for the whole job.
+
+| Table | Rows |
+|---|---|
+| `bronze_restaurants_raw` | 1,083,397 |
+| `silver_restaurants` | 1,067,607 |
+| `gold_restaurants_berlin` | 7,175 (5 restaurants tagged Berlin but geocoded elsewhere are excluded) |
+| `gold_country_stats` | 24 |
+
+The dashboard (`FoodMood — restaurants in Europe`) shows:
+- restaurants per country, mean rating and price-level mix
+- a map of the Berlin restaurants
+- the latest quality checks
+
+Free Edition limits to know about:
+- a daily compute quota that isn't published (exceeding it stops compute for the day)
+- serverless compute only, Python and SQL only
+- for non-commercial use
+
+---
+
 ## Running the tests
 
 ```bash
@@ -118,8 +184,8 @@ make test-unit     # fast, no services needed
 | Suite | Where | Needs |
 |---|---|---|
 | `tests/unit` | mood mapping, scoring, API input handling, pipeline helpers (LLM and NLP model faked) | nothing |
-| `tests/integration` | `POST /recommend` and seed loading against real PostGIS | `TEST_DATABASE_URL` |
-| `tests/spark` | raw-line parsing and type casts in the Spark job | `pyspark` + Java 17 |
+| `tests/integration` | `POST /recommend`, the schema, and loading the seed and the gold export against real PostGIS | `TEST_DATABASE_URL` |
+| `tests/spark` | CSV reading and cleaning in the Spark job, and the bronze/silver/gold layers | `pyspark` + Java 17 |
 
 Integration tests create and drop their own throwaway database, so they're
 safe to point at the compose Postgres:

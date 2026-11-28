@@ -30,3 +30,6 @@ spark-warehouse/
 # Docker / Infra
 infra/jars/*.jar
 infra/docker-compose.override.yml
+
+# Databricks bundle state (local deploy cache)
+.databricks/

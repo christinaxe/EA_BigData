@@ -1,0 +1,123 @@
+# Databricks Asset Bundle: the FoodMood pipeline on Databricks (optional path;
+# the default pipeline runs locally in Docker). Developed on Free Edition
+# (serverless compute, Unity Catalog).
+#
+#   databricks auth login --host <workspace-url> --profile foodmood   # once
+#   make databricks-deploy databricks-upload-raw databricks-run
+#
+# The workspace host comes from your CLI login profile and is deliberately
+# not stored here. See README → "Run the pipeline on Databricks".
+
+bundle:
+  name: foodmood
+
+variables:
+  catalog:
+    description: Unity Catalog catalog (Free Edition workspaces have `workspace`)
+    default: workspace
+  schema:
+    description: Schema holding the volumes and medallion tables
+    default: foodmood
+  min_silver_rows:
+    description: Quality check — fewer silver rows than this fails the run
+    default: 1000000
+  warehouse_id:
+    description: SQL warehouse that runs the dashboard's queries
+    lookup:
+      warehouse: Serverless Starter Warehouse
+
+# Only the code the job needs is uploaded to the workspace.
+sync:
+  paths:
+    - pipeline
+    - databricks
+
+resources:
+  schemas:
+    foodmood_schema:
+      catalog_name: ${var.catalog}
+      name: ${var.schema}
+      comment: FoodMood restaurant pipeline (bronze / silver / gold)
+
+  volumes:
+    raw_volume:
+      catalog_name: ${var.catalog}
+      schema_name: ${resources.schemas.foodmood_schema.name}
+      name: raw
+      volume_type: MANAGED
+      comment: Raw TripAdvisor CSV as downloaded, gzip-compressed (make databricks-upload-raw)
+    exports_volume:
+      catalog_name: ${var.catalog}
+      schema_name: ${resources.schemas.foodmood_schema.name}
+      name: exports
+      volume_type: MANAGED
+      comment: Gold exports for the app's PostgreSQL database (make databricks-pull)
+
+  jobs:
+    medallion_job:
+      name: foodmood-medallion
+      max_concurrent_runs: 1
+      timeout_seconds: 3600
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "2"
+      tasks:
+        - task_key: bronze
+          environment_key: default
+          spark_python_task:
+            python_file: ./databricks/jobs/medallion_job.py
+            parameters:
+              - --layer=bronze
+              - --repo-root=${workspace.file_path}
+              - --catalog=${var.catalog}
+              - --schema=${resources.schemas.foodmood_schema.name}
+              - --source=/Volumes/${var.catalog}/${var.schema}/raw/tripadvisor_european_restaurants.csv.gz
+
+        - task_key: silver
+          depends_on: [{task_key: bronze}]
+          environment_key: default
+          spark_python_task:
+            python_file: ./databricks/jobs/medallion_job.py
+            parameters:
+              - --layer=silver
+              - --repo-root=${workspace.file_path}
+              - --catalog=${var.catalog}
+              - --schema=${resources.schemas.foodmood_schema.name}
+              - --min-rows=${var.min_silver_rows}
+
+        - task_key: gold
+          depends_on: [{task_key: silver}]
+          environment_key: default
+          spark_python_task:
+            python_file: ./databricks/jobs/medallion_job.py
+            parameters:
+              - --layer=gold
+              - --repo-root=${workspace.file_path}
+              - --catalog=${var.catalog}
+              - --schema=${resources.schemas.foodmood_schema.name}
+
+        - task_key: export
+          depends_on: [{task_key: gold}]
+          environment_key: default
+          spark_python_task:
+            python_file: ./databricks/jobs/medallion_job.py
+            parameters:
+              - --layer=export
+              - --repo-root=${workspace.file_path}
+              - --catalog=${var.catalog}
+              - --schema=${resources.schemas.foodmood_schema.name}
+              - --target=/Volumes/${var.catalog}/${var.schema}/exports/gold_restaurants_berlin
+
+  dashboards:
+    foodmood_dashboard:
+      display_name: FoodMood — restaurants in Europe
+      file_path: ./databricks/dashboards/foodmood.lvdash.json
+      warehouse_id: ${var.warehouse_id}
+      # Queries use unqualified table names; these set where they live.
+      dataset_catalog: ${var.catalog}
+      dataset_schema: ${resources.schemas.foodmood_schema.name}
+
+targets:
+  default:
+    default: true

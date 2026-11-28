@@ -1,0 +1,626 @@
+{
+  "datasets": [
+    {
+      "name": "overview",
+      "displayName": "Overview",
+      "queryLines": [
+        "SELECT\n",
+        "  (SELECT count(*) FROM silver_restaurants) AS restaurants_europe,\n",
+        "  (SELECT count(DISTINCT country) FROM silver_restaurants) AS countries,\n",
+        "  (SELECT count(*) FROM gold_restaurants_berlin) AS restaurants_berlin\n"
+      ]
+    },
+    {
+      "name": "countries",
+      "displayName": "Countries",
+      "queryLines": [
+        "SELECT country, restaurants, mean_rating, median_reviews, pct_vegetarian, pct_vegan\n",
+        "FROM gold_country_stats\n"
+      ]
+    },
+    {
+      "name": "price_mix",
+      "displayName": "Price mix",
+      "queryLines": [
+        "SELECT country, price_level, restaurants FROM (\n",
+        "  SELECT country, '1 · Budget (€)' AS price_level, price_budget AS restaurants FROM gold_country_stats\n",
+        "  UNION ALL SELECT country, '2 · Mid-range (€€-€€€)', price_mid FROM gold_country_stats\n",
+        "  UNION ALL SELECT country, '3 · Fine dining (€€€€)', price_fine FROM gold_country_stats\n",
+        "  UNION ALL SELECT country, '4 · Unknown', price_unknown FROM gold_country_stats\n",
+        ")\n"
+      ]
+    },
+    {
+      "name": "berlin",
+      "displayName": "Berlin restaurants",
+      "queryLines": [
+        "SELECT restaurant_name, latitude, longitude, avg_rating, total_reviews_count,\n",
+        "       coalesce(price_level, 'unknown') AS price_level\n",
+        "FROM gold_restaurants_berlin\n"
+      ]
+    },
+    {
+      "name": "quality",
+      "displayName": "Latest quality checks",
+      "queryLines": [
+        "SELECT check, value, passed, checked_at\n",
+        "FROM silver_quality_checks\n",
+        "WHERE checked_at = (SELECT max(checked_at) FROM silver_quality_checks)\n"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "overview",
+      "displayName": "Overview",
+      "layout": [
+        {
+          "widget": {
+            "name": "title",
+            "multilineTextboxSpec": {
+              "lines": [
+                "# FoodMood — TripAdvisor restaurants in Europe\n",
+                "Built by the Databricks job `foodmood-medallion` (bronze → silver → gold) from the raw TripAdvisor dataset (CC0). Silver holds every restaurant with a location; gold feeds the FoodMood app (Berlin)."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "restaurants_europe",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "overview",
+                  "fields": [
+                    {
+                      "name": "restaurants_europe",
+                      "expression": "`restaurants_europe`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "restaurants_europe",
+                  "displayName": "Restaurants (Europe)"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Restaurants (Europe)"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "countries",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "overview",
+                  "fields": [
+                    {
+                      "name": "countries",
+                      "expression": "`countries`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "countries",
+                  "displayName": "Countries"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Countries"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "restaurants_berlin",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "overview",
+                  "fields": [
+                    {
+                      "name": "restaurants_berlin",
+                      "expression": "`restaurants_berlin`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "restaurants_berlin",
+                  "displayName": "Restaurants in Berlin (gold)"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Restaurants in Berlin (gold)"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "per_country",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "countries",
+                  "fields": [
+                    {
+                      "name": "country",
+                      "expression": "`country`"
+                    },
+                    {
+                      "name": "sum(restaurants)",
+                      "expression": "SUM(`restaurants`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "country",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "y-reversed"
+                    }
+                  },
+                  "displayName": "Country"
+                },
+                "y": {
+                  "fieldName": "sum(restaurants)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Restaurants per country"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Restaurants per country"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 3,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "rating_per_country",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "countries",
+                  "fields": [
+                    {
+                      "name": "country",
+                      "expression": "`country`"
+                    },
+                    {
+                      "name": "avg(mean_rating)",
+                      "expression": "AVG(`mean_rating`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "country",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "y-reversed"
+                    }
+                  },
+                  "displayName": "Country"
+                },
+                "y": {
+                  "fieldName": "avg(mean_rating)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Mean rating per country"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Mean rating per country"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 5,
+            "width": 3,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "price_mix",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "price_mix",
+                  "fields": [
+                    {
+                      "name": "country",
+                      "expression": "`country`"
+                    },
+                    {
+                      "name": "sum(restaurants)",
+                      "expression": "SUM(`restaurants`)"
+                    },
+                    {
+                      "name": "price_level",
+                      "expression": "`price_level`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "country",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "y-reversed"
+                    }
+                  },
+                  "displayName": "Country"
+                },
+                "y": {
+                  "fieldName": "sum(restaurants)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Price levels per country"
+                },
+                "color": {
+                  "fieldName": "price_level",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Price level"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Price levels per country"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 12,
+            "width": 6,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "berlin_map",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "berlin",
+                  "fields": [
+                    {
+                      "name": "latitude",
+                      "expression": "`latitude`"
+                    },
+                    {
+                      "name": "longitude",
+                      "expression": "`longitude`"
+                    },
+                    {
+                      "name": "price_level",
+                      "expression": "`price_level`"
+                    },
+                    {
+                      "name": "restaurant_name",
+                      "expression": "`restaurant_name`"
+                    },
+                    {
+                      "name": "avg_rating",
+                      "expression": "`avg_rating`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "symbol-map",
+              "encodings": {
+                "coordinates": {
+                  "latitude": {
+                    "fieldName": "latitude"
+                  },
+                  "longitude": {
+                    "fieldName": "longitude"
+                  }
+                },
+                "color": {
+                  "fieldName": "price_level",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Price level"
+                },
+                "extra": [
+                  {
+                    "fieldName": "restaurant_name",
+                    "displayName": "Restaurant"
+                  },
+                  {
+                    "fieldName": "avg_rating",
+                    "displayName": "Rating"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Berlin restaurants (gold) by price level"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 19,
+            "width": 4,
+            "height": 9
+          }
+        },
+        {
+          "widget": {
+            "name": "quality",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "quality",
+                  "fields": [
+                    {
+                      "name": "check",
+                      "expression": "`check`"
+                    },
+                    {
+                      "name": "value",
+                      "expression": "`value`"
+                    },
+                    {
+                      "name": "passed",
+                      "expression": "`passed`"
+                    },
+                    {
+                      "name": "checked_at",
+                      "expression": "`checked_at`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "check",
+                    "displayName": "Check",
+                    "title": "Check",
+                    "type": "string",
+                    "displayAs": "string",
+                    "order": 0,
+                    "visible": true,
+                    "alignContent": "left",
+                    "allowSearch": false,
+                    "allowHTML": false,
+                    "highlightLinks": false,
+                    "useMonospaceFont": false,
+                    "preserveWhitespace": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "dateTimeFormat": "YYYY-MM-DD HH:mm",
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "imageHeight": "",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkOpenInNewTab": true
+                  },
+                  {
+                    "fieldName": "value",
+                    "displayName": "Value",
+                    "title": "Value",
+                    "type": "float",
+                    "displayAs": "number",
+                    "order": 1,
+                    "visible": true,
+                    "alignContent": "left",
+                    "allowSearch": false,
+                    "allowHTML": false,
+                    "highlightLinks": false,
+                    "useMonospaceFont": false,
+                    "preserveWhitespace": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "dateTimeFormat": "YYYY-MM-DD HH:mm",
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "imageHeight": "",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkOpenInNewTab": true,
+                    "numberFormat": "0,0"
+                  },
+                  {
+                    "fieldName": "passed",
+                    "displayName": "Passed",
+                    "title": "Passed",
+                    "type": "boolean",
+                    "displayAs": "boolean",
+                    "order": 2,
+                    "visible": true,
+                    "alignContent": "left",
+                    "allowSearch": false,
+                    "allowHTML": false,
+                    "highlightLinks": false,
+                    "useMonospaceFont": false,
+                    "preserveWhitespace": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "dateTimeFormat": "YYYY-MM-DD HH:mm",
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "imageHeight": "",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkOpenInNewTab": true
+                  },
+                  {
+                    "fieldName": "checked_at",
+                    "displayName": "Checked at",
+                    "title": "Checked at",
+                    "type": "datetime",
+                    "displayAs": "datetime",
+                    "order": 3,
+                    "visible": true,
+                    "alignContent": "left",
+                    "allowSearch": false,
+                    "allowHTML": false,
+                    "highlightLinks": false,
+                    "useMonospaceFont": false,
+                    "preserveWhitespace": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "dateTimeFormat": "YYYY-MM-DD HH:mm",
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "imageHeight": "",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkOpenInNewTab": true
+                  }
+                ]
+              },
+              "invisibleColumns": [],
+              "allowHTMLByDefault": false,
+              "itemsPerPage": 10,
+              "paginationSize": "default",
+              "condensed": true,
+              "withRowNumber": false,
+              "frame": {
+                "showTitle": true,
+                "title": "Data quality (latest silver run)"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 19,
+            "width": 2,
+            "height": 9
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS"
+    }
+  ]
+}
