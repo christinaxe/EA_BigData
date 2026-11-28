@@ -3,7 +3,8 @@ NLP Mood Tag Extractor.
 
 Reads synthetic reviews from the reviews table, runs zero-shot classification
 using facebook/bart-large-mnli to assign mood tags, and writes results back
-to both the reviews table and the restaurants table.
+to the reviews table. The recommender reads them per restaurant through the
+restaurant_mood_tags view (pipeline/schema.sql).
 
 Mood candidate labels are loaded dynamically from config/mood_rules.json so
 the tagger stays in sync with the rest of the system automatically.
@@ -17,7 +18,6 @@ Flags:
     --retag             Reprocess all reviews, ignoring existing tags
     --dry-run           Classify first 3 reviews and print results — no DB writes
     --db-url TEXT       PostgreSQL connection string (overrides DATABASE_URL env var)
-    --skip-aggregate    Skip the final restaurant table update step
 """
 
 import argparse
@@ -211,43 +211,6 @@ def update_review_tags(conn, review_id: int, tags: list[str]) -> None:
         )
 
 
-def aggregate_tags_to_restaurants(conn) -> None:
-    """Propagate review-level mood tags up to the restaurants table.
-
-    Runs a single UPDATE that sets mood_tags on each restaurant to the
-    distinct union of all mood tags across its reviews. This is what
-    recommender.py reads at query time to compute the nlp_bonus.
-
-    Restaurants with no tagged reviews are left unchanged (their mood_tags
-    column will remain NULL or empty — nlp_bonus stays 0 for them).
-
-    Args:
-        conn: Active psycopg2 connection (caller manages commit).
-    """
-    sql = """
-        UPDATE restaurants r
-        SET mood_tags = sub.tags
-        FROM (
-            SELECT
-                restaurant_link,
-                array_agg(DISTINCT tag) AS tags
-            FROM reviews, unnest(mood_tags) AS tag
-            WHERE mood_tags IS NOT NULL
-              AND mood_tags <> '{}'
-            GROUP BY restaurant_link
-        ) sub
-        WHERE r.restaurant_link = sub.restaurant_link
-    """
-    with conn.cursor() as cur:
-        cur.execute(sql)
-        updated = cur.rowcount
-
-    logger.info(
-        "aggregate_tags_to_restaurants: updated mood_tags on %d restaurant(s).",
-        updated,
-    )
-
-
 # ---------------------------------------------------------------------------
 # Orchestration
 # ---------------------------------------------------------------------------
@@ -258,7 +221,6 @@ def run_pipeline(
     limit: int | None = None,
     retag: bool = False,
     dry_run: bool = False,
-    skip_aggregate: bool = False,
 ) -> None:
     """Run the full NLP tagging pipeline.
 
@@ -270,7 +232,6 @@ def run_pipeline(
         5. If dry_run: classify first 3 and exit without writing
         6. Classify each review and write tags back, checkpointing every
            CHECKPOINT_EVERY rows
-        7. Unless skip_aggregate: propagate tags to the restaurants table
 
     Args:
         db_url: PostgreSQL connection string.
@@ -278,7 +239,6 @@ def run_pipeline(
         limit: If set, process only the first N reviews.
         retag: If True, reprocess reviews that already have tags.
         dry_run: If True, classify first 3 reviews and print — no DB writes.
-        skip_aggregate: If True, skip the restaurants table update.
     """
     candidate_labels = load_candidate_labels()
 
@@ -369,12 +329,6 @@ def run_pipeline(
             processed, tagged, untagged, threshold,
         )
 
-        if skip_aggregate:
-            logger.info("--skip-aggregate set: skipping restaurant table update.")
-        else:
-            aggregate_tags_to_restaurants(conn)
-            conn.commit()
-
     finally:
         conn.close()
 
@@ -385,7 +339,7 @@ def run_pipeline(
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="NLP Mood Tag Extractor — tags reviews and propagates to restaurants table."
+        description="NLP Mood Tag Extractor — tags synthetic reviews with moods."
     )
     parser.add_argument(
         "--threshold",
@@ -414,11 +368,6 @@ def main() -> None:
         default=None,
         help="PostgreSQL connection string (overrides DATABASE_URL env var)",
     )
-    parser.add_argument(
-        "--skip-aggregate",
-        action="store_true",
-        help="Tag reviews only — skip the restaurants table update",
-    )
     args = parser.parse_args()
 
     logging.basicConfig(
@@ -438,7 +387,6 @@ def main() -> None:
         limit=args.limit,
         retag=args.retag,
         dry_run=args.dry_run,
-        skip_aggregate=args.skip_aggregate,
     )
 
 

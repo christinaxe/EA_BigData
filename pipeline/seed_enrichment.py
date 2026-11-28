@@ -1,15 +1,15 @@
 """
 Loads the committed enrichment seed (synthetic reviews + NLP mood tags) into
-PostgreSQL and propagates the tags onto the restaurants table.
+the reviews table.
 
 Producing that data needs an LLM API key (review_generator.py) and a ~1.6 GB
 transformer model (nlp_tagger.py). The seed lets anyone run the full system,
 including the recommender's NLP bonus, without either. The file is produced
 by export_enrichment.py.
 
-The reviews table is separate from restaurants, so it survives Spark's
-overwrite. After a pipeline re-run only the tag aggregation has to run again,
-which this script always does.
+The reviews table is independent of restaurants, so it survives Spark runs:
+seeding is needed once per database, not after every pipeline run. The
+recommender reads the tags through the restaurant_mood_tags view.
 
 Usage:
     make docker-seed                     # inside the backend container (quickstart)
@@ -31,8 +31,7 @@ except ImportError:
     pass
 
 sys.path.insert(0, os.path.dirname(__file__))
-from nlp_tagger import aggregate_tags_to_restaurants  # noqa: E402
-from review_generator import _CREATE_REVIEWS_TABLE  # noqa: E402
+from migrate import apply_schema  # noqa: E402
 
 SEED_CSV = Path(__file__).parent.parent / "sample_data" / "berlin_reviews.csv"
 SEED_COLUMNS = "restaurant_link, generated_review, tone_bucket, generated_at, mood_tags"
@@ -54,8 +53,8 @@ def main() -> None:
 
     conn = psycopg2.connect(db_url)
     try:
+        apply_schema(conn)
         with conn.cursor() as cur:
-            cur.execute(_CREATE_REVIEWS_TABLE)
             cur.execute("SELECT count(*) FROM reviews")
             existing = cur.fetchone()[0]
 
@@ -74,9 +73,8 @@ def main() -> None:
                     )
                 print(f"Loaded {cur.rowcount:,} reviews from {args.csv.name}.")
 
-        aggregate_tags_to_restaurants(conn)
-        with conn.cursor() as cur:
-            cur.execute("SELECT count(*) FROM restaurants WHERE cardinality(mood_tags) > 0")
+            cur.execute("SELECT count(*) FROM restaurants JOIN restaurant_mood_tags "
+                        "USING (restaurant_link)")
             print(f"{cur.fetchone()[0]:,} restaurants now carry mood tags.")
         conn.commit()
     finally:

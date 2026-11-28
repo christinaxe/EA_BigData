@@ -57,8 +57,7 @@ _ANSWER_MAP = {
     "Healthy, nutritious food":          "health",
     # q4
     "€ Cheap & cheerful":                "cheap",
-    "€€ Mid-range":                      "mid_range_low",
-    "€€€ Treat yourself":                "mid_range_high",
+    "€€–€€€ Mid-range":                  "mid_range",
     "€€€€ Splurge":                      "splurge",
     # q5
     "Take me somewhere unexpected":      "adventurous",
@@ -81,14 +80,14 @@ def _strip_emoji_prefix(answer: str) -> str:
     return _EMOJI_PREFIX.sub("", answer).strip()
 
 
-# The dataset only has three price tokens: "€", "€€-€€€", "€€€€".
-# Maps the q4 budget answer to the price levels the user is willing to pay —
-# used as a hard filter in Stage 2 (restaurants without a price pass through).
-_BUDGET_PRICE_LEVELS = {
-    "cheap":          ["€"],
-    "mid_range_low":  ["€", "€€-€€€"],
-    "mid_range_high": ["€", "€€-€€€"],
-    "splurge":        ["€", "€€-€€€", "€€€€"],
+# The dataset has three price levels, stored as price_level_int:
+# 1 = "€", 2 = "€€-€€€", 3 = "€€€€". Maps the q4 budget answer to the highest
+# level the user is willing to pay — a hard filter in Stage 2 (restaurants
+# without a price pass through). None = no upper limit.
+_BUDGET_MAX_LEVEL = {
+    "cheap":     1,
+    "mid_range": 2,
+    "splurge":   None,
 }
 
 
@@ -112,7 +111,7 @@ class RecommendRequest(BaseModel):
             "q1": "🕯 Date night or something romantic",
             "q2": "🌙 Dinner",
             "q3": "✨ The atmosphere and vibe",
-            "q4": "€€€ Treat yourself",
+            "q4": "€€–€€€ Mid-range",
             "q5": "🏠 Something familiar and comforting",
             "q6": "🍖 No restrictions",
         }],
@@ -120,6 +119,7 @@ class RecommendRequest(BaseModel):
     lat: float = Field(description="User latitude.")
     lng: float = Field(description="User longitude.")
     radius_km: float = Field(default=2.0, ge=0.1, le=50.0, description="Search radius in km.")
+    limit: int = Field(default=20, ge=1, le=100, description="Maximum number of results.")
     meals: list[str] = Field(
         default=[], description="Optional meal-time filter, e.g. ['Lunch', 'Dinner']."
     )
@@ -169,7 +169,8 @@ def recommend(request: RecommendRequest):
         lng=request.lng,
         radius_km=request.radius_km,
         meals=request.meals,
-        price_levels=_BUDGET_PRICE_LEVELS.get(normalised.get("q4_budget"), []),
+        max_price_level=_BUDGET_MAX_LEVEL.get(normalised.get("q4_budget")),
+        limit=request.limit,
     )
 
     try:

@@ -1,16 +1,20 @@
 """Stage 2 scoring and filtering without a database (backend/recommender.py).
 
-The same filters are also covered end to end in tests/integration, so these
-tests can change if filtering moves into SQL.
+The hard filters run in SQL and are tested against PostGIS in
+tests/integration.
 """
 
 import pytest
 
 from backend.mood_mapper import MoodProfile
 from backend.recommender import (
+    PRIOR_RATING,
+    PRIOR_WEIGHT,
     RecommendationInputs,
-    apply_hard_filters,
+    bayesian_rating,
+    build_candidate_query,
     compute_distance_decay,
+    mood_rating,
     rank_results,
     score_restaurant,
 )
@@ -42,10 +46,12 @@ def make_restaurant(**overrides) -> dict:
         "meals": "Lunch, Dinner",
         "price_level": None,
         "mood_tags": None,
+        "avg_rating": 4.0,
         "food": 4.0,
         "service": 4.0,
         "value": 4.0,
         "atmosphere": 4.0,
+        "total_reviews_count": 1_000_000,  # enough reviews that the prior is negligible
         "vegetarian_friendly": "N",
         "vegan_options": "N",
         "gluten_free": "N",
@@ -53,15 +59,50 @@ def make_restaurant(**overrides) -> dict:
     return {**row, **overrides}
 
 
-class TestScoreRestaurant:
-    def test_weighted_rating_is_normalised_dot_product(self):
-        weighted, _, _ = score_restaurant(make_restaurant(atmosphere=5.0, food=3.0), make_profile())
-        assert weighted == pytest.approx(0.5 * 1.0 + 0.5 * 0.6)
+class TestMoodRating:
+    WEIGHTS = {"atmosphere": 0.5, "food": 0.5}
 
-    def test_missing_sub_ratings_count_as_zero(self):
-        restaurant = make_restaurant(atmosphere=None, food=None)
-        weighted, _, _ = score_restaurant(restaurant, make_profile())
-        assert weighted == 0.0
+    def test_weighted_average_of_sub_ratings(self):
+        assert mood_rating(make_restaurant(atmosphere=5.0, food=3.0), self.WEIGHTS) == 4.0
+
+    def test_missing_sub_rating_falls_back_to_overall_rating(self):
+        restaurant = make_restaurant(atmosphere=None, food=3.0, avg_rating=4.6)
+        assert mood_rating(restaurant, self.WEIGHTS) == pytest.approx(3.8)
+
+    def test_attributes_without_any_rating_are_skipped(self):
+        restaurant = make_restaurant(atmosphere=None, food=3.0, avg_rating=None)
+        assert mood_rating(restaurant, self.WEIGHTS) == 3.0
+
+    def test_unrated_restaurant_has_no_rating(self):
+        restaurant = make_restaurant(atmosphere=None, food=None, avg_rating=None)
+        assert mood_rating(restaurant, self.WEIGHTS) is None
+
+
+class TestBayesianRating:
+    def test_no_reviews_or_rating_gives_the_prior(self):
+        assert bayesian_rating(5.0, 0) == PRIOR_RATING
+        assert bayesian_rating(5.0, None) == PRIOR_RATING
+        assert bayesian_rating(None, 500) == PRIOR_RATING
+
+    def test_formula(self):
+        expected = (10 * 5.0 + PRIOR_WEIGHT * PRIOR_RATING) / (10 + PRIOR_WEIGHT)
+        assert bayesian_rating(5.0, 10) == pytest.approx(expected)
+
+    def test_many_reviews_beat_a_lucky_few(self):
+        assert bayesian_rating(4.6, 2000) > bayesian_rating(5.0, 1)
+
+
+class TestScoreRestaurant:
+    def test_weighted_rating_is_normalised_to_one(self):
+        weighted, _, _ = score_restaurant(make_restaurant(atmosphere=5.0, food=3.0), make_profile())
+        assert weighted == pytest.approx(4.0 / 5, abs=1e-4)
+
+    def test_missing_atmosphere_is_not_penalised(self):
+        complete = make_restaurant(atmosphere=4.5, food=4.5, avg_rating=4.5)
+        no_atmosphere = make_restaurant(atmosphere=None, food=4.5, avg_rating=4.5)
+        profile = make_profile()
+        assert score_restaurant(no_atmosphere, profile)[0] == pytest.approx(
+            score_restaurant(complete, profile)[0])
 
     def test_boosts_and_penalties(self):
         boosted = make_restaurant(cuisines="Italian, Pizza", features="Reservations",
@@ -69,6 +110,18 @@ class TestScoreRestaurant:
         penalised = make_restaurant(cuisines="Fast food", features="Takeout")
         assert score_restaurant(boosted, make_profile())[1] == pytest.approx(0.15)
         assert score_restaurant(penalised, make_profile())[1] == pytest.approx(-0.10)
+
+    @pytest.mark.parametrize(("cuisines", "term"), [("Barbecue", "Bar"), ("Caucasian", "Asian"),
+                                                    ("Southern-Italian", "Italian")])
+    def test_boosts_match_whole_entries_not_substrings(self, cuisines, term):
+        profile = make_profile(cuisine_boosts=[term], feature_boosts=[], preferred_price_levels=[])
+        assert score_restaurant(make_restaurant(cuisines=cuisines), profile)[1] == 0.0
+
+    def test_boost_matching_ignores_case_and_spacing(self):
+        profile = make_profile(cuisine_boosts=["wine bar"], feature_boosts=[],
+                               preferred_price_levels=[])
+        restaurant = make_restaurant(cuisines="Italian,  Wine Bar ")
+        assert score_restaurant(restaurant, profile)[1] == pytest.approx(0.05)
 
     def test_boost_is_clamped(self):
         profile = make_profile(cuisine_boosts=[f"C{i}" for i in range(10)])
@@ -86,29 +139,25 @@ def test_distance_decay_scales_with_radius(distance_m, expected):
     assert compute_distance_decay(distance_m, radius_km=2.0) == pytest.approx(expected)
 
 
-class TestHardFilters:
-    def test_dietary_filter_requires_y(self):
-        rows = [make_restaurant(restaurant_name="veg", vegetarian_friendly="Y"),
-                make_restaurant(restaurant_name="meat")]
-        profile = make_profile(hard_filters={"vegetarian_friendly": True})
-        kept = apply_hard_filters(rows, profile, RecommendationInputs(lat=0, lng=0))
-        assert [r["restaurant_name"] for r in kept] == ["veg"]
+class TestCandidateQuery:
+    """The SQL itself is exercised against PostGIS in tests/integration."""
 
-    def test_budget_filter_keeps_rows_without_price(self):
-        rows = [make_restaurant(restaurant_name="cheap", price_level="€"),
-                make_restaurant(restaurant_name="pricey", price_level="€€€€"),
-                make_restaurant(restaurant_name="unknown", price_level=None)]
-        inputs = RecommendationInputs(lat=0, lng=0, price_levels=["€"])
-        kept = apply_hard_filters(rows, make_profile(), inputs)
-        assert [r["restaurant_name"] for r in kept] == ["cheap", "unknown"]
+    def test_parameters_for_every_filter(self):
+        profile = make_profile(hard_filters={"vegan_options": True})
+        inputs = RecommendationInputs(lat=52.5, lng=13.4, radius_km=3, meals=["Dinner"],
+                                      max_price_level=2)
+        _, params = build_candidate_query(profile, inputs)
+        assert params == {"lat": 52.5, "lng": 13.4, "radius_m": 3000,
+                          "max_price_level": 2, "meals": ["dinner"]}
 
-    def test_meal_filter_is_case_insensitive_overlap(self):
-        rows = [make_restaurant(restaurant_name="dinner", meals="Dinner"),
-                make_restaurant(restaurant_name="brunch", meals="Breakfast, Brunch"),
-                make_restaurant(restaurant_name="none", meals=None)]
-        inputs = RecommendationInputs(lat=0, lng=0, meals=["dinner"])
-        kept = apply_hard_filters(rows, make_profile(), inputs)
-        assert [r["restaurant_name"] for r in kept] == ["dinner"]
+    def test_no_optional_filters(self):
+        _, params = build_candidate_query(make_profile(), RecommendationInputs(lat=0, lng=0))
+        assert set(params) == {"lat", "lng", "radius_m"}
+
+    def test_unknown_dietary_column_is_rejected(self):
+        profile = make_profile(hard_filters={"price_level; DROP TABLE x": True})
+        with pytest.raises(ValueError, match="unknown dietary filter"):
+            build_candidate_query(profile, RecommendationInputs(lat=0, lng=0))
 
 
 def test_rank_results_sorts_descending_with_one_based_ranks():

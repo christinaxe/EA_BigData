@@ -1,13 +1,15 @@
 """
-Applies pipeline/migrate_geom.sql to the database in DATABASE_URL.
+Applies pipeline/schema.sql to the database in DATABASE_URL.
 
-Must run after every spark_pipeline.py run: Spark recreates the restaurants
-table in overwrite mode, which drops the geom and mood_tags columns that the
-backend and NLP tagger depend on.
+Run before the Spark job (the make pipeline targets do this): it creates the
+restaurants and reviews tables, the generated PostGIS geometry, the indexes
+and the mood-tag view. Idempotent, so it is safe to run any number of times.
 
 Usage:
     python pipeline/migrate.py            # uses DATABASE_URL from .env
     python pipeline/migrate.py --db-url postgresql://...
+
+Other scripts call apply_schema(conn) directly.
 """
 
 import argparse
@@ -23,11 +25,17 @@ try:
 except ImportError:
     pass
 
-SQL_PATH = Path(__file__).parent / "migrate_geom.sql"
+SCHEMA_SQL = Path(__file__).parent / "schema.sql"
+
+
+def apply_schema(conn) -> None:
+    """Apply schema.sql on an open connection (the caller commits)."""
+    with conn.cursor() as cur:
+        cur.execute(SCHEMA_SQL.read_text())
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Apply migrate_geom.sql to the database.")
+    parser = argparse.ArgumentParser(description="Apply schema.sql to the database.")
     parser.add_argument("--db-url", default=None, help="Overrides DATABASE_URL env var")
     args = parser.parse_args()
 
@@ -36,15 +44,13 @@ def main() -> None:
         print("ERROR: --db-url or DATABASE_URL environment variable is required.")
         sys.exit(1)
 
-    sql = SQL_PATH.read_text()
     conn = psycopg2.connect(db_url)
     try:
-        with conn.cursor() as cur:
-            cur.execute(sql)
+        apply_schema(conn)
         conn.commit()
     finally:
         conn.close()
-    print("Migration applied: geom + GIST index + mood_tags column.")
+    print("Schema applied: restaurants, reviews, indexes, restaurant_mood_tags view.")
 
 
 if __name__ == "__main__":

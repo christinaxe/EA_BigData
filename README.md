@@ -46,9 +46,11 @@ make quickstart
    PostGIS, Spark, FastAPI, Streamlit
 3. uploads the committed Berlin sample ([`sample_data/`](sample_data/)) into
    the object store
-4. runs the Spark pipeline (reads the raw CSV via `s3a://`, fixes the raw
-   file's parsing bug, cleans and casts, writes to Postgres)
-5. applies the PostGIS migration (`geom` column and spatial index)
+4. applies the database schema ([`pipeline/schema.sql`](pipeline/schema.sql):
+   tables, a PostGIS geometry computed from the coordinates, indexes, and a
+   view with each restaurant's mood tags)
+5. runs the Spark pipeline: reads the raw CSV via `s3a://`, cleans and casts
+   it, and refills the `restaurants` table
 6. loads the pre-generated synthetic reviews and NLP mood tags
 
 Then open:
@@ -69,9 +71,8 @@ little slower.
 
 ```bash
 docker exec postgres psql -U ea_user -d ea_db -c \
-  "SELECT count(*) AS rows, count(geom) AS with_geom,
-          count(*) FILTER (WHERE cardinality(mood_tags) > 0) AS with_mood_tags
-   FROM restaurants;"
+  "SELECT count(*) AS rows, count(geom) AS with_geom, count(t.mood_tags) AS with_mood_tags
+   FROM restaurants LEFT JOIN restaurant_mood_tags t USING (restaurant_link);"
 ```
 
 Expect **7,180** rows, with `with_geom` equal to `rows`. The sample holds 7,217
@@ -91,7 +92,7 @@ torch) and the stack running (`make docker-up`).
 |---|---|---|
 | Full dataset → `data/raw/` + object storage | `make ingest` | — (public dataset, no Kaggle account) |
 | Cut the Berlin sample | `make sample` | — |
-| Full 1M-row Spark run | `make docker-pipeline` | — |
+| Full 1M-row Spark run | `make docker-pipeline` | about 2.5 min on 4 cores; loads 1,067,607 restaurants from 24 countries |
 | Synthetic reviews | `make review-generator` | free `GOOGLE_API_KEY` ([AI Studio](https://aistudio.google.com/apikey)) in `.env` |
 | Zero-shot mood tags | `make nlp-tagger` | ~1.6 GB model download on first run |
 | Write the seed file | `make export-enrichment` | — |
@@ -139,9 +140,16 @@ checks the live API with `make e2e-check`.
 
 ## Good to know
 
-- **Re-run order matters.** Spark *overwrites* the `restaurants` table. The
-  make targets re-apply the PostGIS migration automatically; run `make docker-seed`
-  afterwards to re-apply the mood tags (the `reviews` table itself survives).
+- **Re-running the pipeline is safe.** The schema migration runs first, then
+  Spark empties and refills the `restaurants` table, keeping its schema.
+  Reviews and mood tags live in their own table, so they survive every run and
+  seeding is needed only once per database.
+- **Ranking.** Hard filters (radius, dietary needs, budget, meal time) run in
+  PostGIS; restaurants without a price or meal information are kept. Each
+  match is scored on its mood-weighted rating (a missing sub-rating falls back
+  to the overall rating, then a Bayesian average by review count), exact
+  cuisine/feature boosts, the NLP mood tag and distance. `POST /recommend`
+  returns the top `limit` results (default 20, max 100).
 - **Synthetic reviews.** The TripAdvisor dataset has no review text, so reviews
   are LLM-generated from each restaurant's attributes. Mood tags therefore reflect
   LLM priors, not real customer sentiment.
