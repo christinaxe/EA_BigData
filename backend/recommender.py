@@ -100,7 +100,7 @@ def fetch_candidates(
         columns = [desc[0] for desc in cur.description]
         rows = cur.fetchall()
 
-    candidates = [dict(zip(columns, row)) for row in rows]
+    candidates = [dict(zip(columns, row, strict=True)) for row in rows]
     logger.debug("fetch_candidates returned %d rows within %.1f km", len(candidates), radius_km)
     return candidates
 

@@ -5,10 +5,10 @@ scoring moves between Python and SQL.
 """
 
 import pytest
-from conftest import HWR, NEAR
 from fastapi.testclient import TestClient
 
 from backend.main import app
+from conftest import HWR, NEAR
 
 pytestmark = pytest.mark.integration
 

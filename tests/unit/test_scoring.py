@@ -59,7 +59,8 @@ class TestScoreRestaurant:
         assert weighted == pytest.approx(0.5 * 1.0 + 0.5 * 0.6)
 
     def test_missing_sub_ratings_count_as_zero(self):
-        weighted, _, _ = score_restaurant(make_restaurant(atmosphere=None, food=None), make_profile())
+        restaurant = make_restaurant(atmosphere=None, food=None)
+        weighted, _, _ = score_restaurant(restaurant, make_profile())
         assert weighted == 0.0
 
     def test_boosts_and_penalties(self):

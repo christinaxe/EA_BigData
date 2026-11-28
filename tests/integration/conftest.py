@@ -83,7 +83,7 @@ def db(database_url, monkeypatch):
     with conn.cursor() as cur:
         cur.execute("DROP TABLE IF EXISTS restaurants, reviews")
         cur.execute(CREATE_RESTAURANTS)
-        for link, name, lat, lng, price, meals, veg, tags in RESTAURANTS:
+        for link, name, lat, lng, price, meals, veg, _tags in RESTAURANTS:
             cur.execute(
                 """
                 INSERT INTO restaurants (restaurant_link, restaurant_name, latitude, longitude,

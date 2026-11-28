@@ -147,7 +147,7 @@ def fetch_reviews(conn, retag: bool = False, limit: int | None = None) -> list[d
         columns = [desc[0] for desc in cur.description]
         rows = cur.fetchall()
 
-    reviews = [dict(zip(columns, row)) for row in rows]
+    reviews = [dict(zip(columns, row, strict=True)) for row in rows]
     logger.info("Fetched %d review(s) to process.", len(reviews))
     return reviews
 
@@ -184,7 +184,7 @@ def classify_review(
     result = classifier(review_text, candidate_labels, multi_label=True)
     assigned = [
         label
-        for label, score in zip(result["labels"], result["scores"])
+        for label, score in zip(result["labels"], result["scores"], strict=True)
         if score >= LABEL_THRESHOLDS.get(label, threshold)
     ]
     return assigned
@@ -305,11 +305,15 @@ def run_pipeline(
                 )
                 print(f"\n--- Dry run {i}/{min(3, total)} | review id={review['id']} ---")
                 print(f"Text: {review['generated_review'][:200]}...")
-                for label, score in zip(result["labels"], result["scores"]):
+                for label, score in zip(result["labels"], result["scores"], strict=True):
                     effective = LABEL_THRESHOLDS.get(label, threshold)
                     marker = " ✓" if score >= effective else ""
                     print(f"  {label:<25} {score:.4f}{marker}")
-                assigned = [l for l, s in zip(result["labels"], result["scores"]) if s >= LABEL_THRESHOLDS.get(l, threshold)]
+                assigned = [
+                    label
+                    for label, score in zip(result["labels"], result["scores"], strict=True)
+                    if score >= LABEL_THRESHOLDS.get(label, threshold)
+                ]
                 print(f"  → Would assign: {assigned if assigned else '(none — below threshold)'}")
             return
 
