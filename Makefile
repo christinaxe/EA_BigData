@@ -4,7 +4,7 @@
         docker-pipeline docker-pipeline-sample migrate docker-migrate \
         seed docker-seed export-enrichment review-generator nlp-tagger \
         databricks-validate databricks-deploy databricks-upload-raw databricks-run databricks-pull \
-        load-gold docker-load-gold demo-db
+        load-gold docker-load-gold demo-db demo-check
 
 # Prefer the project venv (.venv, created by the devcontainer) when present,
 # so make works in non-interactive shells too; otherwise python3 on PATH.
@@ -226,6 +226,13 @@ docker-load-gold:
 
 demo-db:
 	$(PYTHON) pipeline/demo_db.py
+
+# End-to-end check against the hosted demo; allows for free-tier cold starts.
+DEMO_API ?=
+DEMO_UI  ?=
+demo-check:
+	@test -n "$(DEMO_API)" || { echo "usage: make demo-check DEMO_API=https://... [DEMO_UI=https://...]"; exit 1; }
+	$(PYTHON) infra/e2e_check.py --api $(DEMO_API) $(if $(DEMO_UI),--ui $(DEMO_UI),--skip-ui) --timeout 180
 
 # ── Review generator (optional, needs an LLM API key) ────────────────────────
 # Resumable: skips restaurants that already have a review, most-reviewed first.

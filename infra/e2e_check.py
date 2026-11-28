@@ -3,18 +3,26 @@
 Calls the real API like the frontend does and fails unless it returns ranked
 Berlin restaurants, some of them carrying the NLP bonus from the review seed
 (so the whole chain ran: storage → Spark → PostGIS → seed → API). Also checks
-that the Streamlit UI is up. Standard library only.
+that the Streamlit UI is up. Standard library only (uses certifi's certificates when installed).
 
 Usage:
-    make e2e-check
-    python3 infra/e2e_check.py --api http://localhost:8000 --ui http://localhost:8501
+    make e2e-check                                   # local stack
+    make demo-check DEMO_API=https://… DEMO_UI=https://…   # hosted demo
+    python3 infra/e2e_check.py --api URL --ui URL [--timeout 120] [--skip-ui]
 """
 
 import argparse
 import json
+import ssl
 import sys
 import time
 import urllib.request
+
+try:  # python.org builds on macOS ship without root certificates
+    import certifi
+    SSL_CONTEXT = ssl.create_default_context(cafile=certifi.where())
+except ImportError:
+    SSL_CONTEXT = ssl.create_default_context()
 
 PAYLOAD = {
     "answers": {
@@ -32,32 +40,36 @@ PAYLOAD = {
 }
 
 
-def get(url: str, retries: int = 30) -> bytes:
-    """GET with retries: the services may still be starting."""
-    for attempt in range(retries):
+def get(url: str, deadline: float) -> bytes:
+    """GET, retrying until the deadline: services may still be starting (or,
+    on free hosting, waking up from sleep)."""
+    while True:
         try:
-            with urllib.request.urlopen(url, timeout=10) as response:
+            with urllib.request.urlopen(url, timeout=30, context=SSL_CONTEXT) as response:
                 return response.read()
         except OSError:
-            if attempt == retries - 1:
+            if time.monotonic() > deadline:
                 raise
-            time.sleep(2)
-    raise AssertionError("unreachable")
+            time.sleep(3)
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--api", default="http://localhost:8000")
     parser.add_argument("--ui", default="http://localhost:8501")
+    parser.add_argument("--timeout", type=float, default=60,
+                        help="Seconds to wait for services to come up (cold starts)")
+    parser.add_argument("--skip-ui", action="store_true", help="Only check the API")
     args = parser.parse_args()
+    deadline = time.monotonic() + args.timeout
 
-    get(f"{args.api}/health")
+    get(f"{args.api}/health", deadline)
     request = urllib.request.Request(
         f"{args.api}/recommend",
         data=json.dumps(PAYLOAD).encode(),
         headers={"Content-Type": "application/json"},
     )
-    with urllib.request.urlopen(request, timeout=30) as response:
+    with urllib.request.urlopen(request, timeout=60, context=SSL_CONTEXT) as response:
         body = json.load(response)
 
     results = body["results"]
@@ -74,7 +86,7 @@ def main() -> int:
         errors.append(f"expected at least 10 results, got {len(results)}")
     if with_bonus == 0:
         errors.append("no result has an NLP bonus: was the review seed loaded?")
-    if get(f"{args.ui}/_stcore/health").strip() != b"ok":
+    if not args.skip_ui and get(f"{args.ui}/_stcore/health", deadline).strip() != b"ok":
         errors.append("Streamlit health check failed")
 
     for error in errors:
