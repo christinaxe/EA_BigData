@@ -9,7 +9,7 @@ duckdb>=1.0            # used by notebooks/explore_data.ipynb
 
 # --- Spark (only when running spark-submit natively, e.g. on the VM;
 #     local dev uses the Spark Docker container instead) ---
-pyspark>=3.5
+pyspark==3.5.5       # match the apache/spark:3.5.5 image
 
 # --- Synthetic review generator ---
 anthropic>=0.40

@@ -1,5 +1,5 @@
 .PHONY: install install-app install-dev setup quickstart reset ingest sample backend frontend notebook \
-        test test-unit lint docker-test \
+        test test-unit lint docker-test e2e-check \
         docker-up docker-down docker-logs smoke-test download-jdbc \
         docker-pipeline docker-pipeline-sample migrate docker-migrate \
         seed docker-seed export-enrichment review-generator nlp-tagger
@@ -72,6 +72,11 @@ test-unit:
 
 lint:
 	$(PYTHON) -m ruff check .
+
+# Smoke-check a running stack (after `make quickstart`): the API must return
+# ranked results with NLP bonuses, and the UI must be up. Used by CI.
+e2e-check:
+	python3 infra/e2e_check.py
 
 # Full suite in a throwaway Python container on the compose network, against
 # the compose Postgres; no host Python needed (`make docker-up` first).
