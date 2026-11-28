@@ -21,6 +21,10 @@ variables:
   min_silver_rows:
     description: Quality check — fewer silver rows than this fails the run
     default: 1000000
+  warehouse_id:
+    description: SQL warehouse that runs the dashboard's queries
+    lookup:
+      warehouse: Serverless Starter Warehouse
 
 # Only the code the job needs is uploaded to the workspace.
 sync:
@@ -104,6 +108,15 @@ resources:
               - --catalog=${var.catalog}
               - --schema=${resources.schemas.foodmood_schema.name}
               - --target=/Volumes/${var.catalog}/${var.schema}/exports/gold_restaurants_berlin
+
+  dashboards:
+    foodmood_dashboard:
+      display_name: FoodMood — restaurants in Europe
+      file_path: ./databricks/dashboards/foodmood.lvdash.json
+      warehouse_id: ${var.warehouse_id}
+      # Queries use unqualified table names; these set where they live.
+      dataset_catalog: ${var.catalog}
+      dataset_schema: ${resources.schemas.foodmood_schema.name}
 
 targets:
   default:
