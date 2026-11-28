@@ -1,0 +1,113 @@
+"""Stage 1: questionnaire answers → mood profile (backend/mood_mapper.py)."""
+
+import json
+from pathlib import Path
+
+import pytest
+
+from backend.mood_mapper import (
+    calculate_mood_scores,
+    get_hard_filters,
+    map_answers,
+    resolve_mood,
+)
+
+RULES_PATH = Path(__file__).resolve().parents[2] / "config" / "mood_rules.json"
+
+RULES = {
+    "questionnaire_mapping": {
+        "q1_occasion": {"date_night": {"romantic": 3}, "friends": {"social": 2, "romantic": 1}},
+        "q5_adventurousness": {"neutral": {}},
+        "q6_dietary": {
+            "vegan": {"_hard_filter": "vegan_options", "healthy": 2},
+            "none": {},
+        },
+    },
+    "mood_profiles": {
+        "healthy": {"attribute_weights": {"food": 1.0}},
+        "romantic": {"attribute_weights": {"atmosphere": 1.0}},
+        "social": {"attribute_weights": {"service": 1.0}},
+    },
+}
+
+
+@pytest.fixture(scope="module")
+def real_rules() -> dict:
+    return json.loads(RULES_PATH.read_text())
+
+
+class TestCalculateMoodScores:
+    def test_sums_deltas_across_questions(self):
+        answers = {"q1_occasion": "friends", "q6_dietary": "vegan"}
+        assert calculate_mood_scores(answers, RULES) == {"social": 2, "romantic": 1, "healthy": 2}
+
+    def test_ignores_underscore_keys(self):
+        scores = calculate_mood_scores({"q6_dietary": "vegan"}, RULES)
+        assert "_hard_filter" not in scores
+
+    def test_skips_unknown_questions_and_answers(self):
+        answers = {"q99": "x", "q1_occasion": "not-an-answer", "q5_adventurousness": "neutral"}
+        assert calculate_mood_scores(answers, RULES) == {}
+
+
+class TestResolveMood:
+    def test_highest_score_wins(self):
+        name, profile = resolve_mood({"romantic": 3, "social": 1}, RULES)
+        assert name == "romantic"
+        assert profile is RULES["mood_profiles"]["romantic"]
+
+    def test_ties_break_alphabetically(self):
+        assert resolve_mood({"social": 2, "romantic": 2}, RULES)[0] == "romantic"
+
+    def test_no_scores_falls_back_to_first_mood_alphabetically(self):
+        assert resolve_mood({}, RULES)[0] == "healthy"
+
+    def test_unknown_mood_raises(self):
+        with pytest.raises(KeyError):
+            resolve_mood({"nonexistent": 5}, RULES)
+
+
+class TestHardFilters:
+    def test_dietary_answer_sets_filter(self):
+        assert get_hard_filters({"q6_dietary": "vegan"}, RULES) == {"vegan_options": True}
+
+    @pytest.mark.parametrize("answers", [{}, {"q6_dietary": "none"}, {"q6_dietary": "?"}])
+    def test_no_restriction_means_no_filter(self, answers):
+        assert get_hard_filters(answers, RULES) == {}
+
+
+class TestRealRules:
+    def test_every_scored_mood_has_a_profile(self, real_rules):
+        moods = set(real_rules["mood_profiles"])
+        for question, answers in real_rules["questionnaire_mapping"].items():
+            if question.startswith("_"):
+                continue
+            for answer, deltas in answers.items():
+                if answer.startswith("_"):
+                    continue
+                unknown = {m for m in deltas if not m.startswith("_")} - moods
+                assert not unknown, f"{question}.{answer} scores unknown moods {unknown}"
+
+    def test_every_profile_has_attribute_weights(self, real_rules):
+        for mood, profile in real_rules["mood_profiles"].items():
+            weights = profile["attribute_weights"]
+            assert set(weights) <= {"food", "service", "value", "atmosphere"}, mood
+            assert sum(weights.values()) == pytest.approx(1.0), mood
+
+    def test_romantic_example(self):
+        profile = map_answers(
+            {
+                "q1_occasion": "date_night",       # romantic +3
+                "q2_meal_time": "dinner",          # romantic, cozy, adventurous +1
+                "q3_priority": "atmosphere",       # romantic +2, cozy +1
+                "q4_budget": "splurge",            # romantic +2
+                "q5_adventurousness": "familiar",  # cozy +2
+                "q6_dietary": "vegetarian",        # health +2, hard filter
+            },
+            rules_path=str(RULES_PATH),
+        )
+        assert profile.mood_name == "romantic"
+        assert profile.mood_scores["romantic"] == 8
+        assert profile.mood_scores["cozy_comfort"] == 4
+        assert profile.hard_filters == {"vegetarian_friendly": True}
+        assert profile.preferred_price_levels == ["€€-€€€", "€€€€"]

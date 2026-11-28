@@ -16,11 +16,11 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
-load_dotenv(Path(__file__).parent.parent / ".env")
-
 from backend.db import get_conn
 from backend.mood_mapper import map_answers
-from backend.recommender import RecommendationInputs, get_recommendations, RestaurantResult
+from backend.recommender import RecommendationInputs, RestaurantResult, get_recommendations
+
+load_dotenv(Path(__file__).parent.parent / ".env")
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s: %(message)s")
 logger = logging.getLogger(__name__)
@@ -108,19 +108,21 @@ def _normalise_answers(answers: dict[str, str]) -> dict[str, str]:
 class RecommendRequest(BaseModel):
     answers: dict[str, str] = Field(
         description="Questionnaire answers keyed by question id.",
-        example={
+        examples=[{
             "q1": "🕯 Date night or something romantic",
             "q2": "🌙 Dinner",
             "q3": "✨ The atmosphere and vibe",
-            "q4": "€€€",
+            "q4": "€€€ Treat yourself",
             "q5": "🏠 Something familiar and comforting",
             "q6": "🍖 No restrictions",
-        },
+        }],
     )
     lat: float = Field(description="User latitude.")
     lng: float = Field(description="User longitude.")
     radius_km: float = Field(default=2.0, ge=0.1, le=50.0, description="Search radius in km.")
-    meals: list[str] = Field(default=[], description="Optional meal-time filter, e.g. ['Lunch', 'Dinner'].")
+    meals: list[str] = Field(
+        default=[], description="Optional meal-time filter, e.g. ['Lunch', 'Dinner']."
+    )
 
 
 class RestaurantResponse(BaseModel):
@@ -158,7 +160,7 @@ def recommend(request: RecommendRequest):
     try:
         profile = map_answers(normalised, rules_path=rules_path)
     except (KeyError, FileNotFoundError) as exc:
-        raise HTTPException(status_code=422, detail=str(exc))
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     logger.info("Resolved mood: %s (scores: %s)", profile.mood_name, profile.mood_scores)
 
@@ -175,7 +177,7 @@ def recommend(request: RecommendRequest):
             results: list[RestaurantResult] = get_recommendations(profile, inputs, conn)
     except Exception as exc:
         logger.error("Database error: %s", exc)
-        raise HTTPException(status_code=503, detail="Database unavailable.")
+        raise HTTPException(status_code=503, detail="Database unavailable.") from exc
 
     logger.info("Returning %d results for mood '%s'", len(results), profile.mood_name)
 

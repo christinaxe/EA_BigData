@@ -29,7 +29,7 @@ import os
 import re
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pandas as pd
@@ -331,7 +331,7 @@ def run_pipeline_db(
                     continue
 
                 consecutive_failures = 0
-                now = datetime.now(timezone.utc)
+                now = datetime.now(UTC)
                 for i, restaurant in enumerate(chunk, start=1):
                     if i in reviews:
                         pending.append({
@@ -419,7 +419,7 @@ def run_pipeline_csv(
                 "price_level":      restaurant["price_level"],
                 "tone_bucket":      restaurant["tone"],
                 "generated_review": review_text,
-                "generated_at":     datetime.now(timezone.utc).isoformat(),
+                "generated_at":     datetime.now(UTC).isoformat(),
                 "restaurant_link":  link,
             })
             generated += 1
@@ -475,9 +475,11 @@ def main() -> None:
     parser.add_argument("--limit", type=int, default=None,
                         help="[--source db] Generate at most N new reviews this run")
     parser.add_argument("--batch-size", type=int, default=_DEFAULT_BATCH_SIZE,
-                        help=f"[--source db] Restaurants per request (default {_DEFAULT_BATCH_SIZE}; 1 = one prompt each)")
+                        help=f"[--source db] Restaurants per request "
+                             f"(default {_DEFAULT_BATCH_SIZE}; 1 = one prompt each)")
     parser.add_argument("--rpm", type=float, default=_DEFAULT_RPM,
-                        help=f"Max requests per minute (default {_DEFAULT_RPM}, below Gemini's free-tier 10)")
+                        help=f"Max requests per minute "
+                             f"(default {_DEFAULT_RPM}, below Gemini's free-tier 10)")
     parser.add_argument(
         "--dry-run", action="store_true",
         help="Build prompts and print first 3 — no API calls, no writes",
@@ -509,7 +511,8 @@ def main() -> None:
                 restaurants = restaurants[: args.limit]
 
         total = len(restaurants)
-        logger.info("Dry run (provider=%s model=%s) — %d restaurants would be processed", args.provider, model, total)
+        logger.info("Dry run (provider=%s model=%s) — %d restaurants would be processed",
+                    args.provider, model, total)
         for i, restaurant in enumerate(restaurants[:3], start=1):
             prompt = build_prompt(restaurant)
             print(f"\n--- Prompt {i}/{min(3, total)}: {restaurant['restaurant_name']} ---")

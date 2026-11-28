@@ -54,6 +54,13 @@ def _parse_special_diets(row: pd.Series, diet_columns: dict[str, str]) -> str | 
     return ", ".join(labels) if labels else None
 
 
+def _round_rating(value) -> float | None:
+    """Sub-rating rounded to one decimal; None for missing values (None or NaN)."""
+    if value is None or pd.isna(value):
+        return None
+    return round(float(value), 1)
+
+
 def _rating_to_tone(rating: float) -> str:
     if rating < 2.5:
         return "negative"
@@ -70,7 +77,6 @@ def load_restaurants(filepath: str) -> list[dict]:
     except UnicodeDecodeError:
         df = pd.read_csv(filepath, encoding="latin-1")
 
-    total_rows = len(df)
     skipped = 0
     missing_cuisines = 0
     missing_price = 0
@@ -113,13 +119,9 @@ def load_restaurants(filepath: str) -> list[dict]:
         special_diets = _to_str_or_none(row.get("special_diets"))
 
         # sub-ratings
-        def _float_or_none(key: str):
-            v = row.get(key)
-            return round(float(v), 1) if not pd.isna(v) else None
-
-        food_rating = _float_or_none("food")
-        service_rating = _float_or_none("service")
-        value_rating = _float_or_none("value")
+        food_rating = _round_rating(row.get("food"))
+        service_rating = _round_rating(row.get("service"))
+        value_rating = _round_rating(row.get("value"))
 
         if food_rating is None and service_rating is None and value_rating is None:
             missing_all_subratings += 1
@@ -207,13 +209,9 @@ def load_restaurants_from_db(db_url: str, limit: int | None = None) -> list[dict
         }
         special_diets = _parse_special_diets(diet_row, _DIET_COLUMNS)
 
-        def _float_or_none(key):
-            v = row[key]
-            return round(float(v), 1) if v is not None else None
-
-        food_rating      = _float_or_none("food")
-        service_rating   = _float_or_none("service")
-        value_rating     = _float_or_none("value")
+        food_rating      = _round_rating(row["food"])
+        service_rating   = _round_rating(row["service"])
+        value_rating     = _round_rating(row["value"])
 
         if food_rating is None and service_rating is None and value_rating is None:
             missing_all_subratings += 1

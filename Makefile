@@ -1,4 +1,5 @@
-.PHONY: install install-app setup quickstart reset ingest sample backend frontend notebook \
+.PHONY: install install-app install-dev setup quickstart reset ingest sample backend frontend notebook \
+        test test-unit lint docker-test e2e-check \
         docker-up docker-down docker-logs smoke-test download-jdbc \
         docker-pipeline docker-pipeline-sample migrate docker-migrate \
         seed docker-seed export-enrichment review-generator nlp-tagger
@@ -51,6 +52,40 @@ install:
 # App-only deps (backend + frontend + migrate + seed) — skips torch/pyspark (~2.5 GB).
 install-app:
 	$(PYTHON) -m pip install -r requirements-app.txt --break-system-packages
+
+# Test + lint tooling (pytest, ruff) on top of the app deps.
+install-dev:
+	$(PYTHON) -m pip install -r requirements-dev.txt
+
+# ── Tests ────────────────────────────────────────────────────────────────────
+# Unit tests need no services. Integration tests need a PostGIS server: set
+# TEST_DATABASE_URL to any database on it (they create and drop a throwaway
+# database, so existing data is never touched); they are skipped otherwise.
+# With the compose stack running:
+#   make test TEST_DATABASE_URL=postgresql://ea_user:ea_dev_password@localhost:5433/postgres
+
+test:
+	$(PYTHON) -m pytest
+
+test-unit:
+	$(PYTHON) -m pytest -m "not integration and not spark"
+
+lint:
+	$(PYTHON) -m ruff check .
+
+# Smoke-check a running stack (after `make quickstart`): the API must return
+# ranked results with NLP bonuses, and the UI must be up. Used by CI.
+e2e-check:
+	python3 infra/e2e_check.py
+
+# Full suite in a throwaway Python container on the compose network, against
+# the compose Postgres; no host Python needed (`make docker-up` first).
+# POSTGRES_* come from .env via --env-file and expand inside the container.
+docker-test: .env
+	docker run --rm --network ea-net --env-file .env -v "$(CURDIR)":/src -w /src python:3.12-slim \
+		sh -c 'pip install -q -r requirements-dev.txt && \
+		TEST_DATABASE_URL="postgresql://$$POSTGRES_USER:$$POSTGRES_PASSWORD@postgres:5432/postgres" \
+		python -m pytest -p no:cacheprovider'
 
 # Wipe the database and object storage and start fresh (`make quickstart` reloads).
 reset: .env

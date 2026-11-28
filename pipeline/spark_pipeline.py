@@ -27,10 +27,14 @@ try:
     from dotenv import load_dotenv
 except ImportError:
     load_dotenv = None
-from pyspark.sql import SparkSession, Row
+from pyspark.sql import Row, SparkSession
 from pyspark.sql import functions as F
 from pyspark.sql.types import (
-    DoubleType, IntegerType, StringType, StructField, StructType,
+    DoubleType,
+    IntegerType,
+    StringType,
+    StructField,
+    StructType,
 )
 
 if load_dotenv:
@@ -154,7 +158,8 @@ def main():
     parser.add_argument(
         "--input",
         default=DEFAULT_INPUT,
-        help="Input CSV path — s3a:// for object storage or a local path (default: full raw dataset)",
+        help="Input CSV path: s3a:// for object storage or a local path "
+             "(default: full raw dataset)",
     )
     parser.add_argument(
         "--sample", action="store_true",

@@ -1,5 +1,7 @@
 # FoodMood — Mood-Driven Restaurant Recommender
 
+[![CI](https://github.com/christinaxe/EA_BigData/actions/workflows/ci.yml/badge.svg)](https://github.com/christinaxe/EA_BigData/actions/workflows/ci.yml)
+
 University project for *Enterprise Architecture for Big Data* (HWR Berlin). A user
 answers a 6-question questionnaire; the system maps the answers to a mood profile
 and returns ranked nearby restaurants on a map.
@@ -101,6 +103,37 @@ a few minutes. It's resumable: restaurants that already have a review are
 skipped, the most-reviewed go first, and a run stops cleanly when the daily
 quota is used up, so you can continue the next day. `LIMIT=N` caps the number of
 new reviews in a run; `BATCH`, `RPM` and `MODEL` override the defaults.
+
+---
+
+## Running the tests
+
+```bash
+make install-dev   # pytest, ruff and the app dependencies
+make lint          # ruff
+make test-unit     # fast, no services needed
+```
+
+| Suite | Where | Needs |
+|---|---|---|
+| `tests/unit` | mood mapping, scoring, API input handling, pipeline helpers (LLM and NLP model faked) | nothing |
+| `tests/integration` | `POST /recommend` and seed loading against real PostGIS | `TEST_DATABASE_URL` |
+| `tests/spark` | raw-line parsing and type casts in the Spark job | `pyspark` + Java 17 |
+
+Integration tests create and drop their own throwaway database, so they're
+safe to point at the compose Postgres:
+
+```bash
+make docker-up
+make test TEST_DATABASE_URL=postgresql://ea_user:ea_dev_password@localhost:5433/postgres
+# or, without Python on the host:
+make docker-test
+```
+
+CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs lint, unit,
+integration and Spark tests on every pull request. Pull requests into `main`
+also get an end-to-end job: it runs `make quickstart` on a fresh runner and
+checks the live API with `make e2e-check`.
 
 ---
 
