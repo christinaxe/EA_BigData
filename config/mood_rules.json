@@ -95,7 +95,7 @@
       "preferred_price_levels": ["€", "€€-€€€"],
       "cuisine_boosts": [
         "Cafe", "Mediterranean", "Healthy", "European",
-        "Bakeries", "Deli", "American"
+        "Deli", "American"
       ],
       "feature_boosts": [
         "Outdoor Seating", "Free Wifi",

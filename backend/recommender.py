@@ -153,6 +153,17 @@ def fetch_candidates(profile: MoodProfile, inputs: RecommendationInputs, conn) -
     return candidates
 
 
+def _tokens(value: str | None) -> set[str]:
+    """Comma-separated list ("Italian, Pizza") → {"italian", "pizza"}."""
+    return {t.strip().lower() for t in (value or "").split(",") if t.strip()}
+
+
+def _matches(terms: list[str], tokens: set[str]) -> int:
+    """How many terms are entries of the list. Exact entries, not substrings:
+    "Bar" must not match "Barbecue", nor "Asian" match "Caucasian"."""
+    return sum(term.lower() in tokens for term in terms)
+
+
 def score_restaurant(
     restaurant: dict, profile: MoodProfile
 ) -> tuple[float, float, float]:
@@ -163,9 +174,10 @@ def score_restaurant(
         reviews (bayesian_rating) and normalised to 0–1.
 
     Signal 2 — boost_score:
-        +0.05 per cuisine/feature boost match, +0.05 if the price level matches
-        the mood's preferred_price_levels, -0.05 per penalised match,
-        clamped to [-0.3, 0.3].
+        +0.05 per boosted cuisine/feature in the restaurant's lists (exact
+        entries), +0.05 if the price level matches the mood's
+        preferred_price_levels, -0.05 per penalised entry, clamped to
+        [-0.3, 0.3].
 
     Signal 3 — nlp_bonus:
         0.1 if profile.mood_name appears in the restaurant's mood_tags, else 0.0.
@@ -182,22 +194,15 @@ def score_restaurant(
     weighted_rating = bayesian_rating(rating, restaurant.get("total_reviews_count")) / 5.0
 
     # Signal 2
-    cuisines_str = (restaurant.get("cuisines") or "").lower()
-    features_str = (restaurant.get("features") or "").lower()
+    cuisines = _tokens(restaurant.get("cuisines"))
+    features = _tokens(restaurant.get("features"))
 
-    boost = 0.0
-    for cuisine in profile.cuisine_boosts:
-        if cuisine.lower() in cuisines_str:
-            boost += 0.05
-    for feat in profile.feature_boosts:
-        if feat.lower() in features_str:
-            boost += 0.05
-    for cuisine in profile.penalise_cuisines:
-        if cuisine.lower() in cuisines_str:
-            boost -= 0.05
-    for feat in profile.penalise_features:
-        if feat.lower() in features_str:
-            boost -= 0.05
+    boost = 0.05 * (
+        _matches(profile.cuisine_boosts, cuisines)
+        + _matches(profile.feature_boosts, features)
+        - _matches(profile.penalise_cuisines, cuisines)
+        - _matches(profile.penalise_features, features)
+    )
     if restaurant.get("price_level") in profile.preferred_price_levels:
         boost += 0.05
 

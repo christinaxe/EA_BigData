@@ -1,5 +1,6 @@
 """Stage 1: questionnaire answers → mood profile (backend/mood_mapper.py)."""
 
+import csv
 import json
 from pathlib import Path
 
@@ -93,6 +94,23 @@ class TestRealRules:
             weights = profile["attribute_weights"]
             assert set(weights) <= {"food", "service", "value", "atmosphere"}, mood
             assert sum(weights.values()) == pytest.approx(1.0), mood
+
+    def test_boost_terms_exist_in_the_data(self, real_rules):
+        """Boosts only fire on exact list entries, so every term must be a real
+        cuisine/feature value (checked against the committed Berlin sample)."""
+        vocabulary = {"cuisines": set(), "features": set()}
+        sample = RULES_PATH.parents[1] / "sample_data" / "berlin_sample.csv"
+        with sample.open(encoding="utf-8", newline="") as f:
+            for row in csv.DictReader(f):
+                for column, values in vocabulary.items():
+                    values.update(t.strip() for t in (row[column] or "").split(",") if t.strip())
+        unknown = []
+        for mood, profile in real_rules["mood_profiles"].items():
+            for key, column in [("cuisine_boosts", "cuisines"), ("penalise_cuisines", "cuisines"),
+                                ("feature_boosts", "features"), ("penalise_features", "features")]:
+                unknown += [f"{mood}.{key}: {t}" for t in profile.get(key, [])
+                            if t not in vocabulary[column]]
+        assert not unknown
 
     def test_romantic_example(self):
         profile = map_answers(

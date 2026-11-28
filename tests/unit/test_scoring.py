@@ -111,6 +111,18 @@ class TestScoreRestaurant:
         assert score_restaurant(boosted, make_profile())[1] == pytest.approx(0.15)
         assert score_restaurant(penalised, make_profile())[1] == pytest.approx(-0.10)
 
+    @pytest.mark.parametrize(("cuisines", "term"), [("Barbecue", "Bar"), ("Caucasian", "Asian"),
+                                                    ("Southern-Italian", "Italian")])
+    def test_boosts_match_whole_entries_not_substrings(self, cuisines, term):
+        profile = make_profile(cuisine_boosts=[term], feature_boosts=[], preferred_price_levels=[])
+        assert score_restaurant(make_restaurant(cuisines=cuisines), profile)[1] == 0.0
+
+    def test_boost_matching_ignores_case_and_spacing(self):
+        profile = make_profile(cuisine_boosts=["wine bar"], feature_boosts=[],
+                               preferred_price_levels=[])
+        restaurant = make_restaurant(cuisines="Italian,  Wine Bar ")
+        assert score_restaurant(restaurant, profile)[1] == pytest.approx(0.05)
+
     def test_boost_is_clamped(self):
         profile = make_profile(cuisine_boosts=[f"C{i}" for i in range(10)])
         restaurant = make_restaurant(cuisines=", ".join(f"C{i}" for i in range(10)))
