@@ -22,8 +22,8 @@ SPARK_SUBMIT = docker exec spark-master /opt/spark/bin/spark-submit \
 
 # ── One-command local setup (reviewers start here) ──────────────────────────
 # Fully containerized: needs Docker + make + curl, no host Python, no accounts.
-# Stages: object storage (with the committed Berlin sample) → Spark → PostGIS
-# migration → load the committed review/mood-tag seed → app on :8501.
+# Stages: object storage (with the committed Berlin sample) → schema migration
+# → Spark → load the committed review/mood-tag seed → app on :8501.
 
 quickstart: .env $(JDBC_JAR)
 	$(MAKE) docker-up
@@ -137,20 +137,21 @@ smoke-test: $(JDBC_JAR)
 		/opt/spark/smoke_test.py
 
 # ── Spark pipeline ───────────────────────────────────────────────────────────
-# Spark overwrites the restaurants table, which drops geom + mood_tags, so the
-# migration is chained automatically (and mood tags are re-applied by seeding).
+# The schema migration runs first; Spark then truncates and refills the
+# restaurants table it created, so the schema and the reviews/mood tags
+# survive every run (no re-seeding needed).
 
 docker-pipeline: $(JDBC_JAR)
-	$(SPARK_SUBMIT) /pipeline/spark_pipeline.py
 	$(MAKE) docker-migrate
+	$(SPARK_SUBMIT) /pipeline/spark_pipeline.py
 
 docker-pipeline-sample: $(JDBC_JAR)
-	$(SPARK_SUBMIT) /pipeline/spark_pipeline.py --sample
 	$(MAKE) docker-migrate
+	$(SPARK_SUBMIT) /pipeline/spark_pipeline.py --sample
 
 # ── DB migration ─────────────────────────────────────────────────────────────
-# Adds the geom (PostGIS) + GIST index and mood_tags columns to restaurants.
-# Run standalone only if a pipeline run was interrupted.
+# Applies pipeline/schema.sql: tables, generated PostGIS geometry, indexes and
+# the mood-tag view. Idempotent; the pipeline targets run it automatically.
 
 migrate:
 	$(PYTHON) pipeline/migrate.py
@@ -159,8 +160,8 @@ docker-migrate:
 	docker exec backend python3 pipeline/migrate.py
 
 # ── Enrichment seed (synthetic reviews + NLP mood tags) ──────────────────────
-# seed / docker-seed: load sample_data/berlin_reviews.csv (only into an empty
-#   reviews table) and copy the mood tags onto restaurants.
+# seed / docker-seed: load sample_data/berlin_reviews.csv into the reviews
+#   table (only if it is empty). Needed once per database.
 # export-enrichment: maintainer only — dump the reviews table back to the seed
 #   file after running review-generator + nlp-tagger, then commit it.
 

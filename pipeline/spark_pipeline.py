@@ -3,9 +3,8 @@ Object storage (S3-compatible) → PostgreSQL batch pipeline.
 
 Reads the raw TripAdvisor CSV from the raw layer (local SeaweedFS by default;
 Cloudflare R2, Backblaze B2 or AWS S3 work the same), cleans and casts the
-fields, and writes the `restaurants` table to PostgreSQL. The PostGIS geometry
-column is added afterwards by pipeline/migrate.py (chained automatically by
-the make pipeline targets).
+fields, and loads them into the `restaurants` table created by
+pipeline/schema.sql (`make migrate`, run first by the make pipeline targets).
 
 The job is split so its logic can run on other Spark platforms (e.g.
 Databricks) unchanged:
@@ -114,7 +113,7 @@ def transform(df: DataFrame) -> DataFrame:
         .filter(F.col("restaurant_name").isNotNull())
         .filter(F.col("latitude").isNotNull() & F.col("longitude").isNotNull())
         .filter(F.col("restaurant_link").isNotNull())
-        .dropDuplicates(["restaurant_link"])
+        .dropDuplicates(["restaurant_link"])  # primary key in schema.sql
     )
 
 
@@ -129,11 +128,17 @@ def jdbc_target(db_url: str) -> tuple[str, dict]:
 
 
 def write_postgres(df: DataFrame, jdbc_url: str, props: dict) -> None:
-    """Replace the restaurants table."""
+    """Replace the rows of the existing restaurants table.
+
+    truncate=true makes Spark empty the table instead of dropping and
+    recreating it, so the schema from schema.sql (primary key, generated geom
+    column, indexes) survives every run.
+    """
     (
         df.repartition(4)  # parallel JDBC inserts
         .write
         .mode("overwrite")
+        .option("truncate", "true")
         .option("batchsize", 5000)
         .jdbc(jdbc_url, PG_TABLE, properties=props)
     )

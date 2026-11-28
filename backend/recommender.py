@@ -52,7 +52,7 @@ SELECT
     price_level,
     meals,
     features,
-    mood_tags,
+    t.mood_tags,
     avg_rating,
     food,
     service,
@@ -61,9 +61,10 @@ SELECT
     vegetarian_friendly,
     vegan_options,
     gluten_free,
-    restaurant_link,
+    r.restaurant_link,
     ST_DistanceSphere(geom, ST_SetSRID(ST_MakePoint(%s, %s), 4326)) AS distance_m
-FROM restaurants
+FROM restaurants r
+LEFT JOIN restaurant_mood_tags t USING (restaurant_link)
 WHERE geom IS NOT NULL
   AND ST_DWithin(
         geom::geography,
@@ -80,7 +81,7 @@ def fetch_candidates(
 
     Uses ST_DWithin on the geom column for the spatial filter and
     ST_DistanceSphere to return the exact distance in metres as distance_m.
-    Requires pipeline/migrate_geom.sql to have been applied (creates geom).
+    Requires pipeline/schema.sql (geom column, restaurant_mood_tags view).
     Returns every row in range without any scoring or filtering applied.
 
     Args:

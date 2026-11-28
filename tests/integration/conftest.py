@@ -8,31 +8,16 @@ is never touched. Without TEST_DATABASE_URL these tests are skipped.
 
 import os
 import uuid
-from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 
 import psycopg2
 import pytest
 
-ROOT = Path(__file__).resolve().parents[2]
-MIGRATION_SQL = (ROOT / "pipeline" / "migrate_geom.sql").read_text()
+from migrate import apply_schema
 
 HWR = (52.4839, 13.3434)  # lat, lng of HWR Berlin, the frontend's fixed location
 
-# Columns and types as written by pipeline/spark_pipeline.py (Spark JDBC maps
-# StringType → TEXT, DoubleType → DOUBLE PRECISION, IntegerType → INTEGER).
-CREATE_RESTAURANTS = """
-CREATE TABLE restaurants (
-    restaurant_link TEXT, restaurant_name TEXT, original_location TEXT,
-    country TEXT, region TEXT, province TEXT, city TEXT, address TEXT,
-    latitude DOUBLE PRECISION, longitude DOUBLE PRECISION, price_level TEXT,
-    cuisines TEXT, meals TEXT, features TEXT,
-    vegetarian_friendly TEXT, vegan_options TEXT, gluten_free TEXT,
-    avg_rating DOUBLE PRECISION, food DOUBLE PRECISION, service DOUBLE PRECISION,
-    value DOUBLE PRECISION, atmosphere DOUBLE PRECISION,
-    total_reviews_count INTEGER, top_tags TEXT, price_level_int INTEGER
-)
-"""
+PRICE_ORDINAL = {"€": 1, "€€-€€€": 2, "€€€€": 3}
 
 # Hand-made restaurants around HWR: 0.001° latitude ≈ 111 m.
 RESTAURANTS = [
@@ -77,29 +62,33 @@ def database_url():
 
 @pytest.fixture
 def db(database_url, monkeypatch):
-    """Fresh restaurants + reviews tables per test; DATABASE_URL points at them."""
+    """Fresh schema (pipeline/schema.sql, as in production) with the fixture
+    restaurants; their mood tags go in as reviews, read through the view.
+    DATABASE_URL points at the test database."""
     monkeypatch.setenv("DATABASE_URL", database_url)
     conn = psycopg2.connect(database_url)
     with conn.cursor() as cur:
+        cur.execute("DROP VIEW IF EXISTS restaurant_mood_tags")
         cur.execute("DROP TABLE IF EXISTS restaurants, reviews")
-        cur.execute(CREATE_RESTAURANTS)
-        for link, name, lat, lng, price, meals, veg, _tags in RESTAURANTS:
+        apply_schema(conn)
+        for link, name, lat, lng, price, meals, veg, tags in RESTAURANTS:
             cur.execute(
                 """
                 INSERT INTO restaurants (restaurant_link, restaurant_name, latitude, longitude,
-                    price_level, meals, cuisines, features, vegetarian_friendly, vegan_options,
-                    gluten_free, avg_rating, food, service, value, atmosphere)
-                VALUES (%s, %s, %s, %s, %s, %s, 'Italian', 'Reservations', %s, 'N', 'N',
-                        4.5, 4.5, 4.0, 4.0, 4.5)
+                    price_level, price_level_int, meals, cuisines, features,
+                    vegetarian_friendly, vegan_options, gluten_free,
+                    avg_rating, food, service, value, atmosphere, total_reviews_count)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, 'Italian', 'Reservations', %s, 'N', 'N',
+                        4.5, 4.5, 4.0, 4.0, 4.5, 100)
                 """,
-                (link, name, lat, lng, price, meals, veg),
+                (link, name, lat, lng, price, PRICE_ORDINAL.get(price), meals, veg),
             )
-        # The same migration the pipeline applies after every Spark run.
-        cur.execute(MIGRATION_SQL)
-        for link, *_, tags in RESTAURANTS:
             if tags:
-                cur.execute("UPDATE restaurants SET mood_tags = %s WHERE restaurant_link = %s",
-                            (tags, link))
+                cur.execute(
+                    "INSERT INTO reviews (restaurant_link, generated_review, mood_tags) "
+                    "VALUES (%s, 'A review.', %s)",
+                    (link, tags),
+                )
     conn.commit()
     # Autocommit for the test's own queries: an open read transaction would
     # block the code under test (e.g. TRUNCATE in seed_enrichment --force).

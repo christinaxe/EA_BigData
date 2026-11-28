@@ -42,6 +42,7 @@ except ImportError:
 
 sys.path.insert(0, os.path.dirname(__file__))
 from data_loader import load_restaurants, load_restaurants_from_db
+from migrate import apply_schema
 from prompt_builder import build_batch_prompt, build_prompt
 
 logger = logging.getLogger(__name__)
@@ -71,16 +72,6 @@ _DEFAULT_MODELS = {
     "gemini":    "gemini-3.5-flash-lite",
 }
 
-_CREATE_REVIEWS_TABLE = """
-CREATE TABLE IF NOT EXISTS reviews (
-    id               SERIAL PRIMARY KEY,
-    restaurant_link  TEXT NOT NULL,
-    generated_review TEXT NOT NULL,
-    tone_bucket      TEXT,
-    generated_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    mood_tags        TEXT[]
-);
-"""
 
 
 def _make_client(provider: str):
@@ -275,8 +266,7 @@ def run_pipeline_db(
 
     conn = psycopg2.connect(db_url)
     try:
-        with conn.cursor() as cur:
-            cur.execute(_CREATE_REVIEWS_TABLE)
+        apply_schema(conn)
         conn.commit()
 
         already_done = _already_done_from_db(conn)
