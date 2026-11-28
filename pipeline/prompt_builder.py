@@ -45,13 +45,8 @@ def _price_label(price_level: str) -> str:
     return _PRICE_LABELS.get(price_level, "mid-range")
 
 
-def build_prompt(restaurant: dict) -> str:
-    """Return a complete LLM prompt string for a single restaurant dict.
-
-    Pure function — same input always produces same output, no side effects.
-    Never raises regardless of which optional fields are None.
-    """
-    name = restaurant["restaurant_name"]
+def _restaurant_details(restaurant: dict) -> list[str]:
+    """Attribute lines describing one restaurant (shared by both prompt kinds)."""
     cuisine = restaurant["primary_cuisine"]
     avg_rating = restaurant["avg_rating"]
     tone = restaurant["tone"]
@@ -62,14 +57,10 @@ def build_prompt(restaurant: dict) -> str:
     service_rating = restaurant.get("service_rating")
     value_rating = restaurant.get("value_rating")
 
-    label = _price_label(price_level)
-
     lines = [
-        "You are writing a realistic, specific Tripadvisor review for a restaurant in Berlin.",
-        "",
-        f"Restaurant: {name}",
+        f"Restaurant: {restaurant['restaurant_name']}",
         f"Cuisine: {cuisine}",
-        f"Price level: {label}",
+        f"Price level: {_price_label(price_level)}",
     ]
 
     if meals is not None:
@@ -86,12 +77,49 @@ def build_prompt(restaurant: dict) -> str:
     if special_diets is not None:
         lines.append(f"Dietary options: {special_diets}")
 
-    lines.append("")
-    lines.append(_INSTRUCTIONS)
+    return lines
 
+
+def build_prompt(restaurant: dict) -> str:
+    """Return a complete LLM prompt string for a single restaurant dict.
+
+    Pure function — same input always produces same output, no side effects.
+    Never raises regardless of which optional fields are None.
+    """
+    lines = [
+        "You are writing a realistic, specific Tripadvisor review for a restaurant in Berlin.",
+        "",
+        *_restaurant_details(restaurant),
+        "",
+        _INSTRUCTIONS,
+    ]
     prompt = "\n".join(lines)
-    logger.debug("Built prompt for '%s' (%d chars)", name, len(prompt))
+    logger.debug("Built prompt for '%s' (%d chars)", restaurant["restaurant_name"], len(prompt))
     return prompt
+
+
+def build_batch_prompt(restaurants: list[dict]) -> str:
+    """Return one prompt asking for a review of each restaurant, as JSON.
+
+    Batching keeps the generator within free-tier request quotas (one request
+    per batch instead of per restaurant). The expected answer is a JSON array
+    of {"id": <number>, "review": <text>} objects, ids matching the numbered
+    restaurants below (parsed by review_generator.parse_batch_response).
+    """
+    lines = [
+        "You are writing realistic, specific Tripadvisor reviews for restaurants in Berlin.",
+        f"Write exactly one review for each of the {len(restaurants)} restaurants below.",
+        "Each review is independent: never compare restaurants or refer to the others.",
+        "",
+        "Rules for every review:",
+        _INSTRUCTIONS,
+        "",
+        'Answer with only a JSON array of objects {"id": <number>, "review": "<text>"},',
+        "one object per restaurant, using the restaurant's number as id.",
+    ]
+    for i, restaurant in enumerate(restaurants, start=1):
+        lines += ["", f"#{i}", *_restaurant_details(restaurant)]
+    return "\n".join(lines)
 
 
 def _test_build_prompt_known_input() -> None:
