@@ -1,58 +1,29 @@
-"""API input handling: frontend answer labels → mood_rules.json keys (backend/main.py)."""
+"""API input handling: frontend answer values → mood_rules.json keys (backend/main.py)."""
 
-import ast
 import csv
 import json
 from pathlib import Path
 
 import pytest
 
+import questions
 from backend.main import _BUDGET_MAX_LEVEL, _normalise_answers, _strip_emoji_prefix
 
 ROOT = Path(__file__).resolve().parents[2]
-
-
-def _frontend_labels() -> dict[str, list[str]]:
-    """Answer labels exactly as frontend/app.py defines them (parsed, not imported:
-    importing the Streamlit app would render it)."""
-    tree = ast.parse((ROOT / "frontend" / "app.py").read_text())
-    labels: dict[str, list[str]] = {}
-    for node in ast.walk(tree):
-        if not isinstance(node, ast.Assign) or not isinstance(node.targets[0], ast.Name):
-            continue
-        name = node.targets[0].id
-        if name.endswith("_opts"):
-            labels[name.removesuffix("_opts")] = ast.literal_eval(node.value)
-        elif name == "OCCASIONS":
-            labels["q1"] = [value for _, _, value in ast.literal_eval(node.value)]
-    return labels
-
-
-def _frontend_meal_filter() -> dict[str, list[str]]:
-    tree = ast.parse((ROOT / "frontend" / "app.py").read_text())
-    for node in ast.walk(tree):
-        if (isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name)
-                and node.targets[0].id == "MEAL_FILTER"):
-            return ast.literal_eval(node.value)
-    raise AssertionError("MEAL_FILTER not found in frontend/app.py")
-
-
-FRONTEND_LABELS = _frontend_labels()
 RULES = json.loads((ROOT / "config" / "mood_rules.json").read_text())
 
 
-def test_frontend_defines_all_six_questions():
-    assert sorted(FRONTEND_LABELS) == ["q1", "q2", "q3", "q4", "q5", "q6"]
+def test_frontend_asks_all_six_questions():
+    assert sorted(questions.QUESTIONS) == ["q1", "q2", "q3", "q4", "q5", "q6"]
 
 
 @pytest.mark.parametrize(
-    ("question", "label"),
-    [(q, label) for q, labels in FRONTEND_LABELS.items() for label in labels],
+    ("question", "value"),
+    [(qid, value) for qid, (_, options) in questions.QUESTIONS.items() for value, _ in options],
 )
-def test_every_frontend_label_maps_to_a_rules_answer(question, label):
-    normalised = _normalise_answers({question: label})
-    [(rules_question, answer)] = normalised.items()
-    assert answer in RULES["questionnaire_mapping"][rules_question], (question, label)
+def test_every_frontend_answer_maps_to_a_rules_answer(question, value):
+    [(rules_question, answer)] = _normalise_answers({question: value}).items()
+    assert answer in RULES["questionnaire_mapping"][rules_question], (question, value)
 
 
 @pytest.mark.parametrize(
@@ -78,13 +49,13 @@ def test_meal_filter_uses_meal_values_from_the_data():
     "After-hours")."""
     with (ROOT / "sample_data" / "berlin_sample.csv").open(encoding="utf-8", newline="") as f:
         meals = {m.strip() for row in csv.DictReader(f) for m in (row["meals"] or "").split(",")}
-    meal_filter = _frontend_meal_filter()
-    assert set(meal_filter) == set(FRONTEND_LABELS["q2"])
-    assert {m for values in meal_filter.values() for m in values} <= meals
+    meal_answers = {value for value, _ in questions.QUESTIONS["q2"][1]}
+    assert set(questions.MEAL_FILTER) == meal_answers
+    assert {m for values in questions.MEAL_FILTER.values() for m in values} <= meals
 
 
 def test_budget_answers_match_the_three_price_levels():
-    assert len(FRONTEND_LABELS["q4"]) == 3
+    assert len(questions.QUESTIONS["q4"][1]) == 3
 
 
 def test_every_budget_answer_has_a_price_limit():

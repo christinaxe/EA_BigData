@@ -126,3 +126,28 @@ def test_invalid_input_is_rejected(client, override):
 
 def test_health(client):
     assert client.get("/health").json() == {"status": "ok"}
+
+
+def test_restaurant_detail_with_reviews(client, db):
+    with db.cursor() as cur:
+        cur.execute("UPDATE restaurants SET awards = 'Travellers'' Choice', excellent = 40,"
+                    " very_good = 5, original_open_hours = '{\"Mon\": [\"12:00-22:00\"]}',"
+                    " popularity_detailed = '#3 of 100 Restaurants in Berlin'"
+                    " WHERE restaurant_link = 'r-veg'")
+    detail = client.get("/restaurants/r-veg").json()
+    assert detail["restaurant_name"] == "Veg Bistro"
+    assert detail["awards"] == ["Travellers' Choice"]
+    assert detail["rating_distribution"]["excellent"] == 40
+    assert detail["opening_hours"]["Mon"] == ["12:00-22:00"]
+    assert detail["ranking"] == "#3 of 100 Restaurants in Berlin"
+    assert detail["mood_tags"] == ["romantic"]
+    assert detail["reviews"] == [{"text": "A review.", "tone": None, "mood_tags": ["romantic"],
+                                  "synthetic": True}]
+
+
+def test_unknown_restaurant_is_404(client):
+    assert client.get("/restaurants/does-not-exist").status_code == 404
+
+
+def test_results_carry_their_restaurant_link(client):
+    assert {r["restaurant_link"] for r in recommend(client)["results"]} == NEAR

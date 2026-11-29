@@ -14,3 +14,6 @@ COPY backend/ backend/
 COPY frontend/ frontend/
 COPY pipeline/ pipeline/
 COPY config/ config/
+COPY .streamlit/ .streamlit/
+COPY content/ content/
+COPY evaluation/ evaluation/

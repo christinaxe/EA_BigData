@@ -76,6 +76,19 @@ def test_casts_numbers_and_nulls_garbage(load):
     assert row.total_reviews_count == 12
 
 
+def test_detail_columns_are_kept_and_cast(load):
+    row = load(raw_record(
+        excellent="40.0", very_good="12.0", average="", poor="1.0", terrible="0.0",
+        awards="Travellers' Choice, Certificate of Excellence 2020",
+        original_open_hours='{"Mon": [], "Tue": ["11:00-22:00"]}',
+        popularity_detailed="#565 of 5605 Restaurants in Berlin"))["g1"]
+    assert (row.excellent, row.very_good, row.average, row.poor, row.terrible) == (
+        40, 12, None, 1, 0)
+    assert row.awards.startswith("Travellers' Choice")
+    assert row.original_open_hours == '{"Mon": [], "Tue": ["11:00-22:00"]}'
+    assert row.popularity_detailed == "#565 of 5605 Restaurants in Berlin"
+
+
 @pytest.mark.parametrize(("price", "ordinal"),
                          [("€", 1), ("€€-€€€", 2), ("€€€€", 3), ("", None)])
 def test_price_level_ordinal(load, price, ordinal):

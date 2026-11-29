@@ -20,13 +20,21 @@ from backend import geocode
 from backend.db import get_conn
 from backend.mood_mapper import map_answers
 from backend.recommender import RecommendationInputs, RestaurantResult, get_recommendations
+from backend.restaurants import get_restaurant
 
 load_dotenv(Path(__file__).parent.parent / ".env")
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s: %(message)s")
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="Restaurant Recommender")
+app = FastAPI(
+    title="FoodMood API",
+    description=(
+        "Mood-based restaurant recommendations for Berlin, from the FoodMood big-data "
+        "architecture project (HWR Berlin). Source and documentation: "
+        "https://github.com/christinaxe/EA_BigData"
+    ),
+)
 
 # TODO (issue #20): remove this translation layer once mood_rules.json keys are
 # aligned with the frontend answer strings.
@@ -128,6 +136,7 @@ class RecommendRequest(BaseModel):
 
 class RestaurantResponse(BaseModel):
     rank: int
+    restaurant_link: str = Field(description="Restaurant id; GET /restaurants/{id} for details.")
     restaurant_name: str
     latitude: float
     longitude: float
@@ -210,10 +219,57 @@ def recommend(request: RecommendRequest):
                 avg_rating=r.avg_rating,
                 total_reviews_count=r.total_reviews_count,
                 reasons=r.reasons,
+                restaurant_link=r.restaurant_link,
             )
             for r in results
         ],
     )
+
+
+class ReviewOut(BaseModel):
+    text: str
+    tone: str | None
+    mood_tags: list[str]
+    synthetic: bool = Field(description="Generated from the restaurant's data; the source "
+                                        "dataset has no review text.")
+
+
+class RestaurantDetail(BaseModel):
+    restaurant_link: str
+    restaurant_name: str
+    address: str | None
+    latitude: float
+    longitude: float
+    price_level: str | None
+    price_range: str | None
+    cuisines: list[str]
+    meals: list[str]
+    features: list[str]
+    dietary_options: list[str]
+    avg_rating: float | None
+    total_reviews_count: int | None
+    sub_ratings: dict[str, float]
+    rating_distribution: dict[str, int] | None
+    ranking: str | None
+    ranking_overall: str | None
+    awards: list[str]
+    opening_hours: dict[str, list[str]] | None
+    mood_tags: list[str]
+    reviews: list[ReviewOut]
+
+
+@app.get("/restaurants/{restaurant_link}", response_model=RestaurantDetail)
+def restaurant_detail(restaurant_link: str):
+    """Everything the dataset holds about one restaurant, plus its synthetic reviews."""
+    try:
+        with get_conn() as conn:
+            detail = get_restaurant(conn, restaurant_link)
+    except Exception as exc:
+        logger.error("Database error: %s", exc)
+        raise HTTPException(status_code=503, detail="Database unavailable.") from exc
+    if detail is None:
+        raise HTTPException(status_code=404, detail="Unknown restaurant.")
+    return detail
 
 
 class GeocodeResponse(BaseModel):
