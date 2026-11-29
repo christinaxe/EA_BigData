@@ -1,9 +1,7 @@
 """
-The questionnaire: question ids, the answer values the API understands, and
-their short display labels.
-
-The values are the labels backend/main.py maps to mood_rules.json keys, so
-they must not change without updating the backend (the tests check this).
+The questionnaire: question ids and answer keys (those of config/mood_rules.json,
+which the API expects) with their short display labels. The tests check that
+every id and key exists in the rules.
 """
 
 from __future__ import annotations
@@ -16,60 +14,61 @@ _RULES = Path(__file__).resolve().parent.parent / "config" / "mood_rules.json"
 MOOD_LABELS = {name: profile.get("label", name)
                for name, profile in json.loads(_RULES.read_text())["mood_profiles"].items()}
 
-# question id → (title, [(value sent to the API, label shown), …]); first option is the default.
+# question id → (title, [(answer key sent to the API, label shown), …]); the first
+# option is the default. Ids and keys are those of config/mood_rules.json.
 QUESTIONS: dict[str, tuple[str, list[tuple[str, str]]]] = {
-    "q1": ("Occasion", [
-        ("Date night or something romantic", "Date night"),
-        ("Catching up with friends", "With friends"),
-        ("Quick solo meal", "Quick solo meal"),
-        ("Relaxed, no rush", "Relaxed, no rush"),
+    "q1_occasion": ("Occasion", [
+        ("date_night", "Date night"),
+        ("friends", "With friends"),
+        ("quick_solo", "Quick solo meal"),
+        ("relaxed", "Relaxed, no rush"),
     ]),
-    "q2": ("Meal", [
-        ("Dinner", "Dinner"),
-        ("Lunch", "Lunch"),
-        ("Breakfast or brunch", "Breakfast / brunch"),
-        ("Just drinks / late night", "Drinks / late night"),
+    "q2_meal_time": ("Meal", [
+        ("dinner", "Dinner"),
+        ("lunch", "Lunch"),
+        ("breakfast_brunch", "Breakfast / brunch"),
+        ("drinks_late", "Drinks / late night"),
     ]),
-    "q3": ("What matters most", [
-        ("The food quality", "Food"),
-        ("The atmosphere and vibe", "Atmosphere"),
-        ("Good value for money", "Value"),
-        ("Friendly, attentive service", "Service"),
-        ("Healthy, nutritious food", "Healthy food"),
+    "q3_priority": ("What matters most", [
+        ("food_quality", "Food"),
+        ("atmosphere", "Atmosphere"),
+        ("value", "Value"),
+        ("service", "Service"),
+        ("health", "Healthy food"),
     ]),
-    "q4": ("Budget", [
-        ("€€–€€€ Mid-range", "€€–€€€"),
-        ("€ Cheap & cheerful", "€"),
-        ("€€€€ Splurge", "€€€€"),
+    "q4_budget": ("Budget", [
+        ("mid_range", "€€–€€€"),
+        ("cheap", "€"),
+        ("splurge", "€€€€"),
     ]),
-    "q5": ("Familiar or new", [
-        ("Either is fine", "Either"),
-        ("Something familiar and comforting", "Familiar"),
-        ("Take me somewhere unexpected", "Something new"),
+    "q5_adventurousness": ("Familiar or new", [
+        ("neutral", "Either"),
+        ("familiar", "Familiar"),
+        ("adventurous", "Something new"),
     ]),
-    "q6": ("Dietary needs", [
-        ("No restrictions", "None"),
-        ("Vegetarian", "Vegetarian"),
-        ("Vegan", "Vegan"),
-        ("Gluten-free", "Gluten-free"),
+    "q6_dietary": ("Dietary needs", [
+        ("none", "None"),
+        ("vegetarian", "Vegetarian"),
+        ("vegan", "Vegan"),
+        ("gluten_free", "Gluten-free"),
     ]),
 }
 
 # The demo shows the questions in two groups, matching the two stages of the
 # algorithm: mood questions (one answer each) feed the mood mapping; filter
 # questions (any number of answers) become hard filters and also add mood points.
-MOOD_QUESTIONS = ["q1", "q3", "q5"]
-FILTER_QUESTIONS = ["q2", "q4", "q6"]
+MOOD_QUESTIONS = ["q1_occasion", "q3_priority", "q5_adventurousness"]
+FILTER_QUESTIONS = ["q2_meal_time", "q4_budget", "q6_dietary"]
 MULTI = set(FILTER_QUESTIONS)
-NO_RESTRICTIONS = "No restrictions"
+NO_RESTRICTIONS = "none"
 
 # Meal answer → meal values in the data (Breakfast, Brunch, Lunch, Dinner,
 # Drinks, After-hours), used as a hard filter.
 MEAL_FILTER = {
-    "Breakfast or brunch": ["Breakfast", "Brunch"],
-    "Lunch": ["Lunch"],
-    "Dinner": ["Dinner"],
-    "Just drinks / late night": ["Drinks", "After-hours"],
+    "breakfast_brunch": ["Breakfast", "Brunch"],
+    "lunch": ["Lunch"],
+    "dinner": ["Dinner"],
+    "drinks_late": ["Drinks", "After-hours"],
 }
 
 # Starting points that need no address lookup; the first is the default.

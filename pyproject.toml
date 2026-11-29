@@ -23,10 +23,6 @@ extend-exclude = ["notebooks"]
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
 
-[tool.ruff.lint.per-file-ignores]
-# Inline HTML/CSS markup for the Streamlit UI.
-"frontend/app.py" = ["E501"]
-
 [tool.ruff.lint.isort]
 # pipeline/ scripts import each other by bare module name.
 known-first-party = [

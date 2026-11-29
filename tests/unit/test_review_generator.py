@@ -84,26 +84,26 @@ def test_throttle_spaces_calls(monkeypatch, sleeps):
 class TestCallLlm:
     def test_returns_text_on_success(self, monkeypatch, sleeps, no_throttle):
         calls = fake_generate(monkeypatch, ["review"])
-        assert rg.call_llm(None, "gemini", "m", "p", no_throttle, json_mode=True) == "review"
+        assert rg.call_llm(None, "m", "p", no_throttle, json_mode=True) == "review"
         assert calls == [True]
 
     def test_retries_transient_errors_then_succeeds(self, monkeypatch, sleeps, no_throttle):
         fake_generate(monkeypatch, [ApiError(503), ApiError(429, "'retryDelay': '7s'"), "ok"])
-        assert rg.call_llm(None, "gemini", "m", "p", no_throttle) == "ok"
+        assert rg.call_llm(None, "m", "p", no_throttle) == "ok"
         assert sleeps == [5.0, 8.0]  # backoff, then the server's retryDelay + 1
 
     def test_daily_quota_raises(self, monkeypatch, sleeps, no_throttle):
         fake_generate(monkeypatch, [ApiError(429, "GenerateRequestsPerDayPerProjectPerModel")])
         with pytest.raises(rg.QuotaExhausted):
-            rg.call_llm(None, "gemini", "m", "p", no_throttle)
+            rg.call_llm(None, "m", "p", no_throttle)
         assert sleeps == []
 
     def test_client_errors_give_up_immediately(self, monkeypatch, sleeps, no_throttle):
         calls = fake_generate(monkeypatch, [ApiError(400, "bad request")])
-        assert rg.call_llm(None, "gemini", "m", "p", no_throttle) is None
+        assert rg.call_llm(None, "m", "p", no_throttle) is None
         assert len(calls) == 1
 
     def test_gives_up_after_max_attempts(self, monkeypatch, sleeps, no_throttle):
         calls = fake_generate(monkeypatch, [ApiError(503)] * rg._MAX_ATTEMPTS)
-        assert rg.call_llm(None, "gemini", "m", "p", no_throttle) is None
+        assert rg.call_llm(None, "m", "p", no_throttle) is None
         assert len(calls) == rg._MAX_ATTEMPTS

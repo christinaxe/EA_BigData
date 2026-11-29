@@ -9,7 +9,6 @@ Run from the project root:
 """
 
 import logging
-import re
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -18,7 +17,7 @@ from pydantic import BaseModel, Field
 
 from backend import geocode
 from backend.db import get_conn
-from backend.mood_mapper import map_answers
+from backend.mood_mapper import load_rules, map_answers
 from backend.recommender import RecommendationInputs, RestaurantResult, get_recommendations
 from backend.restaurants import get_restaurant
 
@@ -36,58 +35,7 @@ app = FastAPI(
     ),
 )
 
-# TODO (issue #20): remove this translation layer once mood_rules.json keys are
-# aligned with the frontend answer strings.
-_Q_KEY_MAP = {
-    "q1": "q1_occasion",
-    "q2": "q2_meal_time",
-    "q3": "q3_priority",
-    "q4": "q4_budget",
-    "q5": "q5_adventurousness",
-    "q6": "q6_dietary",
-}
-
-_ANSWER_MAP = {
-    # q1
-    "Date night or something romantic":  "date_night",
-    "Catching up with friends":          "friends",
-    "Quick solo meal":                   "quick_solo",
-    "Relaxed, no rush":                  "relaxed",
-    # q2
-    "Breakfast or brunch":               "breakfast_brunch",
-    "Lunch":                             "lunch",
-    "Dinner":                            "dinner",
-    "Just drinks / late night":          "drinks_late",
-    # q3
-    "The food quality":                  "food_quality",
-    "The atmosphere and vibe":           "atmosphere",
-    "Good value for money":              "value",
-    "Friendly, attentive service":       "service",
-    "Healthy, nutritious food":          "health",
-    # q4
-    "€ Cheap & cheerful":                "cheap",
-    "€€–€€€ Mid-range":                  "mid_range",
-    "€€€€ Splurge":                      "splurge",
-    # q5
-    "Take me somewhere unexpected":      "adventurous",
-    "Something familiar and comforting": "familiar",
-    "Either is fine":                    "neutral",
-    # q6
-    "No restrictions":                   "none",
-    "Vegetarian":                        "vegetarian",
-    "Vegan":                             "vegan",
-    "Gluten-free":                       "gluten_free",
-}
-
-# Frontend labels historically carried a leading emoji ("🕯 Date night …").
-# Strip any leading non-letter prefix so both old and new label styles map —
-# but leave "€…" budget answers untouched (the € prefix is meaningful).
-_EMOJI_PREFIX = re.compile(r"^[^\w€]+", re.UNICODE)
-
-
-def _strip_emoji_prefix(answer: str) -> str:
-    return _EMOJI_PREFIX.sub("", answer).strip()
-
+RULES_PATH = str(Path(__file__).parent.parent / "config" / "mood_rules.json")
 
 # The dataset has three price levels, stored as price_level_int:
 # 1 = "€", 2 = "€€-€€€", 3 = "€€€€". Maps the q4 budget answer to the highest
@@ -100,35 +48,29 @@ _BUDGET_MAX_LEVEL = {
 }
 
 
-def _normalise_answer(answer: str) -> str:
-    mapped = _ANSWER_MAP.get(_strip_emoji_prefix(answer))
-    if mapped is None:
-        logger.warning("No answer mapping found for '%s' — passing through as-is", answer)
-        return answer
-    return mapped
-
-
 def _normalise_answers(answers: dict[str, str | list[str]]) -> dict[str, list[str]]:
-    """Question ids and answer labels → mood_rules.json keys; every answer becomes a list."""
+    """Every answer as a list, checked against the questions and answers in mood_rules.json.
+
+    Raises HTTP 422 for an unknown question id or answer key.
+    """
+    questions = load_rules(RULES_PATH)["questionnaire_mapping"]
     normalised = {}
-    for q_key, answer in answers.items():
-        selected = [answer] if isinstance(answer, str) else answer
-        normalised[_Q_KEY_MAP.get(q_key, q_key)] = [_normalise_answer(a) for a in selected]
+    for question, answer in answers.items():
+        if question.startswith("_") or question not in questions:
+            raise HTTPException(status_code=422, detail=f"Unknown question '{question}'. "
+                                f"Expected one of: {', '.join(_public(questions))}.")
+        selected = [answer] if isinstance(answer, str) else list(answer)
+        for key in selected:
+            if key.startswith("_") or key not in questions[question]:
+                raise HTTPException(
+                    status_code=422, detail=f"Unknown answer '{key}' for '{question}'. "
+                    f"Expected one of: {', '.join(_public(questions[question]))}.")
+        normalised[question] = selected
     return normalised
 
 
-def _signals(signals: list[tuple[str, str, float]],
-             answers: dict[str, str | list[str]]) -> list["MoodSignal"]:
-    """Stage 1's (rules question, rules answer, points) → the client's own ids and values."""
-    client_question = {rules_q: q for q, rules_q in _Q_KEY_MAP.items()}
-    out = []
-    for rules_q, answer_key, points in signals:
-        question = client_question.get(rules_q, rules_q)
-        sent = answers.get(question, [])
-        sent = [sent] if isinstance(sent, str) else sent
-        answer = next((a for a in sent if _normalise_answer(a) == answer_key), answer_key)
-        out.append(MoodSignal(question=question, answer=answer, points=round(points, 2)))
-    return out
+def _public(keys) -> list[str]:
+    return [k for k in keys if not k.startswith("_")]
 
 
 def _max_price_level(budgets: list[str]) -> int | None:
@@ -141,15 +83,16 @@ def _max_price_level(budgets: list[str]) -> int | None:
 
 class RecommendRequest(BaseModel):
     answers: dict[str, str | list[str]] = Field(
-        description="Questionnaire answers keyed by question id: one answer, or a list of "
-                    "answers for questions that allow several (their points add up).",
+        description="Questionnaire answers keyed by question id, with the answer keys of "
+                    "config/mood_rules.json: one answer, or a list for questions that allow "
+                    "several (they share the question's weight).",
         examples=[{
-            "q1": "Date night or something romantic",
-            "q2": ["Dinner", "Just drinks / late night"],
-            "q3": "The atmosphere and vibe",
-            "q4": ["€€–€€€ Mid-range"],
-            "q5": "Something familiar and comforting",
-            "q6": ["Vegetarian"],
+            "q1_occasion": "date_night",
+            "q2_meal_time": ["dinner", "drinks_late"],
+            "q3_priority": "atmosphere",
+            "q4_budget": ["mid_range"],
+            "q5_adventurousness": "familiar",
+            "q6_dietary": ["vegetarian"],
         }],
     )
     lat: float = Field(description="User latitude.")
@@ -183,8 +126,8 @@ class RestaurantResponse(BaseModel):
 
 
 class MoodSignal(BaseModel):
-    question: str = Field(description="Question id, e.g. 'q1'.")
-    answer: str = Field(description="The answer as sent in the request.")
+    question: str = Field(description="Question id, e.g. 'q1_occasion'.")
+    answer: str = Field(description="Answer key, e.g. 'date_night'.")
     points: float = Field(description="Points it added to the chosen mood.")
 
 
@@ -204,10 +147,9 @@ def recommend(request: RecommendRequest):
         request.lat, request.lng, request.radius_km, request.answers,
     )
 
-    rules_path = str(Path(__file__).parent.parent / "config" / "mood_rules.json")
     normalised = _normalise_answers(request.answers)
     try:
-        profile = map_answers(normalised, rules_path=rules_path)
+        profile = map_answers(normalised, rules_path=RULES_PATH)
     except (KeyError, FileNotFoundError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
@@ -235,7 +177,8 @@ def recommend(request: RecommendRequest):
         mood=profile.mood_name,
         mood_label=profile.label,
         mood_scores={m: round(v, 2) for m, v in profile.mood_scores.items()},
-        mood_signals=_signals(profile.mood_signals, request.answers),
+        mood_signals=[MoodSignal(question=q, answer=a, points=round(p, 2))
+                      for q, a, p in profile.mood_signals],
         results=[
             RestaurantResponse(
                 rank=r.rank,

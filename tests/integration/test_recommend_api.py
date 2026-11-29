@@ -13,12 +13,12 @@ from conftest import HWR, NEAR
 pytestmark = pytest.mark.integration
 
 ROMANTIC_NO_LIMITS = {
-    "q1": "Date night or something romantic",
-    "q2": "Dinner",
-    "q3": "The atmosphere and vibe",
-    "q4": "€€€€ Splurge",
-    "q5": "Either is fine",
-    "q6": "No restrictions",
+    "q1_occasion": "date_night",
+    "q2_meal_time": "dinner",
+    "q3_priority": "atmosphere",
+    "q4_budget": "splurge",
+    "q5_adventurousness": "neutral",
+    "q6_dietary": "none",
 }
 
 
@@ -70,37 +70,36 @@ def test_larger_radius_includes_far_restaurant(client):
 
 
 def test_vegetarian_keeps_only_vegetarian_friendly(client):
-    body = recommend(client, answers={"q6": "Vegetarian"})
+    body = recommend(client, answers={"q6_dietary": "vegetarian"})
     assert links(body) == NEAR - {"r-meat"}
 
 
 def test_budget_excludes_pricier_levels_but_keeps_unpriced(client):
-    body = recommend(client, answers={"q4": "€ Cheap & cheerful"})
+    body = recommend(client, answers={"q4_budget": "cheap"})
     assert links(body) == {"r-meat", "r-brunch", "r-noprice"}
 
 
 def test_several_budgets_allow_up_to_the_highest(client):
-    body = recommend(client, answers={"q4": ["€ Cheap & cheerful", "€€–€€€ Mid-range"]})
+    body = recommend(client, answers={"q4_budget": ["cheap", "mid_range"]})
     assert links(body) == NEAR - {"r-pricey"}
 
 
 def test_several_dietary_needs_must_all_hold(client):
     # Every test restaurant has vegan_options = 'N', so vegetarian + vegan leaves none.
-    assert recommend(client, answers={"q6": ["Vegetarian"]})["results"]
-    assert recommend(client, answers={"q6": ["Vegetarian", "Vegan"]})["results"] == []
+    assert recommend(client, answers={"q6_dietary": ["vegetarian"]})["results"]
+    assert recommend(client, answers={"q6_dietary": ["vegetarian", "vegan"]})["results"] == []
 
 
 def test_response_names_the_answers_behind_the_mood(client):
     body = recommend(client)  # date night, dinner, atmosphere, splurge
     assert body["mood"] == "romantic"
     signals = [(s["question"], s["answer"]) for s in body["mood_signals"]]
-    assert signals[0] == ("q1", "Date night or something romantic")  # strongest first
-    assert ("q4", "€€€€ Splurge") in signals
+    assert signals[0] == ("q1_occasion", "date_night")  # strongest first
+    assert ("q4_budget", "splurge") in signals
 
 
 def test_several_occasions_all_count_towards_the_mood(client):
-    body = recommend(client, answers={"q1": ["Date night or something romantic",
-                                             "Catching up with friends"]})
+    body = recommend(client, answers={"q1_occasion": ["date_night", "friends"]})
     assert body["mood_scores"]["romantic"] > 0 and body["mood_scores"]["brunch_social"] > 0
 
 

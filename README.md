@@ -306,4 +306,4 @@ checks the live API with `make e2e-check`.
   Pointing `S3_ENDPOINT` at Cloudflare R2, Backblaze B2 or AWS S3 swaps the raw
   layer without code changes.
 - `make reset` wipes the database and object storage. `make docker-logs` follows
-  the logs of all containers. `make smoke-test` checks Spark ↔ Postgres connectivity.
+  the logs of all containers.

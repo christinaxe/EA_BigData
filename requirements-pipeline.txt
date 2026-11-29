@@ -7,12 +7,11 @@ tqdm>=4.66
 kagglehub>=0.3       # Kaggle download; public datasets need no token
 duckdb>=1.0            # used by notebooks/explore_data.ipynb
 
-# --- Spark (only when running spark-submit natively, e.g. on the VM;
+# --- Spark (only when running spark-submit natively;
 #     local dev uses the Spark Docker container instead) ---
 pyspark==3.5.5       # match the apache/spark:3.5.5 image
 
 # --- Synthetic review generator ---
-anthropic>=0.40
 google-genai>=1.0
 
 # --- NLP mood tagger ---

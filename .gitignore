@@ -4,10 +4,6 @@
 # Data — never commit the raw dataset (data/raw/, ~680 MB).
 # The small committed dev sample lives in sample_data/ instead.
 /data/
-/docs
-
-# Anaconda project metadata
-anaconda_projects/
 
 # Jupyter
 notebooks/.ipynb_checkpoints/

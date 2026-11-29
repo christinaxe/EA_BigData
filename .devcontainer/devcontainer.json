@@ -29,7 +29,7 @@
   },
   // App deps + the light pipeline deps (ingest, sample, seed). torch for the
   // optional NLP tagger is installed on demand: see README.
-  "postCreateCommand": "python -m venv .venv && .venv/bin/pip install -q -r requirements-app.txt kagglehub boto3 tqdm && echo 'source ${containerWorkspaceFolder}/.venv/bin/activate' >> ~/.bashrc",
+  "postCreateCommand": "python -m venv .venv && .venv/bin/pip install -q -r requirements-dev.txt kagglehub && echo 'source ${containerWorkspaceFolder}/.venv/bin/activate' >> ~/.bashrc",
   "customizations": {
     "vscode": {
       "extensions": ["ms-python.python", "ms-azuretools.vscode-docker"]

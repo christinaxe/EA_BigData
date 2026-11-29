@@ -36,9 +36,9 @@ def api(monkeypatch):
         calls.append(payload)
         return {"mood": "brunch_social", "mood_label": "Social brunch",
                 "mood_scores": {"brunch_social": 5.0, "drinks_and_vibes": 3.0},
-                "mood_signals": [{"question": "q2", "answer": "Breakfast or brunch",
+                "mood_signals": [{"question": "q2_meal_time", "answer": "breakfast_brunch",
                                   "points": 3.0},
-                                 {"question": "q1", "answer": "Catching up with friends",
+                                 {"question": "q1_occasion", "answer": "friends",
                                   "points": 2.0}],
                 "results": [RESULT, {**RESULT, "rank": 2, "restaurant_link": "g2",
                                      "restaurant_name": "Second Place", "reasons": []}]}
@@ -70,9 +70,9 @@ def test_search_shows_ranked_results(api):
     at = AppTest.from_file(APP, default_timeout=30).run()
     next(b for b in at.button if b.label == "Find restaurants").click().run()
     assert not at.exception
-    assert api[0]["answers"]["q1"] == "Date night or something romantic"
-    assert api[0]["answers"]["q2"] == ["Dinner"]
-    assert api[0]["answers"]["q5"] == "Either is fine"
+    assert api[0]["answers"]["q1_occasion"] == "date_night"
+    assert api[0]["answers"]["q2_meal_time"] == ["dinner"]
+    assert api[0]["answers"]["q5_adventurousness"] == "neutral"
     assert api[0]["meals"] == ["Dinner"]
     assert (api[0]["lat"], api[0]["lng"]) == (52.5219, 13.4132)  # Alexanderplatz
     assert api[0]["radius_km"] == 5
@@ -92,20 +92,20 @@ def find_button(at: AppTest):
 
 def test_several_answers_per_question_are_sent(api):
     at = AppTest.from_file(APP, default_timeout=30).run()
-    at.button_group(key="q2").set_value(["Dinner", "Just drinks / late night"]).run()
-    at.button_group(key="q6").set_value(["No restrictions", "Vegan", "Gluten-free"]).run()
+    at.button_group(key="q2_meal_time").set_value(["dinner", "drinks_late"]).run()
+    at.button_group(key="q6_dietary").set_value(["none", "vegan", "gluten_free"]).run()
     find_button(at).click().run()
     assert not at.exception
     answers = api[0]["answers"]
-    assert answers["q1"] == "Date night or something romantic"  # single choice
-    assert answers["q2"] == ["Dinner", "Just drinks / late night"]
-    assert answers["q6"] == ["Vegan", "Gluten-free"]  # "No restrictions" is dropped
+    assert answers["q1_occasion"] == "date_night"  # single choice
+    assert answers["q2_meal_time"] == ["dinner", "drinks_late"]
+    assert answers["q6_dietary"] == ["vegan", "gluten_free"]  # "none" is dropped
     assert api[0]["meals"] == ["After-hours", "Dinner", "Drinks"]
 
 
 def test_search_needs_an_answer_to_every_question(api):
     at = AppTest.from_file(APP, default_timeout=30).run()
-    at.button_group(key="q2").set_value([]).run()
+    at.button_group(key="q2_meal_time").set_value([]).run()
     assert find_button(at).disabled
     assert "missing: Meal" in rendered_text(at)
 
