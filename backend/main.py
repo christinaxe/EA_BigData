@@ -100,29 +100,42 @@ _BUDGET_MAX_LEVEL = {
 }
 
 
-def _normalise_answers(answers: dict[str, str]) -> dict[str, str]:
+def _normalise_answer(answer: str) -> str:
+    mapped = _ANSWER_MAP.get(_strip_emoji_prefix(answer))
+    if mapped is None:
+        logger.warning("No answer mapping found for '%s' — passing through as-is", answer)
+        return answer
+    return mapped
+
+
+def _normalise_answers(answers: dict[str, str | list[str]]) -> dict[str, list[str]]:
+    """Question ids and answer labels → mood_rules.json keys; every answer becomes a list."""
     normalised = {}
     for q_key, answer in answers.items():
-        mapped_key = _Q_KEY_MAP.get(q_key, q_key)
-        stripped = _strip_emoji_prefix(answer)
-        mapped_answer = _ANSWER_MAP.get(stripped)
-        if mapped_answer is None:
-            logger.warning("No answer mapping found for '%s' — passing through as-is", answer)
-            mapped_answer = answer
-        normalised[mapped_key] = mapped_answer
+        selected = [answer] if isinstance(answer, str) else answer
+        normalised[_Q_KEY_MAP.get(q_key, q_key)] = [_normalise_answer(a) for a in selected]
     return normalised
 
 
+def _max_price_level(budgets: list[str]) -> int | None:
+    """The highest price level among the selected budgets; None = no limit."""
+    levels = [_BUDGET_MAX_LEVEL[b] for b in budgets if b in _BUDGET_MAX_LEVEL]
+    if not levels or None in levels:
+        return None
+    return max(levels)
+
+
 class RecommendRequest(BaseModel):
-    answers: dict[str, str] = Field(
-        description="Questionnaire answers keyed by question id.",
+    answers: dict[str, str | list[str]] = Field(
+        description="Questionnaire answers keyed by question id: one answer, or a list of "
+                    "answers for questions that allow several (their points add up).",
         examples=[{
-            "q1": "🕯 Date night or something romantic",
-            "q2": "🌙 Dinner",
-            "q3": "✨ The atmosphere and vibe",
-            "q4": "€€–€€€ Mid-range",
-            "q5": "🏠 Something familiar and comforting",
-            "q6": "🍖 No restrictions",
+            "q1": "Date night or something romantic",
+            "q2": ["Dinner", "Just drinks / late night"],
+            "q3": "The atmosphere and vibe",
+            "q4": ["€€–€€€ Mid-range"],
+            "q5": "Something familiar and comforting",
+            "q6": ["Vegetarian"],
         }],
     )
     lat: float = Field(description="User latitude.")
@@ -183,7 +196,7 @@ def recommend(request: RecommendRequest):
         lng=request.lng,
         radius_km=request.radius_km,
         meals=request.meals,
-        max_price_level=_BUDGET_MAX_LEVEL.get(normalised.get("q4_budget")),
+        max_price_level=_max_price_level(normalised.get("q4_budget", [])),
         limit=request.limit,
     )
 

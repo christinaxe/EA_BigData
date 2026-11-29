@@ -21,6 +21,7 @@ RULES = {
         "q5_adventurousness": {"neutral": {}},
         "q6_dietary": {
             "vegan": {"_hard_filter": "vegan_options", "healthy": 2},
+            "gluten_free": {"_hard_filter": "gluten_free"},
             "none": {},
         },
     },
@@ -41,6 +42,10 @@ class TestCalculateMoodScores:
     def test_sums_deltas_across_questions(self):
         answers = {"q1_occasion": "friends", "q6_dietary": "vegan"}
         assert calculate_mood_scores(answers, RULES) == {"social": 2, "romantic": 1, "healthy": 2}
+
+    def test_sums_deltas_across_several_answers_to_one_question(self):
+        answers = {"q1_occasion": ["date_night", "friends"]}
+        assert calculate_mood_scores(answers, RULES) == {"romantic": 4, "social": 2}
 
     def test_ignores_underscore_keys(self):
         scores = calculate_mood_scores({"q6_dietary": "vegan"}, RULES)
@@ -72,7 +77,12 @@ class TestHardFilters:
     def test_dietary_answer_sets_filter(self):
         assert get_hard_filters({"q6_dietary": "vegan"}, RULES) == {"vegan_options": True}
 
-    @pytest.mark.parametrize("answers", [{}, {"q6_dietary": "none"}, {"q6_dietary": "?"}])
+    def test_every_selected_restriction_becomes_a_filter(self):
+        answers = {"q6_dietary": ["vegan", "gluten_free", "none"]}
+        assert get_hard_filters(answers, RULES) == {"vegan_options": True, "gluten_free": True}
+
+    @pytest.mark.parametrize("answers", [{}, {"q6_dietary": "none"}, {"q6_dietary": "?"},
+                                         {"q6_dietary": ["none"]}, {"q6_dietary": []}])
     def test_no_restriction_means_no_filter(self, answers):
         assert get_hard_filters(answers, RULES) == {}
 

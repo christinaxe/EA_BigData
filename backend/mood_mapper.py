@@ -60,6 +60,13 @@ def load_rules(path: str) -> dict:
     return _rules_cache
 
 
+def _as_list(answer) -> list[str]:
+    """One answer key or several (multi-select questions) as a list."""
+    if answer is None:
+        return []
+    return [answer] if isinstance(answer, str) else list(answer)
+
+
 def calculate_mood_scores(answers: dict, rules: dict) -> dict:
     """Accumulate mood scores from questionnaire answers.
 
@@ -70,7 +77,8 @@ def calculate_mood_scores(answers: dict, rules: dict) -> dict:
     warned and skipped rather than raising.
 
     Args:
-        answers: Dict mapping question id to answer key.
+        answers: Dict mapping question id to an answer key or a list of keys
+                 (multi-select questions; the points of each key add up).
         rules: Parsed mood_rules.json dict.
 
     Returns:
@@ -80,52 +88,47 @@ def calculate_mood_scores(answers: dict, rules: dict) -> dict:
     questionnaire_mapping = rules["questionnaire_mapping"]
     scores: dict[str, float] = {}
 
-    for q_id, answer_key in answers.items():
+    for q_id, answer in answers.items():
         if q_id not in questionnaire_mapping:
             logger.warning("Unknown question id '%s' — skipping", q_id)
             continue
 
         question_answers = questionnaire_mapping[q_id]
-        if answer_key not in question_answers:
-            logger.warning(
-                "Unknown answer '%s' for question '%s' — skipping",
-                answer_key,
-                q_id,
-            )
-            continue
-
-        mood_deltas = question_answers[answer_key]
-        for mood, delta in mood_deltas.items():
-            if mood.startswith("_"):
+        for answer_key in _as_list(answer):
+            if answer_key not in question_answers:
+                logger.warning(
+                    "Unknown answer '%s' for question '%s' — skipping",
+                    answer_key,
+                    q_id,
+                )
                 continue
-            scores[mood] = scores.get(mood, 0) + delta
+            for mood, delta in question_answers[answer_key].items():
+                if mood.startswith("_"):
+                    continue
+                scores[mood] = scores.get(mood, 0) + delta
 
     return scores
 
 
 def get_hard_filters(answers: dict, rules: dict) -> dict:
-    """Extract dietary hard filters from the q6_dietary answer.
+    """Extract dietary hard filters from the q6_dietary answer(s).
 
     Args:
-        answers: Dict mapping question id to answer key.
+        answers: Dict mapping question id to an answer key or a list of keys.
         rules: Parsed mood_rules.json dict.
 
     Returns:
-        Dict like {"vegetarian_friendly": True} if a dietary restriction was
-        selected, or an empty dict if the answer is "none" or the question was
-        not answered.
+        Dict like {"vegetarian_friendly": True, "gluten_free": True}, one entry
+        per selected restriction (all must hold), or an empty dict if only
+        "none" was selected or the question was not answered.
     """
-    q6_answer = answers.get("q6_dietary")
-    if q6_answer is None:
-        return {}
-
     q6_mapping = rules["questionnaire_mapping"].get("q6_dietary", {})
-    entry = q6_mapping.get(q6_answer, {})
-
-    if "_hard_filter" in entry:
-        return {entry["_hard_filter"]: True}
-
-    return {}
+    filters = {}
+    for answer_key in _as_list(answers.get("q6_dietary")):
+        entry = q6_mapping.get(answer_key, {})
+        if "_hard_filter" in entry:
+            filters[entry["_hard_filter"]] = True
+    return filters
 
 
 def resolve_mood(scores: dict, rules: dict) -> tuple[str, dict]:
@@ -179,9 +182,10 @@ def map_answers(
     filter, resolves the winning mood, and assembles a MoodProfile.
 
     Args:
-        answers: Dict mapping question id to answer key, e.g.:
+        answers: Dict mapping question id to an answer key, or to a list of
+            keys for multi-select questions, e.g.:
             {
-                "q1_occasion": "date_night",
+                "q1_occasion": ["date_night", "friends"],
                 "q2_meal_time": "dinner",
                 "q3_priority": "atmosphere",
                 "q4_budget": "splurge",
