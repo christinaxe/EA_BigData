@@ -89,6 +89,7 @@ def details_dialog(row: dict) -> None:
         if d.get("ranking") else ""
     st.markdown(ui.rating_html(d.get("avg_rating"), d.get("total_reviews_count")) + ranking,
                 unsafe_allow_html=True)
+    st.divider()
 
     left, right = st.columns(2, gap="large")
     with left:
@@ -113,7 +114,7 @@ def details_dialog(row: dict) -> None:
             st.bar_chart(
                 {"Reviews": {labels[k]: v for k, v in d["rating_distribution"].items()}},
                 horizontal=True, height=180, x_label="", y_label="Reviews",
-                sort=False, color="#245E7A")
+                sort=False, color=ui.GREEN)
         if d.get("sub_ratings"):
             st.markdown("**Ratings**  \n" + " · ".join(
                 f"{k.capitalize()} {v:.1f}" for k, v in d["sub_ratings"].items()))
@@ -126,6 +127,7 @@ def details_dialog(row: dict) -> None:
         st.markdown("**Why it was recommended**  \n" + "  \n".join(
             ui.escape(reason) for reason in row["reasons"]))
 
+    st.divider()
     st.markdown("**Review**" if len(d["reviews"]) == 1 else "**Reviews**")
     if not d["reviews"]:
         st.caption("No synthetic review has been generated for this restaurant yet.")
@@ -170,6 +172,7 @@ def results(result: dict) -> None:
                             on_select="rerun", selection_mode="single-object")
     st.caption("Numbers match the list below; the orange dot is the starting point. "
                "Click a marker or a result for details.")
+    st.divider()
     picked = (event.selection.get("objects", {}).get("restaurants") or [None])[0] \
         if event and event.selection else None
     # Open the dialog once per new marker click, not on every later rerun.
@@ -185,6 +188,7 @@ left, right = st.columns([1, 1.6], gap="large")
 with left:
     st.subheader("Your mood")
     answers = {qid: question(qid) for qid in QUESTION_ORDER}
+    st.divider()
     st.subheader("Where")
     location = location_picker()
     radius_km = st.slider("Radius (km)", 1, 10, 3)

@@ -9,20 +9,47 @@ import pydeck as pdk
 import streamlit as st
 
 REPO_URL = "https://github.com/christinaxe/EA_BigData"
-ACCENT_RGB = [36, 94, 122]       # theme primaryColor #245E7A
-START_RGB = [214, 105, 60]       # the search's starting point
+GREEN = "#2E7D5B"                # theme primaryColor
+ORANGE = "#D4502A"               # accent: stars, starting point, radius slider
+ACCENT_RGB = [46, 125, 91]        # GREEN, for the map markers
+START_RGB = [212, 80, 42]        # ORANGE, the search's starting point
 
-_CSS = """
+# The slider's track container (the thumb also has touch-action, but not position: relative).
+SLIDER_TRACK = '[data-testid="stSlider"] div[style*="position: relative"][style*="touch-action"]'
+
+_CSS = f"""
 <style>
-.fm-subtitle { color: #5B6573; margin-top: -0.6rem; font-size: 0.98rem; }
-.fm-rating { color: #1C2430; font-weight: 600; }
-.fm-stars { color: #C9932E; letter-spacing: 1px; margin-right: 0.3rem; }
-.fm-muted { color: #6B7480; font-size: 0.88rem; }
-.fm-name { font-weight: 600; font-size: 1.02rem; margin-bottom: 0.15rem; }
-.fm-reason { color: #245E7A; font-size: 0.88rem; margin: 0.25rem 0 0.35rem 0; }
-.fm-footer { color: #6B7480; font-size: 0.82rem; border-top: 1px solid #E3E7EC;
-             margin-top: 2.5rem; padding-top: 0.8rem; line-height: 1.6; }
-.fm-footer a { color: #6B7480; }
+.fm-subtitle {{ color: #5B6573; margin-top: -0.6rem; font-size: 0.98rem; }}
+.fm-rating {{ color: #1C2430; font-weight: 600; }}
+.fm-stars {{ color: {ORANGE}; letter-spacing: 1px; margin-right: 0.3rem; }}
+.fm-muted {{ color: #6B7480; font-size: 0.88rem; }}
+.fm-name {{ font-weight: 600; font-size: 1.02rem; margin-bottom: 0.15rem; }}
+.fm-reason {{ color: {GREEN}; font-size: 0.88rem; margin: 0.25rem 0 0.35rem 0; }}
+.fm-footer {{ color: #6B7480; font-size: 0.82rem; border-top: 1px solid #E3E7EC;
+             margin-top: 2.5rem; padding-top: 0.8rem; line-height: 1.6; }}
+.fm-footer a {{ color: #6B7480; }}
+/* Page navigation drawn as tabs. */
+[data-testid="stTopNav"] {{ border-bottom: 1px solid #D5DDD8; gap: 0.25rem; }}
+[data-testid="stTopNavLink"] {{ border: 1px solid transparent; border-bottom: none;
+    border-radius: 0.5rem 0.5rem 0 0; padding: 0.45rem 1rem; margin-bottom: -1px;
+    background: transparent; }}
+[data-testid="stTopNavLink"]:hover {{ background: #F2F5F3; }}
+[data-testid="stTopNavLink"][aria-current="page"] {{ background: #FFFFFF;
+    border-color: #D5DDD8; box-shadow: inset 0 -3px 0 {GREEN}; }}
+[data-testid="stTopNavLink"][aria-current="page"] p,
+[data-testid="stTopNavLink"][aria-current="page"] [data-testid="stIconMaterial"] {{
+    color: {GREEN}; font-weight: 600; }}
+/* Radius slider in the accent colour. The theme colours the filled track with a generated
+   gradient, so the track is reset to grey and the thumb draws the filled part instead. */
+{SLIDER_TRACK} {{ overflow-x: clip; }}
+{SLIDER_TRACK} > div:first-child {{
+    background: rgba(157, 173, 190, 0.3) !important; }}
+[data-testid="stSlider"] div[style*="translate"]::before {{ content: ""; position: absolute;
+    right: 50%; top: 50%; width: 200vw; height: 4px; transform: translateY(-50%);
+    background: {ORANGE}; z-index: -1; pointer-events: none; }}
+[data-testid="stSlider"] div[style*="translate"] {{ background-color: {ORANGE}; }}
+[data-testid="stSliderThumbValue"] p {{ color: {ORANGE}; }}
+.fm-rule {{ border: none; border-top: 1px solid #E1E6E3; margin: 0.6rem 0 1.4rem 0; }}
 </style>
 """
 
@@ -36,6 +63,7 @@ def header() -> None:
         "1.07&nbsp;million processed TripAdvisor listings.</p>",
         unsafe_allow_html=True,
     )
+    st.markdown('<hr class="fm-rule">', unsafe_allow_html=True)
 
 
 def footer() -> None:
