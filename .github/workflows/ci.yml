@@ -37,8 +37,8 @@ jobs:
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
-          cache-dependency-path: requirements*.txt
-      - run: pip install -r requirements-dev.txt
+          cache-dependency-path: requirements/*.lock.txt
+      - run: pip install -r requirements/dev.lock.txt
       - run: >-
           pytest -m "not integration and not spark"
           --cov=backend --cov=pipeline --cov-report=term-missing:skip-covered
@@ -65,8 +65,8 @@ jobs:
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
-          cache-dependency-path: requirements*.txt
-      - run: pip install -r requirements-dev.txt
+          cache-dependency-path: requirements/*.lock.txt
+      - run: pip install -r requirements/dev.lock.txt
       - run: pytest -m integration
 
   spark:
@@ -82,7 +82,7 @@ jobs:
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
-          cache-dependency-path: requirements*.txt
+          cache-dependency-path: requirements/*.lock.txt
       - run: pip install "pyspark==3.5.5" pytest python-dotenv
       # Only this directory: the other suites need the app dependencies.
       - run: pytest tests/spark

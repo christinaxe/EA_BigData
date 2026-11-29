@@ -12,7 +12,7 @@ Usage:
     python pipeline/evaluate_tagger.py [--only NAME ...]
 
 Writes evaluation/tagger_results.md and evaluation/tagger_thresholds.json.
-Needs torch, transformers and sentence-transformers (requirements-pipeline.txt).
+Needs torch, transformers and sentence-transformers (`pip install -e ".[pipeline]"`).
 """
 
 from __future__ import annotations

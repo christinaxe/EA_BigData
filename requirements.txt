@@ -1,8 +1,0 @@
-# Full dependency set = app + pipeline (`make install`).
-# For a lighter local install that only runs the app, use `make install-app`.
-
--r requirements-app.txt
--r requirements-pipeline.txt
-
-# --- Notebook exploration (dev only) ---
-jupyter>=1.0

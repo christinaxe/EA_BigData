@@ -14,7 +14,7 @@ Usage:
     python pipeline/ingestion.py --skip-upload   # download only
 
 Requirements:
-    - pip install kagglehub boto3 tqdm python-dotenv (in requirements-pipeline.txt)
+    - pip install -e ".[pipeline]" (kagglehub, boto3, tqdm)
     - S3_ENDPOINT, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY, S3_BUCKET in .env
     - No Kaggle account needed: the dataset is public, and kagglehub downloads
       public datasets anonymously. If Kaggle ever refuses that, set
