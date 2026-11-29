@@ -60,6 +60,25 @@ def location_picker() -> dict | None:
     return found
 
 
+def _number(value: float) -> str:
+    return f"{round(value, 1):g}"
+
+
+def mood_explanation(data: dict) -> str:
+    """'Mood scores: A 4 · B 3.7 · C 3.3. Strongest signals: Occasion: X (+3), ….'"""
+    scores = sorted((data.get("mood_scores") or {}).items(), key=lambda item: -item[1])[:3]
+    text = "Mood scores: " + " · ".join(
+        f"{q.MOOD_LABELS.get(mood, mood)} {_number(points)}" for mood, points in scores) + "."
+    signals = (data.get("mood_signals") or [])[:3]
+    if signals:
+        text += " Strongest signals: " + ", ".join(
+            f"{q.QUESTIONS[s['question']][0]}: "
+            f"{q.labels(s['question']).get(s['answer'], s['answer'])} (+{_number(s['points'])})"
+            if s["question"] in q.QUESTIONS else s["answer"]
+            for s in signals) + "."
+    return text
+
+
 def search(answers: dict, location: dict, radius_km: int) -> None:
     payload = {"answers": answers, "lat": location["lat"], "lng": location["lng"],
                "radius_km": radius_km,
@@ -175,6 +194,8 @@ def results(result: dict) -> None:
     data, location = result["data"], result["location"]
     rows = data["results"]
     st.subheader(f"{data.get('mood_label') or data['mood']} mood")
+    if data.get("mood_scores"):
+        st.caption(ui.escape(mood_explanation(data)))
     st.caption(RANKING_NOTE)
     if not rows:
         st.info("No restaurant matches all filters here. Try a larger radius, another budget "

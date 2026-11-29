@@ -182,3 +182,14 @@ class TestTypicalAnswers:
         every_budget = {**base, "q4_budget": ["cheap", "mid_range", "splurge"]}
         mood = resolve_mood(calculate_mood_scores(base, real_rules), real_rules)[0]
         assert resolve_mood(calculate_mood_scores(every_budget, real_rules), real_rules)[0] == mood
+
+
+def test_mood_signals_name_the_answers_behind_the_chosen_mood():
+    profile = map_answers({
+        "q1_occasion": "friends", "q3_priority": "atmosphere",
+        "q5_adventurousness": "adventurous",
+        "q2_meal_time": ["dinner", "lunch", "drinks_late"],
+    }, rules_path=str(RULES_PATH))
+    assert profile.mood_name == "drinks_and_vibes"
+    assert profile.mood_signals == [("q1_occasion", "friends", 3.0),
+                                    ("q2_meal_time", "drinks_late", 1.0)]

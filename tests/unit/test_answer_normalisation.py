@@ -11,6 +11,7 @@ from backend.main import (
     _BUDGET_MAX_LEVEL,
     _max_price_level,
     _normalise_answers,
+    _signals,
     _strip_emoji_prefix,
 )
 
@@ -89,3 +90,12 @@ def test_every_budget_answer_has_a_price_limit():
     assert set(_BUDGET_MAX_LEVEL) == budgets
     # Levels are price_level_int values (1-3); None means no upper limit.
     assert all(level in (1, 2, 3, None) for level in _BUDGET_MAX_LEVEL.values())
+
+
+def test_signals_use_the_question_ids_and_answers_the_client_sent():
+    sent = {"q1": "Catching up with friends",
+            "q2": ["Dinner", "Just drinks / late night"]}
+    signals = _signals([("q1_occasion", "friends", 3.0), ("q2_meal_time", "drinks_late", 1.5)],
+                       sent)
+    assert [(s.question, s.answer, s.points) for s in signals] == [
+        ("q1", "Catching up with friends", 3.0), ("q2", "Just drinks / late night", 1.5)]

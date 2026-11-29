@@ -8,6 +8,14 @@ they must not change without updating the backend (the tests check this).
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
+# Display names of the moods, from the same rules the API uses.
+_RULES = Path(__file__).resolve().parent.parent / "config" / "mood_rules.json"
+MOOD_LABELS = {name: profile.get("label", name)
+               for name, profile in json.loads(_RULES.read_text())["mood_profiles"].items()}
+
 # question id → (title, [(value sent to the API, label shown), …]); first option is the default.
 QUESTIONS: dict[str, tuple[str, list[tuple[str, str]]]] = {
     "q1": ("Occasion", [

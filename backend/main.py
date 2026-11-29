@@ -117,6 +117,20 @@ def _normalise_answers(answers: dict[str, str | list[str]]) -> dict[str, list[st
     return normalised
 
 
+def _signals(signals: list[tuple[str, str, float]],
+             answers: dict[str, str | list[str]]) -> list["MoodSignal"]:
+    """Stage 1's (rules question, rules answer, points) → the client's own ids and values."""
+    client_question = {rules_q: q for q, rules_q in _Q_KEY_MAP.items()}
+    out = []
+    for rules_q, answer_key, points in signals:
+        question = client_question.get(rules_q, rules_q)
+        sent = answers.get(question, [])
+        sent = [sent] if isinstance(sent, str) else sent
+        answer = next((a for a in sent if _normalise_answer(a) == answer_key), answer_key)
+        out.append(MoodSignal(question=question, answer=answer, points=round(points, 2)))
+    return out
+
+
 def _max_price_level(budgets: list[str]) -> int | None:
     """The highest price level among the selected budgets; None = no limit."""
     levels = [_BUDGET_MAX_LEVEL[b] for b in budgets if b in _BUDGET_MAX_LEVEL]
@@ -168,10 +182,18 @@ class RestaurantResponse(BaseModel):
     reasons: list[str] = Field(description="Why it was recommended, strongest first.")
 
 
+class MoodSignal(BaseModel):
+    question: str = Field(description="Question id, e.g. 'q1'.")
+    answer: str = Field(description="The answer as sent in the request.")
+    points: float = Field(description="Points it added to the chosen mood.")
+
+
 class RecommendResponse(BaseModel):
     mood: str
     mood_label: str
     mood_scores: dict[str, float]
+    mood_signals: list[MoodSignal] = Field(
+        description="The answers that raised the chosen mood, strongest first.")
     results: list[RestaurantResponse]
 
 
@@ -212,7 +234,8 @@ def recommend(request: RecommendRequest):
     return RecommendResponse(
         mood=profile.mood_name,
         mood_label=profile.label,
-        mood_scores=profile.mood_scores,
+        mood_scores={m: round(v, 2) for m, v in profile.mood_scores.items()},
+        mood_signals=_signals(profile.mood_signals, request.answers),
         results=[
             RestaurantResponse(
                 rank=r.rank,

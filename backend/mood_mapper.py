@@ -10,7 +10,7 @@ Called from backend/main.py via map_answers().
 import json
 import logging
 import pathlib
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 logger = logging.getLogger(__name__)
 
@@ -30,6 +30,8 @@ class MoodProfile:
     mood_scores: dict
     label: str = ""        # display name, e.g. "Social brunch"
     description: str = ""  # one sentence, e.g. for explanations and NLP hypotheses
+    # (question id, answer key, points) that raised the winning mood, strongest first
+    mood_signals: list[tuple[str, str, float]] = field(default_factory=list)
 
 
 def load_rules(path: str) -> dict:
@@ -212,6 +214,9 @@ def map_answers(
     scores = calculate_mood_scores(answers, rules)
     hard_filters = get_hard_filters(answers, rules)
     mood_name, profile = resolve_mood(scores, rules)
+    signals = [(q_id, answer_key, points)
+               for q_id, answer_key, mood, points in contributions(answers, rules)
+               if mood == mood_name and points > 0]
 
     return MoodProfile(
         mood_name=mood_name,
@@ -225,6 +230,7 @@ def map_answers(
         mood_scores=scores,
         label=profile.get("label", mood_name.replace("_", " ").capitalize()),
         description=profile.get("description", ""),
+        mood_signals=sorted(signals, key=lambda s: -s[2]),
     )
 
 

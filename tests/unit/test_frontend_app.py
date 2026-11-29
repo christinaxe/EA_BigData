@@ -34,7 +34,12 @@ def api(monkeypatch):
 
     def recommend(api_url, payload, **kwargs):
         calls.append(payload)
-        return {"mood": "brunch_social", "mood_label": "Social brunch", "mood_scores": {},
+        return {"mood": "brunch_social", "mood_label": "Social brunch",
+                "mood_scores": {"brunch_social": 5.0, "drinks_and_vibes": 3.0},
+                "mood_signals": [{"question": "q2", "answer": "Breakfast or brunch",
+                                  "points": 3.0},
+                                 {"question": "q1", "answer": "Catching up with friends",
+                                  "points": 2.0}],
                 "results": [RESULT, {**RESULT, "rank": 2, "restaurant_link": "g2",
                                      "restaurant_name": "Second Place", "reasons": []}]}
 
@@ -75,6 +80,9 @@ def test_search_shows_ranked_results(api):
     assert "Social brunch mood" in text
     assert "1. Cafe Einstern" in text and "2. Second Place" in text
     assert "Reviews read as social brunch" in text
+    assert "Mood scores: Social brunch 5 · Drinks &amp; vibes 3." in text
+    assert ("Strongest signals: Meal: Breakfast / brunch (+3), Occasion: With friends (+2)."
+            in text)
     assert not EMOJI.findall(text)
 
 

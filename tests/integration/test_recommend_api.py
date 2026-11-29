@@ -90,6 +90,14 @@ def test_several_dietary_needs_must_all_hold(client):
     assert recommend(client, answers={"q6": ["Vegetarian", "Vegan"]})["results"] == []
 
 
+def test_response_names_the_answers_behind_the_mood(client):
+    body = recommend(client)  # date night, dinner, atmosphere, splurge
+    assert body["mood"] == "romantic"
+    signals = [(s["question"], s["answer"]) for s in body["mood_signals"]]
+    assert signals[0] == ("q1", "Date night or something romantic")  # strongest first
+    assert ("q4", "€€€€ Splurge") in signals
+
+
 def test_several_occasions_all_count_towards_the_mood(client):
     body = recommend(client, answers={"q1": ["Date night or something romantic",
                                              "Catching up with friends"]})
