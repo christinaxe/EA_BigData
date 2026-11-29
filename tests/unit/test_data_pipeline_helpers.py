@@ -67,24 +67,30 @@ class TestCreateSample:
 
 
 class TestNlpTagger:
-    @staticmethod
-    def classifier(scores: dict[str, float]):
-        def classify(text, labels, multi_label):
-            assert multi_label is True
-            return {"labels": list(scores), "scores": list(scores.values())}
-        return classify
+    class FakeScorer:
+        """Stands in for a model: fixed scores per review text."""
 
-    def test_labels_above_threshold_are_assigned(self):
-        fake = self.classifier({"romantic": 0.8, "cozy_comfort": 0.4, "quick_bite": 0.2})
-        tags = nlp_tagger.classify_review(fake, "text", ["romantic", "cozy_comfort", "quick_bite"],
-                                          threshold=0.35)
-        assert tags == ["romantic", "cozy_comfort"]
+        def __init__(self, scores_by_text):
+            self.scores_by_text = scores_by_text
 
-    def test_per_label_threshold_override(self):
-        fake = self.classifier({"adventurous": 0.9, "romantic": 0.9})
-        tags = nlp_tagger.classify_review(fake, "text", ["adventurous", "romantic"],
-                                          threshold=0.35)
-        assert tags == ["romantic"]  # adventurous needs >= 0.95
+        def scores(self, texts, moods):
+            return [self.scores_by_text[t] for t in texts]
+
+    def test_tags_use_per_mood_thresholds_and_at_most_two(self):
+        scorer = self.FakeScorer({
+            "date night": {"romantic": 0.9, "cozy_comfort": 0.6, "quick_bite": 0.8},
+            "meh": {"romantic": 0.1, "cozy_comfort": 0.2, "quick_bite": 0.3},
+        })
+        thresholds = {"romantic": 0.5, "cozy_comfort": 0.5, "quick_bite": 0.85}
+        assert nlp_tagger.tag_texts(scorer, ["date night", "meh"], {}, thresholds) == [
+            ["romantic", "cozy_comfort"], []]
+
+    def test_config_comes_from_the_mood_rules(self):
+        rules = json.loads((ROOT / "config" / "mood_rules.json").read_text())
+        candidate, moods, thresholds = nlp_tagger.load_config()
+        assert candidate.model == rules["nlp_tagger"]["model"]
+        assert candidate.strategy in ("zero-shot", "embedding")
+        assert set(thresholds) == set(moods) == set(rules["mood_profiles"])
 
     def test_candidate_labels_are_the_mood_profiles(self):
         rules = json.loads((ROOT / "config" / "mood_rules.json").read_text())
