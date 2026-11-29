@@ -213,7 +213,7 @@ with left:
     st.caption("Restaurants are found with a PostGIS radius query around this point. "
                "Pick a place or look up any address in Berlin.")
     location = location_picker()
-    radius_km = st.slider("Radius (km)", 1, 10, 3)
+    radius_km = st.slider("Radius (km)", 1, 10, 5)
     if missing:
         st.caption("Pick at least one option per question (missing: "
                    f"{', '.join(missing)}).")

@@ -63,8 +63,8 @@ MEAL_FILTER = {
 
 # Starting points that need no address lookup; the first is the default.
 QUICK_PICKS = {
-    "HWR Berlin, Campus Schöneberg": (52.4839, 13.3434),
     "Alexanderplatz (Mitte)": (52.5219, 13.4132),
+    "HWR Berlin, Campus Schöneberg": (52.4839, 13.3434),
     "Kottbusser Tor (Kreuzberg)": (52.4991, 13.4180),
     "Kollwitzplatz (Prenzlauer Berg)": (52.5365, 13.4174),
 }

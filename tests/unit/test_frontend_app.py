@@ -68,6 +68,8 @@ def test_search_shows_ranked_results(api):
     assert api[0]["answers"]["q2"] == ["Dinner"]
     assert api[0]["answers"]["q5"] == "Either is fine"
     assert api[0]["meals"] == ["Dinner"]
+    assert (api[0]["lat"], api[0]["lng"]) == (52.5219, 13.4132)  # Alexanderplatz
+    assert api[0]["radius_km"] == 5
     text = rendered_text(at)
     assert "Social brunch mood" in text
     assert "1. Cafe Einstern" in text and "2. Second Place" in text
