@@ -18,3 +18,4 @@ google-genai>=1.0
 # --- NLP mood tagger ---
 transformers>=4.40
 torch>=2.0
+sentence-transformers>=3.0  # embedding candidates in pipeline/evaluate_tagger.py only

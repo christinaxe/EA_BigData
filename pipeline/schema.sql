@@ -51,6 +51,16 @@ CREATE TABLE IF NOT EXISTS restaurants (
     atmosphere          DOUBLE PRECISION,
     total_reviews_count INTEGER,
     top_tags            TEXT,
+    awards              TEXT,              -- comma-separated
+    popularity_detailed TEXT,              -- e.g. "#565 of 5605 Restaurants in Berlin"
+    popularity_generic  TEXT,
+    original_open_hours TEXT,              -- JSON: {"Mon": ["11:00-22:00"], …}
+    price_range         TEXT,
+    excellent           INTEGER,           -- rating distribution (review counts)
+    very_good           INTEGER,
+    average             INTEGER,
+    poor                INTEGER,
+    terrible            INTEGER,
     -- Computed by PostgreSQL from the coordinates; Spark never writes it.
     geom geometry(Point, 4326) GENERATED ALWAYS AS (
         ST_SetSRID(ST_MakePoint(longitude, latitude), 4326)
@@ -58,6 +68,19 @@ CREATE TABLE IF NOT EXISTS restaurants (
 );
 
 CREATE INDEX IF NOT EXISTS restaurants_geom_idx ON restaurants USING GIST (geom);
+
+-- Columns added after the first release; existing tables get them here.
+ALTER TABLE restaurants
+    ADD COLUMN IF NOT EXISTS awards              TEXT,
+    ADD COLUMN IF NOT EXISTS popularity_detailed TEXT,
+    ADD COLUMN IF NOT EXISTS popularity_generic  TEXT,
+    ADD COLUMN IF NOT EXISTS original_open_hours TEXT,
+    ADD COLUMN IF NOT EXISTS price_range         TEXT,
+    ADD COLUMN IF NOT EXISTS excellent           INTEGER,
+    ADD COLUMN IF NOT EXISTS very_good           INTEGER,
+    ADD COLUMN IF NOT EXISTS average             INTEGER,
+    ADD COLUMN IF NOT EXISTS poor                INTEGER,
+    ADD COLUMN IF NOT EXISTS terrible            INTEGER;
 
 -- Synthetic reviews (pipeline/review_generator.py) and their zero-shot mood
 -- tags (pipeline/nlp_tagger.py). Not tied to `restaurants` by a foreign key,

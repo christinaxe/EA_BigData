@@ -89,6 +89,11 @@ class TestRealRules:
                 unknown = {m for m in deltas if not m.startswith("_")} - moods
                 assert not unknown, f"{question}.{answer} scores unknown moods {unknown}"
 
+    def test_every_profile_has_a_label_and_description(self, real_rules):
+        for mood, profile in real_rules["mood_profiles"].items():
+            assert profile["label"].strip(), mood
+            assert profile["description"].endswith("."), mood
+
     def test_every_profile_has_attribute_weights(self, real_rules):
         for mood, profile in real_rules["mood_profiles"].items():
             weights = profile["attribute_weights"]
@@ -125,6 +130,7 @@ class TestRealRules:
             rules_path=str(RULES_PATH),
         )
         assert profile.mood_name == "romantic"
+        assert profile.label == "Romantic"
         assert profile.mood_scores["romantic"] == 8
         assert profile.mood_scores["cozy_comfort"] == 4
         assert profile.hard_filters == {"vegetarian_friendly": True}

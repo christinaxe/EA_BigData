@@ -46,6 +46,10 @@ class RestaurantResult:
     nlp_bonus: float
     composite_score: float
     rank: int
+    avg_rating: float | None = None
+    total_reviews_count: int | None = None
+    reasons: list[str] = field(default_factory=list)
+    restaurant_link: str = ""
 
 
 # Bayesian average: a restaurant's rating is pulled towards the typical
@@ -215,6 +219,55 @@ def score_restaurant(
     return weighted_rating, boost_score, nlp_bonus
 
 
+MAX_REASONS = 3
+NEARBY_M = 500
+
+
+def _join(items: list[str]) -> str:
+    return items[0] if len(items) == 1 else f"{', '.join(items[:-1])} and {items[-1]}"
+
+
+def explain(restaurant: dict, profile: MoodProfile) -> list[str]:
+    """Short, human-readable reasons why a restaurant fits the mood, strongest
+    first. (The rating itself is returned separately.)
+
+    Built from the same signals as score_restaurant(), so the explanation
+    always matches the ranking.
+    """
+    reasons = []
+    mood = profile.label.lower() or profile.mood_name.replace("_", " ")
+    if profile.mood_name in (restaurant.get("mood_tags") or []):
+        reasons.append(f"Reviews read as {mood}")
+
+    if profile.attribute_weights:
+        top = max(profile.attribute_weights, key=profile.attribute_weights.get)
+        value = restaurant.get(top)
+        if value is not None and value >= 4.0:
+            reasons.append(f"Strong {top} rating ({value:.1f})")
+
+    boost_cuisines = {c.lower() for c in profile.cuisine_boosts}
+    cuisines = [c.strip() for c in (restaurant.get("cuisines") or "").split(",")
+                if c.strip().lower() in boost_cuisines]
+    if cuisines:
+        article = "an" if mood[:1] in "aeiou" else "a"
+        reasons.append(f"{_join(cuisines[:2])} suits {article} {mood} mood")
+
+    boost_features = {f.lower() for f in profile.feature_boosts}
+    features = [f.strip() for f in (restaurant.get("features") or "").split(",")
+                if f.strip().lower() in boost_features]
+    if features:
+        reasons.append(f"{_join(features[:2])}")
+
+    if restaurant.get("price_level") in profile.preferred_price_levels:
+        reasons.append(f"Price level {restaurant['price_level']} fits the mood")
+
+    distance = restaurant.get("distance_m")
+    if distance is not None and distance < NEARBY_M:
+        reasons.append(f"Just {distance:,.0f} m away")
+
+    return reasons[:MAX_REASONS]
+
+
 def compute_distance_decay(distance_m: float, radius_km: float) -> float:
     """Return a proximity penalty scaled to the search radius.
 
@@ -259,6 +312,10 @@ def rank_results(scored: list[dict]) -> list[RestaurantResult]:
                 nlp_bonus=row["nlp_bonus"],
                 composite_score=row["composite_score"],
                 rank=i,
+                avg_rating=row.get("avg_rating"),
+                total_reviews_count=row.get("total_reviews_count"),
+                reasons=row.get("reasons") or [],
+                restaurant_link=row.get("restaurant_link") or "",
             )
         )
     return results
@@ -309,6 +366,10 @@ def get_recommendations(
             }
         )
 
-    results = rank_results(scored)[: inputs.limit]
+    # Explain only what is returned: the top `limit` rows.
+    top = sorted(scored, key=lambda r: r["composite_score"], reverse=True)[: inputs.limit]
+    for row in top:
+        row["reasons"] = explain(row, profile)
+    results = rank_results(top)
     logger.debug("Returning %d of %d candidates", len(results), len(candidates))
     return results

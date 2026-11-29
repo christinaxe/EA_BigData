@@ -41,9 +41,19 @@
     }
   },
 
+  "nlp_tagger": {
+    "_comment": "Model that tags synthetic reviews with moods (pipeline/nlp_tagger.py). Chosen by macro F1 on the labelled evaluation set; see evaluation/tagger_results.md. hypotheses: labels = the mood labels as zero-shot hypotheses.",
+    "model": "facebook/bart-large-mnli",
+    "strategy": "zero-shot",
+    "hypotheses": "labels"
+  },
+
   "mood_profiles": {
 
     "romantic": {
+      "label": "Romantic",
+      "nlp_threshold": 0.9593,
+      "description": "An intimate, special place for a date, with a warm atmosphere and attentive service.",
       "_description": "Intimate dinner, special occasion, date night. Prioritises atmosphere and food quality. Higher price range expected.",
       "attribute_weights": {
         "atmosphere": 0.50,
@@ -64,6 +74,9 @@
     },
 
     "quick_bite": {
+      "label": "Quick bite",
+      "nlp_threshold": 0.7356,
+      "description": "Fast, casual and affordable food to eat quickly or take away.",
       "_description": "Fast, affordable, solo lunch or grab-and-go. Prioritises value and convenience.",
       "attribute_weights": {
         "value":      0.50,
@@ -84,6 +97,9 @@
     },
 
     "brunch_social": {
+      "label": "Social brunch",
+      "nlp_threshold": 0.5845,
+      "description": "A lively café or brunch spot to meet friends for breakfast or brunch.",
       "_description": "Relaxed morning or midday catch-up with friends. Food and atmosphere equally important. Cafe and outdoor vibe preferred.",
       "attribute_weights": {
         "food":       0.35,
@@ -105,6 +121,9 @@
     },
 
     "cozy_comfort": {
+      "label": "Cozy comfort",
+      "nlp_threshold": 0.7604,
+      "description": "A relaxed, homely place serving hearty, familiar comfort food.",
       "_description": "Warm, unhurried meal in a comfortable setting. Atmosphere and service weighted heavily. Familiar cuisines preferred.",
       "attribute_weights": {
         "atmosphere": 0.40,
@@ -126,6 +145,9 @@
     },
 
     "adventurous": {
+      "label": "Adventurous",
+      "nlp_threshold": 0.9862,
+      "description": "Unusual or exotic cuisine and creative dishes you don't find everywhere.",
       "_description": "Exploring unfamiliar cuisines and bold flavours. Food quality is everything. Price and atmosphere secondary.",
       "attribute_weights": {
         "food":       0.60,
@@ -146,6 +168,9 @@
     },
 
     "health_conscious": {
+      "label": "Health-conscious",
+      "nlp_threshold": 0.6389,
+      "description": "Fresh, light and healthy food with good vegetarian or vegan options.",
       "_description": "Nutritious, diet-aware dining. Prioritises food quality and value. Vegetarian/vegan-friendly places preferred.",
       "attribute_weights": {
         "food":       0.50,
@@ -165,6 +190,9 @@
     },
 
     "drinks_and_vibes": {
+      "label": "Drinks & vibes",
+      "nlp_threshold": 0.7692,
+      "description": "A bar or lively place for drinks and a fun night out.",
       "_description": "Evening drinks, live music, social atmosphere. Atmosphere dominates. Food is secondary.",
       "attribute_weights": {
         "atmosphere": 0.60,

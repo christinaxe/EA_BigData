@@ -1,0 +1,18 @@
+# Streamlit theme for the FoodMood frontend: calm and neutral; dark green with a red-orange accent
+# (the accent is applied in frontend/ui.py).
+[theme]
+base = "light"
+primaryColor = "#2E7D5B"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F2F5F3"
+textColor = "#1C2430"
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap, sans-serif"
+baseRadius = "medium"
+paddingTop = "1.5rem"
+showWidgetBorder = true
+
+[client]
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false

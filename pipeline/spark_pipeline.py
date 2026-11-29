@@ -56,9 +56,14 @@ COLUMNS = [
     "vegetarian_friendly", "vegan_options", "gluten_free",
     "avg_rating", "food", "service", "value", "atmosphere",
     "total_reviews_count", "top_tags",
+    # Shown in the app's restaurant details:
+    "awards", "popularity_detailed", "popularity_generic", "original_open_hours", "price_range",
+    "excellent", "very_good", "average", "poor", "terrible",
 ]
 DOUBLE_COLUMNS = ["latitude", "longitude", "avg_rating", "food", "service", "value", "atmosphere"]
-INT_COLUMNS = ["total_reviews_count"]
+# Counts are stored as floats ("12.0"); the five rating buckets form the
+# rating distribution (excellent … terrible).
+INT_COLUMNS = ["total_reviews_count", "excellent", "very_good", "average", "poor", "terrible"]
 
 # The dataset has three price tokens; ordinal used by the API's budget filter.
 PRICE_LEVEL_ORDINAL = {"€": 1, "€€-€€€": 2, "€€€€": 3}

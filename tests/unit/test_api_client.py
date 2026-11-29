@@ -27,6 +27,12 @@ class FakeSession:
         self.calls = []
 
     def post(self, url, json, timeout):
+        return self._next(url, timeout)
+
+    def get(self, url, params, timeout):
+        return self._next(url, timeout)
+
+    def _next(self, url, timeout):
         self.calls.append((url, timeout))
         outcome = self.outcomes.pop(0)
         if isinstance(outcome, Exception):
@@ -63,3 +69,37 @@ def test_client_errors_are_not_retried():
     with pytest.raises(requests.HTTPError):
         api_client.recommend("http://api", {}, session=session)
     assert len(session.calls) == 1
+
+
+class TestGeocode:
+    def test_returns_the_place(self):
+        place = {"name": "Alexanderplatz, Mitte", "lat": 52.52, "lng": 13.41}
+        session = FakeSession(FakeResponse(body=place))
+        assert api_client.geocode("http://api", "Alexanderplatz", session=session) == place
+        assert session.calls[0][0] == "http://api/geocode"
+
+    @pytest.mark.parametrize("status", [404, 422])
+    def test_not_found(self, status):
+        with pytest.raises(api_client.LocationNotFound):
+            api_client.geocode("http://api", "Munich", session=FakeSession(FakeResponse(status)))
+
+    @pytest.mark.parametrize("outcome", [FakeResponse(503), requests.Timeout("slow")])
+    def test_unavailable(self, outcome):
+        with pytest.raises(api_client.BackendUnavailable):
+            api_client.geocode("http://api", "Alexanderplatz", session=FakeSession(outcome))
+
+
+class TestRestaurant:
+    def test_returns_the_details(self):
+        detail = {"restaurant_name": "Cafe", "reviews": []}
+        session = FakeSession(FakeResponse(body=detail))
+        assert api_client.restaurant("http://api", "g1", session=session) == detail
+        assert session.calls[0][0] == "http://api/restaurants/g1"
+
+    def test_retries_while_waking_up(self):
+        session = FakeSession(FakeResponse(503), FakeResponse(body={"ok": True}))
+        assert api_client.restaurant("http://api", "g1", session=session) == {"ok": True}
+
+    def test_unknown_restaurant_raises(self):
+        with pytest.raises(requests.HTTPError):
+            api_client.restaurant("http://api", "nope", session=FakeSession(FakeResponse(404)))

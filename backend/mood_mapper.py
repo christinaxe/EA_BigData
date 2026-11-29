@@ -28,6 +28,8 @@ class MoodProfile:
     preferred_price_levels: list[str]
     hard_filters: dict
     mood_scores: dict
+    label: str = ""        # display name, e.g. "Social brunch"
+    description: str = ""  # one sentence, e.g. for explanations and NLP hypotheses
 
 
 def load_rules(path: str) -> dict:
@@ -207,6 +209,8 @@ def map_answers(
         preferred_price_levels=profile.get("preferred_price_levels", []),
         hard_filters=hard_filters,
         mood_scores=scores,
+        label=profile.get("label", mood_name.replace("_", " ").capitalize()),
+        description=profile.get("description", ""),
     )
 
 

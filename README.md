@@ -19,6 +19,30 @@ reviews** → **zero-shot NLP mood tagging** → **FastAPI** (`POST /recommend`)
 
 ---
 
+## The app
+
+- **Demo:** answer six short questions, pick a starting point (a campus or
+  any Berlin address) and a radius. Results appear on a map with numbered
+  markers and in a list; each result says why it was recommended.
+- **Details:** clicking a result or its marker opens the restaurant's data
+  (address, ranking, rating distribution, sub-ratings, opening hours, awards,
+  features) and its review, labelled as synthetic.
+- **About the project:** the write-up behind the project, also readable here:
+  [overview](content/about/overview.md), [data](content/about/data.md),
+  [scope](content/about/scope.md),
+  [synthetic reviews](content/about/synthetic_reviews.md)
+  ([example prompt](content/about/example_review.md)),
+  [NLP tagging](content/about/nlp.md),
+  [architecture](content/about/architecture.md),
+  [scaling](content/about/scaling.md) and
+  [limitations](content/about/limitations.md).
+
+API (interactive docs at `/docs`): `POST /recommend`, `GET /geocode`
+(Berlin address search) and `GET /restaurants/{restaurant_link}` (details and
+reviews).
+
+---
+
 ## Run it in the browser (GitHub Codespaces): nothing to install
 
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/christinaxe/EA_BigData)
@@ -259,6 +283,20 @@ checks the live API with `make e2e-check`.
   to the overall rating, then a Bayesian average by review count), exact
   cuisine/feature boosts, the NLP mood tag and distance. `POST /recommend`
   returns the top `limit` results (default 20, max 100).
+- **Explanations.** Every result carries its TripAdvisor rating, review count
+  and up to three reasons why it fits the mood ("Reviews read as romantic",
+  "Strong atmosphere rating (4.6)", "Italian suits a romantic mood"). They're
+  built from the same signals as the score, so they always match the ranking.
+- **Location.** Searches start at one of four Berlin quick picks or any
+  address in Berlin. `GET /geocode?q=…` looks addresses up with OpenStreetMap's
+  Nominatim, bounded to Berlin, throttled to one request per second and cached,
+  as Nominatim's usage policy asks. Address search © OpenStreetMap contributors.
+- **Mood tagger.** Eight models were compared on a labelled evaluation set
+  (`pipeline/evaluate_tagger.py`, results in
+  [`evaluation/tagger_results.md`](evaluation/tagger_results.md)). The winner,
+  `bart-large-mnli` with the mood names as hypotheses, per-mood thresholds and at
+  most two tags per review, raised macro F1 from 0.51 to 0.67. The model and
+  thresholds live in `config/mood_rules.json`.
 - **Synthetic reviews.** The TripAdvisor dataset has no review text, so reviews
   are LLM-generated from each restaurant's attributes. Mood tags therefore reflect
   LLM priors, not real customer sentiment.

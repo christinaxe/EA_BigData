@@ -33,3 +33,6 @@ infra/docker-compose.override.yml
 
 # Databricks bundle state (local deploy cache)
 .databricks/
+
+# Cached model scores of the tagger comparison
+evaluation/.cache/

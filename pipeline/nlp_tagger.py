@@ -1,24 +1,26 @@
 """
-NLP Mood Tag Extractor.
+NLP mood tagger.
 
-Reads synthetic reviews from the reviews table, runs zero-shot classification
-using facebook/bart-large-mnli to assign mood tags, and writes results back
-to the reviews table. The recommender reads them per restaurant through the
-restaurant_mood_tags view (pipeline/schema.sql).
+Tags the synthetic reviews in the reviews table with moods (at most two per
+review) and writes them back; the recommender reads them per restaurant
+through the restaurant_mood_tags view (pipeline/schema.sql).
 
-Mood candidate labels are loaded dynamically from config/mood_rules.json so
-the tagger stays in sync with the rest of the system automatically.
+The model, its strategy and each mood's threshold come from
+config/mood_rules.json ("nlp_tagger" and each profile's "nlp_threshold").
+They were chosen by comparing models on a labelled evaluation set; see
+evaluation/tagger_results.md and pipeline/evaluate_tagger.py.
 
 Usage:
-    python pipeline/nlp_tagger.py [--limit N] [--threshold 0.6] [--dry-run] [--retag]
+    python pipeline/nlp_tagger.py [--limit N] [--retag] [--dry-run]
 
 Flags:
-    --threshold FLOAT   Minimum confidence score to assign a tag (default: 0.6)
-    --limit N           Process only the first N untagged reviews
-    --retag             Reprocess all reviews, ignoring existing tags
-    --dry-run           Classify first 3 reviews and print results — no DB writes
-    --db-url TEXT       PostgreSQL connection string (overrides DATABASE_URL env var)
+    --limit N     Process only the first N untagged reviews
+    --retag       Reprocess all reviews, replacing existing tags
+    --dry-run     Score the first 3 reviews and print the scores, no DB writes
+    --db-url URL  PostgreSQL connection string (overrides DATABASE_URL)
 """
+
+from __future__ import annotations
 
 import argparse
 import json
@@ -35,359 +37,103 @@ try:
 except ImportError:
     pass
 
+sys.path.insert(0, os.path.dirname(__file__))
+from mood_scoring import Candidate, assign_tags, make_scorer  # noqa: E402
+
 logger = logging.getLogger(__name__)
 
-MODEL_NAME = "facebook/bart-large-mnli"
-DEFAULT_THRESHOLD = 0.35
-CHECKPOINT_EVERY = 50
 RULES_PATH = Path(__file__).parent.parent / "config" / "mood_rules.json"
+BATCH_SIZE = 64
 
-# Per-label confidence overrides — labels that score inflated values due to
-# model bias in bart-large-mnli need a higher bar than the global threshold.
-LABEL_THRESHOLDS: dict[str, float] = {
-    "adventurous": 0.95,
-}
-
-
-# ---------------------------------------------------------------------------
-# Config
-# ---------------------------------------------------------------------------
 
 def load_candidate_labels(rules_path: Path = RULES_PATH) -> list[str]:
-    """Load mood category names from mood_rules.json.
-
-    Returns the keys of mood_profiles — the single source of truth for mood
-    names. This means the tagger stays in sync with mood_mapper.py and the
-    questionnaire automatically whenever mood_rules.json changes.
-
-    Args:
-        rules_path: Path to mood_rules.json.
-
-    Returns:
-        List of mood name strings, e.g. ["romantic", "quick_bite", ...].
-
-    Raises:
-        FileNotFoundError: If mood_rules.json is not found at rules_path.
-    """
-    if not rules_path.exists():
-        raise FileNotFoundError(
-            f"mood_rules.json not found at '{rules_path}'. "
-            "Run the script from the project root."
-        )
-    with rules_path.open() as f:
-        rules = json.load(f)
-
-    labels = list(rules["mood_profiles"].keys())
-    logger.info("Loaded %d candidate labels from mood_rules.json: %s", len(labels), labels)
-    return labels
+    """The mood names (keys of mood_profiles), the single source of truth."""
+    return list(json.loads(rules_path.read_text())["mood_profiles"])
 
 
-# ---------------------------------------------------------------------------
-# Model
-# ---------------------------------------------------------------------------
-
-def load_classifier():
-    """Load the HuggingFace zero-shot classification pipeline.
-
-    Downloads facebook/bart-large-mnli on first run (~1.6 GB); cached locally
-    afterward. This will take a few minutes the first time.
-
-    Returns:
-        HuggingFace pipeline object ready for zero-shot classification.
-    """
-    from transformers import pipeline as hf_pipeline
-
-    logger.info(
-        "Loading model '%s' — this may take a few minutes on first run "
-        "(model will be cached locally after the first download).",
-        MODEL_NAME,
-    )
-    classifier = hf_pipeline("zero-shot-classification", model=MODEL_NAME)
-    logger.info("Model loaded successfully.")
-    return classifier
+def load_config(rules_path: Path = RULES_PATH) -> tuple[Candidate, dict, dict[str, float]]:
+    """The tagging model, the mood profiles and each mood's threshold."""
+    rules = json.loads(rules_path.read_text())
+    cfg = rules["nlp_tagger"]
+    candidate = Candidate(cfg["model"], cfg["strategy"], cfg["model"],
+                          cfg.get("hypotheses", "descriptions"))
+    moods = rules["mood_profiles"]
+    thresholds = {name: profile["nlp_threshold"] for name, profile in moods.items()}
+    return candidate, moods, thresholds
 
 
-# ---------------------------------------------------------------------------
-# Database reads
-# ---------------------------------------------------------------------------
+def tag_texts(scorer, texts: list[str], moods: dict,
+              thresholds: dict[str, float]) -> list[list[str]]:
+    return [assign_tags(scores, thresholds) for scores in scorer.scores(texts, moods)]
+
 
 def fetch_reviews(conn, retag: bool = False, limit: int | None = None) -> list[dict]:
-    """Fetch reviews from the DB to be tagged.
-
-    Args:
-        conn: Active psycopg2 connection.
-        retag: If False (default), only fetch reviews where mood_tags is null
-               or empty. If True, fetch all reviews regardless of existing tags.
-        limit: If set, fetch at most this many rows (applied in SQL).
-
-    Returns:
-        List of dicts with keys: id, restaurant_link, generated_review.
-    """
-    limit_clause = f"LIMIT {limit}" if limit is not None else ""
-
-    if retag:
-        sql = f"""
-            SELECT id, restaurant_link, generated_review
-            FROM reviews
-            ORDER BY id
-            {limit_clause}
-        """
-        logger.info("--retag mode: fetching all reviews regardless of existing tags.")
-    else:
-        sql = f"""
-            SELECT id, restaurant_link, generated_review
-            FROM reviews
-            WHERE mood_tags IS NULL OR mood_tags = '{{}}'
-            ORDER BY id
-            {limit_clause}
-        """
-
+    """Reviews to tag: untagged ones, or all of them with retag."""
+    where = "" if retag else "WHERE mood_tags IS NULL"
+    limit_clause = f"LIMIT {int(limit)}" if limit is not None else ""
     with conn.cursor() as cur:
-        cur.execute(sql)
-        columns = [desc[0] for desc in cur.description]
-        rows = cur.fetchall()
+        cur.execute(f"SELECT id, generated_review FROM reviews {where} ORDER BY id {limit_clause}")
+        return [{"id": row[0], "generated_review": row[1]} for row in cur.fetchall()]
 
-    reviews = [dict(zip(columns, row, strict=True)) for row in rows]
-    logger.info("Fetched %d review(s) to process.", len(reviews))
-    return reviews
-
-
-# ---------------------------------------------------------------------------
-# Classification
-# ---------------------------------------------------------------------------
-
-def classify_review(
-    classifier,
-    review_text: str,
-    candidate_labels: list[str],
-    threshold: float,
-) -> list[str]:
-    """Run zero-shot classification on a single review text.
-
-    Uses multi_label=True so a review can match more than one mood category
-    (e.g. a cozy Italian place might tag as both "romantic" and "cozy_comfort").
-
-    Per-label thresholds override the global threshold for labels that are
-    known to score inflated values across all reviews (e.g. "adventurous"
-    fires on generic positive food language due to model bias in bart-large-mnli).
-
-    Args:
-        classifier: Loaded HuggingFace zero-shot-classification pipeline.
-        review_text: The review string to classify.
-        candidate_labels: Mood names to classify against.
-        threshold: Minimum confidence score (0.0–1.0) to assign a label.
-
-    Returns:
-        List of mood labels whose confidence score >= threshold.
-        May be empty if no label clears the threshold.
-    """
-    result = classifier(review_text, candidate_labels, multi_label=True)
-    assigned = [
-        label
-        for label, score in zip(result["labels"], result["scores"], strict=True)
-        if score >= LABEL_THRESHOLDS.get(label, threshold)
-    ]
-    return assigned
-
-
-# ---------------------------------------------------------------------------
-# Database writes
-# ---------------------------------------------------------------------------
 
 def update_review_tags(conn, review_id: int, tags: list[str]) -> None:
-    """Write mood tags back to a single row in the reviews table.
-
-    psycopg2 maps a Python list to a PostgreSQL TEXT[] automatically.
-
-    Args:
-        conn: Active psycopg2 connection (caller manages commit).
-        review_id: Primary key of the review to update.
-        tags: List of mood label strings to store.
-    """
     with conn.cursor() as cur:
-        cur.execute(
-            "UPDATE reviews SET mood_tags = %s WHERE id = %s",
-            (tags, review_id),
-        )
+        cur.execute("UPDATE reviews SET mood_tags = %s WHERE id = %s", (tags, review_id))
 
 
-# ---------------------------------------------------------------------------
-# Orchestration
-# ---------------------------------------------------------------------------
-
-def run_pipeline(
-    db_url: str,
-    threshold: float = DEFAULT_THRESHOLD,
-    limit: int | None = None,
-    retag: bool = False,
-    dry_run: bool = False,
-) -> None:
-    """Run the full NLP tagging pipeline.
-
-    Flow:
-        1. Load candidate labels from mood_rules.json
-        2. Connect to PostgreSQL
-        3. Load the HuggingFace classifier
-        4. Fetch reviews (respecting retag flag)
-        5. If dry_run: classify first 3 and exit without writing
-        6. Classify each review and write tags back, checkpointing every
-           CHECKPOINT_EVERY rows
-
-    Args:
-        db_url: PostgreSQL connection string.
-        threshold: Confidence cutoff for tag assignment.
-        limit: If set, process only the first N reviews.
-        retag: If True, reprocess reviews that already have tags.
-        dry_run: If True, classify first 3 reviews and print — no DB writes.
-    """
-    candidate_labels = load_candidate_labels()
-
+def run_pipeline(db_url: str, limit: int | None = None, retag: bool = False,
+                 dry_run: bool = False) -> None:
+    candidate, moods, thresholds = load_config()
     conn = psycopg2.connect(db_url)
     try:
-        classifier = load_classifier()
-
-        if limit is not None:
-            logger.info("--limit %d: fetching first %d review(s).", limit, limit)
         reviews = fetch_reviews(conn, retag=retag, limit=limit)
-
-        total = len(reviews)
-
-        if total == 0:
-            logger.info("No reviews to process. Exiting.")
+        if not reviews:
+            logger.info("No reviews to tag.")
             return
+        logger.info("Tagging %d review(s) with %s (%s).", len(reviews), candidate.model,
+                    candidate.strategy)
+        scorer = make_scorer(candidate)
 
-        # Dry run: classify first 3, print, exit
         if dry_run:
-            logger.info("Dry run — classifying first %d review(s), no DB writes.", min(3, total))
-            for i, review in enumerate(reviews[:3], start=1):
-                result = classifier(
-                    review["generated_review"], candidate_labels, multi_label=True
-                )
-                print(f"\n--- Dry run {i}/{min(3, total)} | review id={review['id']} ---")
-                print(f"Text: {review['generated_review'][:200]}...")
-                for label, score in zip(result["labels"], result["scores"], strict=True):
-                    effective = LABEL_THRESHOLDS.get(label, threshold)
-                    marker = " ✓" if score >= effective else ""
-                    print(f"  {label:<25} {score:.4f}{marker}")
-                assigned = [
-                    label
-                    for label, score in zip(result["labels"], result["scores"], strict=True)
-                    if score >= LABEL_THRESHOLDS.get(label, threshold)
-                ]
-                print(f"  → Would assign: {assigned if assigned else '(none — below threshold)'}")
+            sample = reviews[:3]
+            texts = [r["generated_review"] for r in sample]
+            for review, scores in zip(sample, scorer.scores(texts, moods), strict=True):
+                print(f"\n{review['generated_review'][:200]}")
+                for mood, score in sorted(scores.items(), key=lambda kv: -kv[1]):
+                    mark = " ✓" if score >= thresholds[mood] else ""
+                    print(f"  {mood:<18} {score:.3f} (threshold {thresholds[mood]:.3f}){mark}")
+                print(f"  → {assign_tags(scores, thresholds) or '(no tags)'}")
             return
 
-        # Main loop
-        processed = 0
-        tagged = 0       # reviews that received at least one tag
-        untagged = 0     # reviews where nothing cleared the threshold
-        batch_pending = False
-
-        try:
-            for i, review in enumerate(reviews, start=1):
-                tags = classify_review(
-                    classifier,
-                    review["generated_review"],
-                    candidate_labels,
-                    threshold,
-                )
-
+        tagged = 0
+        for start in range(0, len(reviews), BATCH_SIZE):
+            batch = reviews[start:start + BATCH_SIZE]
+            texts = [r["generated_review"] for r in batch]
+            for review, tags in zip(batch, tag_texts(scorer, texts, moods, thresholds),
+                                    strict=True):
                 update_review_tags(conn, review["id"], tags)
-                processed += 1
-                batch_pending = True
-
-                if tags:
-                    tagged += 1
-                else:
-                    untagged += 1
-
-                logger.info(
-                    "Processing %d/%d — review id=%d → %s",
-                    i, total, review["id"],
-                    tags if tags else "(no tags assigned)",
-                )
-
-                if processed % CHECKPOINT_EVERY == 0:
-                    conn.commit()
-                    batch_pending = False
-                    logger.info("Checkpoint: committed %d/%d reviews.", processed, total)
-
-        except KeyboardInterrupt:
-            logger.warning("Interrupted — saving progress before exit.")
-            if batch_pending:
-                conn.commit()
-                logger.info("Partial batch committed (%d reviews saved).", processed)
-            sys.exit(0)
-
-        # Final commit for any remaining rows
-        if batch_pending:
+                tagged += bool(tags)
             conn.commit()
-
-        logger.info(
-            "Tagging complete — %d processed, %d received tags, %d received no tags "
-            "(threshold=%.2f).",
-            processed, tagged, untagged, threshold,
-        )
-
+            logger.info("Tagged %d/%d reviews.", start + len(batch), len(reviews))
+        logger.info("Done: %d of %d reviews received at least one tag.", tagged, len(reviews))
     finally:
         conn.close()
 
 
-# ---------------------------------------------------------------------------
-# Entry point
-# ---------------------------------------------------------------------------
-
 def main() -> None:
-    parser = argparse.ArgumentParser(
-        description="NLP Mood Tag Extractor — tags synthetic reviews with moods."
-    )
-    parser.add_argument(
-        "--threshold",
-        type=float,
-        default=DEFAULT_THRESHOLD,
-        help=f"Minimum confidence score to assign a tag (default: {DEFAULT_THRESHOLD})",
-    )
-    parser.add_argument(
-        "--limit",
-        type=int,
-        default=None,
-        help="Process only the first N reviews",
-    )
-    parser.add_argument(
-        "--retag",
-        action="store_true",
-        help="Reprocess all reviews, including those already tagged",
-    )
-    parser.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="Classify first 3 reviews and print results — no DB writes",
-    )
-    parser.add_argument(
-        "--db-url",
-        default=None,
-        help="PostgreSQL connection string (overrides DATABASE_URL env var)",
-    )
+    parser = argparse.ArgumentParser(description="Tag synthetic reviews with moods.")
+    parser.add_argument("--limit", type=int, default=None)
+    parser.add_argument("--retag", action="store_true")
+    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--db-url", default=None)
     args = parser.parse_args()
-
-    logging.basicConfig(
-        level=logging.INFO,
-        format="%(asctime)s %(levelname)s: %(message)s",
-        datefmt="%H:%M:%S",
-    )
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s: %(message)s",
+                        datefmt="%H:%M:%S")
 
     db_url = args.db_url or os.environ.get("DATABASE_URL")
     if not db_url:
-        print("ERROR: --db-url or DATABASE_URL environment variable is required.")
-        sys.exit(1)
-
-    run_pipeline(
-        db_url=db_url,
-        threshold=args.threshold,
-        limit=args.limit,
-        retag=args.retag,
-        dry_run=args.dry_run,
-    )
+        sys.exit("ERROR: --db-url or DATABASE_URL environment variable is required.")
+    run_pipeline(db_url, limit=args.limit, retag=args.retag, dry_run=args.dry_run)
 
 
 if __name__ == "__main__":
