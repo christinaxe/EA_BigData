@@ -1,0 +1,114 @@
+{
+  "bart-large-mnli (mood names)": {
+    "model": "facebook/bart-large-mnli",
+    "strategy": "zero-shot",
+    "hypotheses": "labels",
+    "thresholds": {
+      "adventurous": 0.9862,
+      "quick_bite": 0.7356,
+      "drinks_and_vibes": 0.7692,
+      "brunch_social": 0.5845,
+      "cozy_comfort": 0.7604,
+      "romantic": 0.9593,
+      "health_conscious": 0.6389
+    }
+  },
+  "bart-large-mnli": {
+    "model": "facebook/bart-large-mnli",
+    "strategy": "zero-shot",
+    "hypotheses": "descriptions",
+    "thresholds": {
+      "drinks_and_vibes": 0.9903,
+      "adventurous": 0.9803,
+      "quick_bite": 0.9592,
+      "cozy_comfort": 0.9501,
+      "romantic": 0.9984,
+      "brunch_social": 0.7538,
+      "health_conscious": 0.9891
+    }
+  },
+  "deberta-v3-base-zeroshot-v2.0": {
+    "model": "MoritzLaurer/deberta-v3-base-zeroshot-v2.0",
+    "strategy": "zero-shot",
+    "hypotheses": "descriptions",
+    "thresholds": {
+      "cozy_comfort": 0.0553,
+      "quick_bite": 0.0106,
+      "brunch_social": 0.0076,
+      "drinks_and_vibes": 0.0325,
+      "romantic": 0.245,
+      "adventurous": 0.202,
+      "health_conscious": 0.0845
+    }
+  },
+  "deberta-v3-xsmall-zeroshot-v1.1": {
+    "model": "MoritzLaurer/deberta-v3-xsmall-zeroshot-v1.1-all-33",
+    "strategy": "zero-shot",
+    "hypotheses": "descriptions",
+    "thresholds": {
+      "adventurous": 0.3648,
+      "cozy_comfort": 0.3468,
+      "drinks_and_vibes": 0.6864,
+      "quick_bite": 0.0181,
+      "brunch_social": 0.0236,
+      "health_conscious": 0.0427,
+      "romantic": 0.5847
+    }
+  },
+  "roberta-base-zeroshot-v2.0-c": {
+    "model": "MoritzLaurer/roberta-base-zeroshot-v2.0-c",
+    "strategy": "zero-shot",
+    "hypotheses": "descriptions",
+    "thresholds": {
+      "adventurous": 0.1007,
+      "cozy_comfort": 0.1124,
+      "brunch_social": 0.0158,
+      "drinks_and_vibes": 0.4827,
+      "quick_bite": 0.1205,
+      "romantic": 0.3202,
+      "health_conscious": 0.7447
+    }
+  },
+  "ModernBERT-base-zeroshot-v2.0": {
+    "model": "MoritzLaurer/ModernBERT-base-zeroshot-v2.0",
+    "strategy": "zero-shot",
+    "hypotheses": "descriptions",
+    "thresholds": {
+      "drinks_and_vibes": 0.358,
+      "romantic": 0.5883,
+      "health_conscious": 0.8423,
+      "brunch_social": 0.0571,
+      "adventurous": 0.0134,
+      "cozy_comfort": 0.0503,
+      "quick_bite": 0.2372
+    }
+  },
+  "all-MiniLM-L6-v2": {
+    "model": "sentence-transformers/all-MiniLM-L6-v2",
+    "strategy": "embedding",
+    "hypotheses": "descriptions",
+    "thresholds": {
+      "romantic": 0.3711,
+      "quick_bite": 0.4602,
+      "brunch_social": 0.4423,
+      "cozy_comfort": 0.4414,
+      "adventurous": 0.502,
+      "health_conscious": 0.4521,
+      "drinks_and_vibes": 0.4132
+    }
+  },
+  "bge-small-en-v1.5": {
+    "model": "BAAI/bge-small-en-v1.5",
+    "strategy": "embedding",
+    "hypotheses": "descriptions",
+    "thresholds": {
+      "romantic": 0.64,
+      "quick_bite": 0.6716,
+      "brunch_social": 0.6811,
+      "cozy_comfort": 0.6787,
+      "adventurous": 0.6684,
+      "health_conscious": 0.708,
+      "drinks_and_vibes": 0.7073
+    }
+  }
+}
