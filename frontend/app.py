@@ -10,8 +10,15 @@ import api_client
 # Overridden in Docker, where the backend is reachable as http://backend:8000
 API_URL = os.environ.get("API_URL", "http://localhost:8000")
 
-HWR_LAT = 52.4839  # HWR Berlin, Campus Schöneberg
-HWR_LNG = 13.3434
+# Starting points that need no address lookup; the first is the default.
+QUICK_PICKS = {
+    "HWR Berlin, Campus Schöneberg": (52.4839, 13.3434),
+    "Alexanderplatz (Mitte)": (52.5219, 13.4132),
+    "Kottbusser Tor (Kreuzberg)": (52.4991, 13.4180),
+    "Kollwitzplatz (Prenzlauer Berg)": (52.5365, 13.4174),
+}
+OTHER_ADDRESS = "Other address in Berlin…"
+DEFAULT_LOCATION = {"name": next(iter(QUICK_PICKS)), "lat": 52.4839, "lng": 13.3434}
 
 MEAL_FILTER = {
     "☀️ Breakfast or brunch":      ["Breakfast", "Brunch"],
@@ -445,13 +452,48 @@ if st.session_state.step == 1:
 
         with st.container(border=True):
             st.markdown('<div class="card-heading">📍 Search settings</div>', unsafe_allow_html=True)
+            # Widgets with a key keep their value across reruns; the saved_*
+            # copies restore it after visiting the results page.
+            choices = [*QUICK_PICKS, OTHER_ADDRESS]
+            saved_choice = st.session_state.get("saved_location_choice", choices[0])
+            choice = st.selectbox("Starting point", choices, key="location_choice",
+                                  index=choices.index(saved_choice))
+            if choice == OTHER_ADDRESS:
+                address = st.text_input("Address or place", key="address",
+                                        value=st.session_state.get("saved_address", ""),
+                                        placeholder="e.g. Kastanienallee 12 or Tempelhofer Feld")
+                if st.button("Look up") and address.strip():
+                    try:
+                        st.session_state.custom_location = api_client.geocode(API_URL, address)
+                    except api_client.LocationNotFound:
+                        st.session_state.custom_location = None
+                        st.warning(f"No place matching “{address}” in Berlin. The restaurant "
+                                   "data covers Berlin only.")
+                    except api_client.BackendUnavailable:
+                        st.error("The address search didn't respond. The free backend may be "
+                                 "waking up; please try again in a moment.")
+                found = st.session_state.get("custom_location")
+                if found:
+                    st.success(f"📍 {found['name']}")
+                st.caption("Address search © OpenStreetMap contributors")
             radius_km = st.slider("Search radius (km)", 1, 20, st.session_state.get("radius_km", 5))
 
     st.markdown('<div class="cta-btn">', unsafe_allow_html=True)
     find_clicked = st.button("🔍 Find restaurants", use_container_width=True)
     st.markdown('</div>', unsafe_allow_html=True)
 
+    if find_clicked and choice == OTHER_ADDRESS and not st.session_state.get("custom_location"):
+        st.warning("Look up an address first, or pick one of the starting points.")
+        find_clicked = False
+
     if find_clicked:
+        st.session_state.saved_location_choice = choice
+        if choice == OTHER_ADDRESS:
+            st.session_state.saved_address = address
+            st.session_state.location = st.session_state.custom_location
+        else:
+            lat, lng = QUICK_PICKS[choice]
+            st.session_state.location = {"name": choice, "lat": lat, "lng": lng}
         st.session_state.answers = {"q1": q1, "q2": q2, "q3": q3, "q4": q4, "q5": q5, "q6": q6}
         st.session_state.radius_km = radius_km
         st.session_state.meal_filter = MEAL_FILTER.get(q2, [])
@@ -482,9 +524,10 @@ elif st.session_state.step == 2:
         st.session_state.step = 1
         st.rerun()
 
+    location = st.session_state.get("location") or DEFAULT_LOCATION
     payload = {
         "answers": st.session_state.answers,
-        "lat": HWR_LAT, "lng": HWR_LNG,
+        "lat": location["lat"], "lng": location["lng"],
         "radius_km": st.session_state.radius_km,
         "meals": st.session_state.meal_filter,
     }
@@ -515,7 +558,7 @@ elif st.session_state.step == 2:
     st.markdown(f"""
     <div class="mood-hero">
         <h2>Your recommendations</h2>
-        <p>Mood detected: <b>{mood_label}</b></p>
+        <p>Mood detected: <b>{mood_label}</b> · near {html.escape(location["name"])}</p>
     </div>
     """, unsafe_allow_html=True)
 
@@ -532,10 +575,10 @@ elif st.session_state.step == 2:
         } for r in results])
 
         user_df = pd.DataFrame([{
-            "lat":  HWR_LAT,
-            "lon":  HWR_LNG,
+            "lat":  location["lat"],
+            "lon":  location["lng"],
             "name": "📍 You are here",
-            "info": "HWR Berlin, Campus Schöneberg",
+            "info": location["name"],
         }])
 
         restaurants_layer = pdk.Layer(
