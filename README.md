@@ -115,8 +115,8 @@ calibrated threshold, which holds for 2,107 of them.
 ## Regenerating the data (optional)
 
 Not needed to run the app. Only needed to rebuild what ships in `sample_data/`.
-These steps need **Python 3.11+** on the host (`make install`, ~2.5 GB including
-torch) and the stack running (`make docker-up`).
+These steps need **Python 3.11+** on the host (`make install-pipeline`, ~2.5 GB
+including torch) and the stack running (`make docker-up`).
 
 | Step | Command | Needs |
 |---|---|---|
@@ -244,10 +244,15 @@ Setting it up from scratch (all free, no credit card):
 ## Running the tests
 
 ```bash
-make install-dev   # pytest, ruff and the app dependencies
+make install-dev   # pytest, ruff and the app dependencies (pinned)
 make lint          # ruff
 make test-unit     # fast, no services needed
 ```
+
+Dependencies are declared in `pyproject.toml` as sets (`app`, `pipeline`,
+`notebook`, `dev`). The app and dev sets are pinned in `requirements/*.lock.txt`,
+which the Docker image, CI and the Codespace install; `make lock` regenerates
+them after a change to `pyproject.toml`.
 
 | Suite | Where | Needs |
 |---|---|---|

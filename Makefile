@@ -1,4 +1,4 @@
-.PHONY: help install install-app install-dev setup quickstart reset ingest sample backend frontend notebook \
+.PHONY: help install install-app install-dev install-pipeline lock setup quickstart reset ingest sample backend frontend notebook \
         test test-unit lint docker-test e2e-check \
         docker-up docker-down docker-logs download-jdbc \
         docker-pipeline docker-pipeline-sample migrate docker-migrate \
@@ -52,16 +52,27 @@ quickstart: .env $(JDBC_JAR) ## Build and start everything with the Berlin sampl
 # Host-python setup, for native dev (make backend / make frontend) and the
 # optional pipeline stages.
 setup: .env install-app $(JDBC_JAR) ## Host Python setup for native development
-install: ## Install all Python dependencies (app + pipeline)
-	$(PYTHON) -m pip install -r requirements.txt --break-system-packages
+install: ## Install all Python dependencies (app, pipeline, notebooks)
+	$(PYTHON) -m pip install -e ".[app,pipeline,notebook]"
 
 # App-only deps (backend + frontend + migrate + seed) — skips torch/pyspark (~2.5 GB).
-install-app: ## Install the app dependencies only
-	$(PYTHON) -m pip install -r requirements-app.txt --break-system-packages
+install-app: ## Install the app dependencies only (pinned)
+	$(PYTHON) -m pip install -r requirements/app.lock.txt
 
 # Test + lint tooling (pytest, ruff) on top of the app deps.
-install-dev: ## Install the test and lint tools
-	$(PYTHON) -m pip install -r requirements-dev.txt
+install-dev: ## Install the app dependencies plus test and lint tools (pinned)
+	$(PYTHON) -m pip install -r requirements/dev.lock.txt
+
+install-pipeline: ## Install the pipeline dependencies (torch, pyspark, Gemini client)
+	$(PYTHON) -m pip install -e ".[pipeline]"
+
+# Pin the app and dev sets for Python 3.12 on Linux (the Docker image, CI and
+# the Codespace) after changing pyproject.toml.
+lock: ## Regenerate requirements/*.lock.txt from pyproject.toml (needs Docker)
+	docker run --rm -v "$(CURDIR)":/src -w /src -e CUSTOM_COMPILE_COMMAND="make lock" \
+		python:3.12-slim sh -c 'mkdir -p requirements && pip install -q --root-user-action=ignore pip-tools && \
+		pip-compile -q --strip-extras --extra app -o requirements/app.lock.txt pyproject.toml && \
+		pip-compile -q --strip-extras --extra app --extra dev -o requirements/dev.lock.txt pyproject.toml'
 
 # ── Tests ────────────────────────────────────────────────────────────────────
 # Unit tests need no services. Integration tests need a PostGIS server: set
@@ -89,7 +100,7 @@ e2e-check: ## Check a running local stack end to end
 # POSTGRES_* come from .env via --env-file and expand inside the container.
 docker-test: .env ## Run the full test suite in a container on the compose network
 	docker run --rm --network ea-net --env-file .env -v "$(CURDIR)":/src -w /src python:3.12-slim \
-		sh -c 'pip install -q -r requirements-dev.txt && \
+		sh -c 'pip install -q -r requirements/dev.lock.txt && \
 		TEST_DATABASE_URL="postgresql://$$POSTGRES_USER:$$POSTGRES_PASSWORD@postgres:5432/postgres" \
 		python -m pytest -p no:cacheprovider'
 
