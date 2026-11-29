@@ -13,6 +13,9 @@ import ui
 API_URL = os.environ.get("API_URL", "http://localhost:8000")
 SCOPE_NOTE = ("Demo scope: Berlin, 7,175 restaurants. TripAdvisor data as of 2021; "
               "the full pipeline processes 1.07 million restaurants across Europe.")
+RANKING_NOTE = ("Hard filters first (radius, meal, budget, diet), then a weighted score: "
+                "mood-weighted ratings, matching cuisines and features, mood tags read from "
+                "the reviews, and distance.")
 QUESTION_ORDER = ["q1", "q2", "q3", "q5", "q4", "q6"]
 
 
@@ -173,6 +176,7 @@ def results(result: dict) -> None:
     data, location = result["data"], result["location"]
     rows = data["results"]
     st.subheader(f"{data.get('mood_label') or data['mood']} mood")
+    st.caption(RANKING_NOTE)
     if not rows:
         st.info("No restaurant matches all filters here. Try a larger radius, another budget "
                 "or fewer dietary restrictions.")
@@ -199,10 +203,15 @@ def results(result: dict) -> None:
 left, right = st.columns([1, 1.6], gap="large")
 with left:
     st.subheader("Your mood")
+    st.caption("Each answer adds points to one of seven moods, as set in the mood rules. "
+               "The strongest mood decides how ratings, cuisines and features are weighted. "
+               "Meal, budget and dietary needs allow several options.")
     answers = clean({qid: question(qid) for qid in QUESTION_ORDER})
     missing = [q.QUESTIONS[qid][0] for qid in QUESTION_ORDER if not answers[qid]]
     st.divider()
     st.subheader("Where")
+    st.caption("Restaurants are found with a PostGIS radius query around this point. "
+               "Pick a place or look up any address in Berlin.")
     location = location_picker()
     radius_km = st.slider("Radius (km)", 1, 10, 3)
     if missing:
@@ -217,9 +226,8 @@ with right:
         results(st.session_state.result)
     else:
         st.subheader("Recommendations")
-        st.markdown(
-            "Answer the questions, choose a starting point and press **Find restaurants**. "
-            "The answers are mapped to a mood; restaurants nearby are filtered and ranked by "
-            "their mood-weighted ratings, matching cuisines and features, the mood read from "
-            "their reviews, and distance. Each result says why it was recommended.")
+        st.caption(RANKING_NOTE)
+        st.markdown("Answer the questions, choose a starting point and press "
+                    "**Find restaurants**. Each result says why it was recommended; "
+                    "**Details** shows the restaurant's data and its review.")
         st.caption(SCOPE_NOTE)

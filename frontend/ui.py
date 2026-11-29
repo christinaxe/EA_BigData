@@ -49,6 +49,9 @@ _CSS = f"""
     background: {ORANGE}; z-index: -1; pointer-events: none; }}
 [data-testid="stSlider"] div[style*="translate"] {{ background-color: {ORANGE}; }}
 [data-testid="stSliderThumbValue"] p {{ color: {ORANGE}; }}
+/* Question labels (Occasion, Meal, Starting point, …) stand out from their options. */
+[data-testid="stWidgetLabel"] p {{ font-weight: 600; font-size: 0.98rem; color: #1C2430; }}
+[data-testid="stWidgetLabel"] {{ margin-top: 0.35rem; }}
 .fm-rule {{ border: none; border-top: 1px solid #E1E6E3; margin: 0.6rem 0 1.4rem 0; }}
 </style>
 """
