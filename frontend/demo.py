@@ -29,10 +29,10 @@ def question(qid: str) -> str | list[str]:
 
 
 def clean(answers: dict) -> dict:
-    """'No restrictions' together with a restriction means the restriction."""
-    diets = answers.get("q6") or []
+    """'None' together with a dietary restriction means the restriction."""
+    diets = answers.get("q6_dietary") or []
     if len(diets) > 1 and q.NO_RESTRICTIONS in diets:
-        answers = {**answers, "q6": [d for d in diets if d != q.NO_RESTRICTIONS]}
+        answers = {**answers, "q6_dietary": [d for d in diets if d != q.NO_RESTRICTIONS]}
     return answers
 
 
@@ -80,9 +80,9 @@ def mood_explanation(data: dict) -> str:
 
 
 def search(answers: dict, location: dict, radius_km: int) -> None:
+    meals = sorted({m for meal in answers["q2_meal_time"] for m in q.MEAL_FILTER.get(meal, [])})
     payload = {"answers": answers, "lat": location["lat"], "lng": location["lng"],
-               "radius_km": radius_km,
-               "meals": sorted({m for meal in answers["q2"] for m in q.MEAL_FILTER.get(meal, [])})}
+               "radius_km": radius_km, "meals": meals}
     notice = st.empty()
     with st.spinner("Finding restaurants. The free demo backend can take up to a minute "
                     "to wake up."):

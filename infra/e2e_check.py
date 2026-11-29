@@ -26,14 +26,14 @@ except ImportError:
 
 PAYLOAD = {
     "answers": {
-        "q1": "Date night or something romantic",
-        "q2": "Dinner",
-        "q3": "The atmosphere and vibe",
-        "q4": "€€–€€€ Mid-range",
-        "q5": "Something familiar and comforting",
-        "q6": "No restrictions",
+        "q1_occasion": "date_night",
+        "q2_meal_time": ["dinner"],
+        "q3_priority": "atmosphere",
+        "q4_budget": ["mid_range"],
+        "q5_adventurousness": "familiar",
+        "q6_dietary": ["none"],
     },
-    "lat": 52.4839,  # HWR Berlin, the frontend's fixed location
+    "lat": 52.4839,  # HWR Berlin campus
     "lng": 13.3434,
     "radius_km": 3,
     "meals": ["Dinner"],
