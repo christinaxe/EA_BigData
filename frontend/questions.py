@@ -47,9 +47,12 @@ QUESTIONS: dict[str, tuple[str, list[tuple[str, str]]]] = {
     ]),
 }
 
-# Questions that allow several answers (their mood points add up in the API).
-# Occasion, what matters most and familiar-or-new stay single choice.
-MULTI = {"q2", "q4", "q6"}
+# The demo shows the questions in two groups, matching the two stages of the
+# algorithm: mood questions (one answer each) feed the mood mapping; filter
+# questions (any number of answers) become hard filters and also add mood points.
+MOOD_QUESTIONS = ["q1", "q3", "q5"]
+FILTER_QUESTIONS = ["q2", "q4", "q6"]
+MULTI = set(FILTER_QUESTIONS)
 NO_RESTRICTIONS = "No restrictions"
 
 # Meal answer → meal values in the data (Breakfast, Brunch, Lunch, Dinner,

@@ -20,6 +20,8 @@ RULES = json.loads((ROOT / "config" / "mood_rules.json").read_text())
 
 def test_frontend_asks_all_six_questions():
     assert sorted(questions.QUESTIONS) == ["q1", "q2", "q3", "q4", "q5", "q6"]
+    shown = questions.MOOD_QUESTIONS + questions.FILTER_QUESTIONS
+    assert sorted(shown) == sorted(questions.QUESTIONS)  # each question in one group
 
 
 @pytest.mark.parametrize(

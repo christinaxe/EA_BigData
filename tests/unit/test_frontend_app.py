@@ -56,6 +56,7 @@ def test_start_page_renders_without_marketing_or_emojis(api):
     text = rendered_text(at)
     assert "FoodMood" in text and "Find restaurants" in text
     assert "seven moods" in text and "PostGIS radius query" in text and "Hard filters" in text
+    assert "Pick one answer each" in text and "Pick any number" in text
     assert not EMOJI.findall(text)
     assert not [b for b in BANNED if b in text]
 

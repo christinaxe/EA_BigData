@@ -16,7 +16,6 @@ SCOPE_NOTE = ("Demo scope: Berlin, 7,175 restaurants. TripAdvisor data as of 202
 RANKING_NOTE = ("Hard filters first (radius, meal, budget, diet), then a weighted score: "
                 "mood-weighted ratings, matching cuisines and features, mood tags read from "
                 "the reviews, and distance.")
-QUESTION_ORDER = ["q1", "q2", "q3", "q5", "q4", "q6"]
 
 
 def question(qid: str) -> str | list[str]:
@@ -203,11 +202,15 @@ def results(result: dict) -> None:
 left, right = st.columns([1, 1.6], gap="large")
 with left:
     st.subheader("Your mood")
-    st.caption("Each answer adds points to one of seven moods, as set in the mood rules. "
-               "The strongest mood decides how ratings, cuisines and features are weighted. "
-               "Meal, budget and dietary needs allow several options.")
-    answers = clean({qid: question(qid) for qid in QUESTION_ORDER})
-    missing = [q.QUESTIONS[qid][0] for qid in QUESTION_ORDER if not answers[qid]]
+    st.caption("Pick one answer each. The answers are scored against seven moods; the "
+               "strongest one decides how ratings, cuisines and features are weighted.")
+    answers = {qid: question(qid) for qid in q.MOOD_QUESTIONS}
+    st.divider()
+    st.subheader("Filters")
+    st.caption("Pick any number. Restaurants must match these, and they also nudge the mood "
+               "(brunch towards social brunch, vegan towards health-conscious).")
+    answers = clean({**answers, **{qid: question(qid) for qid in q.FILTER_QUESTIONS}})
+    missing = [q.QUESTIONS[qid][0] for qid in q.FILTER_QUESTIONS if not answers[qid]]
     st.divider()
     st.subheader("Where")
     st.caption("Restaurants are found with a PostGIS radius query around this point. "
