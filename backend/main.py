@@ -100,29 +100,56 @@ _BUDGET_MAX_LEVEL = {
 }
 
 
-def _normalise_answers(answers: dict[str, str]) -> dict[str, str]:
+def _normalise_answer(answer: str) -> str:
+    mapped = _ANSWER_MAP.get(_strip_emoji_prefix(answer))
+    if mapped is None:
+        logger.warning("No answer mapping found for '%s' — passing through as-is", answer)
+        return answer
+    return mapped
+
+
+def _normalise_answers(answers: dict[str, str | list[str]]) -> dict[str, list[str]]:
+    """Question ids and answer labels → mood_rules.json keys; every answer becomes a list."""
     normalised = {}
     for q_key, answer in answers.items():
-        mapped_key = _Q_KEY_MAP.get(q_key, q_key)
-        stripped = _strip_emoji_prefix(answer)
-        mapped_answer = _ANSWER_MAP.get(stripped)
-        if mapped_answer is None:
-            logger.warning("No answer mapping found for '%s' — passing through as-is", answer)
-            mapped_answer = answer
-        normalised[mapped_key] = mapped_answer
+        selected = [answer] if isinstance(answer, str) else answer
+        normalised[_Q_KEY_MAP.get(q_key, q_key)] = [_normalise_answer(a) for a in selected]
     return normalised
 
 
+def _signals(signals: list[tuple[str, str, float]],
+             answers: dict[str, str | list[str]]) -> list["MoodSignal"]:
+    """Stage 1's (rules question, rules answer, points) → the client's own ids and values."""
+    client_question = {rules_q: q for q, rules_q in _Q_KEY_MAP.items()}
+    out = []
+    for rules_q, answer_key, points in signals:
+        question = client_question.get(rules_q, rules_q)
+        sent = answers.get(question, [])
+        sent = [sent] if isinstance(sent, str) else sent
+        answer = next((a for a in sent if _normalise_answer(a) == answer_key), answer_key)
+        out.append(MoodSignal(question=question, answer=answer, points=round(points, 2)))
+    return out
+
+
+def _max_price_level(budgets: list[str]) -> int | None:
+    """The highest price level among the selected budgets; None = no limit."""
+    levels = [_BUDGET_MAX_LEVEL[b] for b in budgets if b in _BUDGET_MAX_LEVEL]
+    if not levels or None in levels:
+        return None
+    return max(levels)
+
+
 class RecommendRequest(BaseModel):
-    answers: dict[str, str] = Field(
-        description="Questionnaire answers keyed by question id.",
+    answers: dict[str, str | list[str]] = Field(
+        description="Questionnaire answers keyed by question id: one answer, or a list of "
+                    "answers for questions that allow several (their points add up).",
         examples=[{
-            "q1": "🕯 Date night or something romantic",
-            "q2": "🌙 Dinner",
-            "q3": "✨ The atmosphere and vibe",
-            "q4": "€€–€€€ Mid-range",
-            "q5": "🏠 Something familiar and comforting",
-            "q6": "🍖 No restrictions",
+            "q1": "Date night or something romantic",
+            "q2": ["Dinner", "Just drinks / late night"],
+            "q3": "The atmosphere and vibe",
+            "q4": ["€€–€€€ Mid-range"],
+            "q5": "Something familiar and comforting",
+            "q6": ["Vegetarian"],
         }],
     )
     lat: float = Field(description="User latitude.")
@@ -155,10 +182,18 @@ class RestaurantResponse(BaseModel):
     reasons: list[str] = Field(description="Why it was recommended, strongest first.")
 
 
+class MoodSignal(BaseModel):
+    question: str = Field(description="Question id, e.g. 'q1'.")
+    answer: str = Field(description="The answer as sent in the request.")
+    points: float = Field(description="Points it added to the chosen mood.")
+
+
 class RecommendResponse(BaseModel):
     mood: str
     mood_label: str
     mood_scores: dict[str, float]
+    mood_signals: list[MoodSignal] = Field(
+        description="The answers that raised the chosen mood, strongest first.")
     results: list[RestaurantResponse]
 
 
@@ -183,7 +218,7 @@ def recommend(request: RecommendRequest):
         lng=request.lng,
         radius_km=request.radius_km,
         meals=request.meals,
-        max_price_level=_BUDGET_MAX_LEVEL.get(normalised.get("q4_budget")),
+        max_price_level=_max_price_level(normalised.get("q4_budget", [])),
         limit=request.limit,
     )
 
@@ -199,7 +234,8 @@ def recommend(request: RecommendRequest):
     return RecommendResponse(
         mood=profile.mood_name,
         mood_label=profile.label,
-        mood_scores=profile.mood_scores,
+        mood_scores={m: round(v, 2) for m, v in profile.mood_scores.items()},
+        mood_signals=_signals(profile.mood_signals, request.answers),
         results=[
             RestaurantResponse(
                 rank=r.rank,

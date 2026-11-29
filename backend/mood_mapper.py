@@ -10,7 +10,7 @@ Called from backend/main.py via map_answers().
 import json
 import logging
 import pathlib
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 logger = logging.getLogger(__name__)
 
@@ -30,6 +30,8 @@ class MoodProfile:
     mood_scores: dict
     label: str = ""        # display name, e.g. "Social brunch"
     description: str = ""  # one sentence, e.g. for explanations and NLP hypotheses
+    # (question id, answer key, points) that raised the winning mood, strongest first
+    mood_signals: list[tuple[str, str, float]] = field(default_factory=list)
 
 
 def load_rules(path: str) -> dict:
@@ -60,72 +62,85 @@ def load_rules(path: str) -> dict:
     return _rules_cache
 
 
+def _as_list(answer) -> list[str]:
+    """One answer key or several (multi-select questions) as a list."""
+    if answer is None:
+        return []
+    return [answer] if isinstance(answer, str) else list(answer)
+
+
+def contributions(answers: dict, rules: dict) -> list[tuple[str, str, str, float]]:
+    """Every (question, answer key, mood, points) the answers add.
+
+    Several answers to one question share that question's weight: each of n
+    valid answers adds its points divided by n, so selecting every option
+    spreads one answer's weight instead of multiplying it. Keys starting with
+    "_" (e.g. q6's "_hard_filter") are not moods. Unknown question ids and
+    answer keys are warned about and skipped (and don't count towards n).
+    """
+    questionnaire_mapping = rules["questionnaire_mapping"]
+    found = []
+    for q_id, answer in answers.items():
+        if q_id not in questionnaire_mapping:
+            logger.warning("Unknown question id '%s' — skipping", q_id)
+            continue
+        question_answers = questionnaire_mapping[q_id]
+        valid = []
+        for answer_key in _as_list(answer):
+            if answer_key in question_answers and not answer_key.startswith("_"):
+                valid.append(answer_key)
+            else:
+                logger.warning("Unknown answer '%s' for question '%s' — skipping",
+                               answer_key, q_id)
+        for answer_key in valid:
+            for mood, delta in question_answers[answer_key].items():
+                if not mood.startswith("_"):
+                    found.append((q_id, answer_key, mood, delta / len(valid)))
+    return found
+
+
 def calculate_mood_scores(answers: dict, rules: dict) -> dict:
     """Accumulate mood scores from questionnaire answers.
 
-    Iterates over each question/answer pair and looks up the corresponding
-    mood score increments in rules["questionnaire_mapping"]. Keys starting
-    with "_" (e.g. q6's "_hard_filter", handled by get_hard_filters) are not
-    mood names and are ignored. Unknown question ids or answer keys are
-    warned and skipped rather than raising.
+    Sums the points from contributions(): each answer's mood increments from
+    rules["questionnaire_mapping"], with several answers to one question
+    sharing its weight. Unknown question ids or answer keys are warned and
+    skipped rather than raising.
 
     Args:
-        answers: Dict mapping question id to answer key.
+        answers: Dict mapping question id to an answer key or a list of keys
+                 (multi-select questions; the keys share the question's weight).
         rules: Parsed mood_rules.json dict.
 
     Returns:
         Dict mapping mood name to total accumulated score.
         May be empty if all answers contribute no points (e.g. all "neutral").
     """
-    questionnaire_mapping = rules["questionnaire_mapping"]
     scores: dict[str, float] = {}
-
-    for q_id, answer_key in answers.items():
-        if q_id not in questionnaire_mapping:
-            logger.warning("Unknown question id '%s' — skipping", q_id)
-            continue
-
-        question_answers = questionnaire_mapping[q_id]
-        if answer_key not in question_answers:
-            logger.warning(
-                "Unknown answer '%s' for question '%s' — skipping",
-                answer_key,
-                q_id,
-            )
-            continue
-
-        mood_deltas = question_answers[answer_key]
-        for mood, delta in mood_deltas.items():
-            if mood.startswith("_"):
-                continue
-            scores[mood] = scores.get(mood, 0) + delta
-
+    for _, _, mood, points in contributions(answers, rules):
+        scores[mood] = scores.get(mood, 0) + points
     return scores
 
 
 def get_hard_filters(answers: dict, rules: dict) -> dict:
-    """Extract dietary hard filters from the q6_dietary answer.
+    """Extract dietary hard filters from the q6_dietary answer(s).
 
     Args:
-        answers: Dict mapping question id to answer key.
+        answers: Dict mapping question id to an answer key or a list of keys.
         rules: Parsed mood_rules.json dict.
 
     Returns:
-        Dict like {"vegetarian_friendly": True} if a dietary restriction was
-        selected, or an empty dict if the answer is "none" or the question was
-        not answered.
+        Dict like {"vegetarian_friendly": True, "gluten_free": True}, one entry
+        per selected restriction (all must hold), or an empty dict if only
+        "none" was selected or the question was not answered.
     """
-    q6_answer = answers.get("q6_dietary")
-    if q6_answer is None:
-        return {}
-
     q6_mapping = rules["questionnaire_mapping"].get("q6_dietary", {})
-    entry = q6_mapping.get(q6_answer, {})
-
-    if "_hard_filter" in entry:
-        return {entry["_hard_filter"]: True}
-
-    return {}
+    filters = {}
+    for answer_key in _as_list(answers.get("q6_dietary")):
+        entry = q6_mapping.get(answer_key, {})
+        if "_hard_filter" in entry:
+            filters[entry["_hard_filter"]] = True
+    return filters
 
 
 def resolve_mood(scores: dict, rules: dict) -> tuple[str, dict]:
@@ -179,9 +194,10 @@ def map_answers(
     filter, resolves the winning mood, and assembles a MoodProfile.
 
     Args:
-        answers: Dict mapping question id to answer key, e.g.:
+        answers: Dict mapping question id to an answer key, or to a list of
+            keys for multi-select questions, e.g.:
             {
-                "q1_occasion": "date_night",
+                "q1_occasion": ["date_night", "friends"],
                 "q2_meal_time": "dinner",
                 "q3_priority": "atmosphere",
                 "q4_budget": "splurge",
@@ -198,6 +214,9 @@ def map_answers(
     scores = calculate_mood_scores(answers, rules)
     hard_filters = get_hard_filters(answers, rules)
     mood_name, profile = resolve_mood(scores, rules)
+    signals = [(q_id, answer_key, points)
+               for q_id, answer_key, mood, points in contributions(answers, rules)
+               if mood == mood_name and points > 0]
 
     return MoodProfile(
         mood_name=mood_name,
@@ -211,6 +230,7 @@ def map_answers(
         mood_scores=scores,
         label=profile.get("label", mood_name.replace("_", " ").capitalize()),
         description=profile.get("description", ""),
+        mood_signals=sorted(signals, key=lambda s: -s[2]),
     )
 
 

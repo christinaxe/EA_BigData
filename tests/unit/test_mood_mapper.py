@@ -21,6 +21,7 @@ RULES = {
         "q5_adventurousness": {"neutral": {}},
         "q6_dietary": {
             "vegan": {"_hard_filter": "vegan_options", "healthy": 2},
+            "gluten_free": {"_hard_filter": "gluten_free"},
             "none": {},
         },
     },
@@ -41,6 +42,15 @@ class TestCalculateMoodScores:
     def test_sums_deltas_across_questions(self):
         answers = {"q1_occasion": "friends", "q6_dietary": "vegan"}
         assert calculate_mood_scores(answers, RULES) == {"social": 2, "romantic": 1, "healthy": 2}
+
+    def test_several_answers_to_one_question_share_its_weight(self):
+        answers = {"q1_occasion": ["date_night", "friends"]}
+        # date_night (romantic 3) and friends (social 2, romantic 1), each halved
+        assert calculate_mood_scores(answers, RULES) == {"romantic": 2, "social": 1}
+
+    def test_unknown_answer_in_a_list_does_not_dilute_the_others(self):
+        answers = {"q1_occasion": ["date_night", "not-an-answer"]}
+        assert calculate_mood_scores(answers, RULES) == {"romantic": 3}
 
     def test_ignores_underscore_keys(self):
         scores = calculate_mood_scores({"q6_dietary": "vegan"}, RULES)
@@ -72,7 +82,12 @@ class TestHardFilters:
     def test_dietary_answer_sets_filter(self):
         assert get_hard_filters({"q6_dietary": "vegan"}, RULES) == {"vegan_options": True}
 
-    @pytest.mark.parametrize("answers", [{}, {"q6_dietary": "none"}, {"q6_dietary": "?"}])
+    def test_every_selected_restriction_becomes_a_filter(self):
+        answers = {"q6_dietary": ["vegan", "gluten_free", "none"]}
+        assert get_hard_filters(answers, RULES) == {"vegan_options": True, "gluten_free": True}
+
+    @pytest.mark.parametrize("answers", [{}, {"q6_dietary": "none"}, {"q6_dietary": "?"},
+                                         {"q6_dietary": ["none"]}, {"q6_dietary": []}])
     def test_no_restriction_means_no_filter(self, answers):
         assert get_hard_filters(answers, RULES) == {}
 
@@ -120,7 +135,7 @@ class TestRealRules:
     def test_romantic_example(self):
         profile = map_answers(
             {
-                "q1_occasion": "date_night",       # romantic +3
+                "q1_occasion": "date_night",       # romantic +4
                 "q2_meal_time": "dinner",          # romantic, cozy, adventurous +1
                 "q3_priority": "atmosphere",       # romantic +2, cozy +1
                 "q4_budget": "splurge",            # romantic +2
@@ -131,7 +146,50 @@ class TestRealRules:
         )
         assert profile.mood_name == "romantic"
         assert profile.label == "Romantic"
-        assert profile.mood_scores["romantic"] == 8
+        assert profile.mood_scores["romantic"] == 9
         assert profile.mood_scores["cozy_comfort"] == 4
         assert profile.hard_filters == {"vegetarian_friendly": True}
         assert profile.preferred_price_levels == ["€€-€€€", "€€€€"]
+
+
+class TestTypicalAnswers:
+    """The real mood rules give sensible moods for typical answer combinations."""
+
+    @pytest.mark.parametrize(("answers", "mood"), [
+        ({"q1_occasion": "date_night", "q2_meal_time": "dinner"}, "romantic"),
+        ({"q1_occasion": "friends", "q2_meal_time": "breakfast_brunch"}, "brunch_social"),
+        ({"q1_occasion": "friends", "q2_meal_time": "dinner"}, "drinks_and_vibes"),
+        ({"q1_occasion": "friends", "q2_meal_time": "drinks_late"}, "drinks_and_vibes"),
+        ({"q1_occasion": "quick_solo", "q2_meal_time": "lunch", "q3_priority": "value"},
+         "quick_bite"),
+        ({"q1_occasion": "relaxed", "q5_adventurousness": "familiar"}, "cozy_comfort"),
+        ({"q3_priority": "health", "q6_dietary": "vegan"}, "health_conscious"),
+        ({"q1_occasion": "friends", "q3_priority": "food_quality",
+          "q5_adventurousness": "adventurous"}, "adventurous"),
+        # Several filters selected must not outweigh the occasion.
+        ({"q1_occasion": "friends", "q3_priority": "atmosphere",
+          "q5_adventurousness": "adventurous",
+          "q2_meal_time": ["dinner", "lunch", "drinks_late"],
+          "q4_budget": ["cheap", "mid_range", "splurge"], "q6_dietary": ["vegetarian"]},
+         "drinks_and_vibes"),
+    ])
+    def test_mood(self, real_rules, answers, mood):
+        assert resolve_mood(calculate_mood_scores(answers, real_rules), real_rules)[0] == mood
+
+    def test_selecting_every_budget_does_not_change_the_mood(self, real_rules):
+        base = {"q1_occasion": "friends", "q3_priority": "atmosphere",
+                "q5_adventurousness": "adventurous"}
+        every_budget = {**base, "q4_budget": ["cheap", "mid_range", "splurge"]}
+        mood = resolve_mood(calculate_mood_scores(base, real_rules), real_rules)[0]
+        assert resolve_mood(calculate_mood_scores(every_budget, real_rules), real_rules)[0] == mood
+
+
+def test_mood_signals_name_the_answers_behind_the_chosen_mood():
+    profile = map_answers({
+        "q1_occasion": "friends", "q3_priority": "atmosphere",
+        "q5_adventurousness": "adventurous",
+        "q2_meal_time": ["dinner", "lunch", "drinks_late"],
+    }, rules_path=str(RULES_PATH))
+    assert profile.mood_name == "drinks_and_vibes"
+    assert profile.mood_signals == [("q1_occasion", "friends", 3.0),
+                                    ("q2_meal_time", "drinks_late", 1.0)]

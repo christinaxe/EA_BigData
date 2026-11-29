@@ -79,6 +79,31 @@ def test_budget_excludes_pricier_levels_but_keeps_unpriced(client):
     assert links(body) == {"r-meat", "r-brunch", "r-noprice"}
 
 
+def test_several_budgets_allow_up_to_the_highest(client):
+    body = recommend(client, answers={"q4": ["€ Cheap & cheerful", "€€–€€€ Mid-range"]})
+    assert links(body) == NEAR - {"r-pricey"}
+
+
+def test_several_dietary_needs_must_all_hold(client):
+    # Every test restaurant has vegan_options = 'N', so vegetarian + vegan leaves none.
+    assert recommend(client, answers={"q6": ["Vegetarian"]})["results"]
+    assert recommend(client, answers={"q6": ["Vegetarian", "Vegan"]})["results"] == []
+
+
+def test_response_names_the_answers_behind_the_mood(client):
+    body = recommend(client)  # date night, dinner, atmosphere, splurge
+    assert body["mood"] == "romantic"
+    signals = [(s["question"], s["answer"]) for s in body["mood_signals"]]
+    assert signals[0] == ("q1", "Date night or something romantic")  # strongest first
+    assert ("q4", "€€€€ Splurge") in signals
+
+
+def test_several_occasions_all_count_towards_the_mood(client):
+    body = recommend(client, answers={"q1": ["Date night or something romantic",
+                                             "Catching up with friends"]})
+    assert body["mood_scores"]["romantic"] > 0 and body["mood_scores"]["brunch_social"] > 0
+
+
 def test_meal_time_filter_keeps_restaurants_without_meal_data(client):
     body = recommend(client, meals=["Breakfast", "Brunch"])
     assert links(body) == {"r-brunch", "r-nomeals"}

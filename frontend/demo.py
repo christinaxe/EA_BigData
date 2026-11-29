@@ -13,14 +13,27 @@ import ui
 API_URL = os.environ.get("API_URL", "http://localhost:8000")
 SCOPE_NOTE = ("Demo scope: Berlin, 7,175 restaurants. TripAdvisor data as of 2021; "
               "the full pipeline processes 1.07 million restaurants across Europe.")
-QUESTION_ORDER = ["q1", "q2", "q3", "q5", "q4", "q6"]
+RANKING_NOTE = ("Hard filters first (radius, meal, budget, diet), then a weighted score: "
+                "mood-weighted ratings, matching cuisines and features, mood tags read from "
+                "the reviews, and distance.")
 
 
-def question(qid: str) -> str:
+def question(qid: str) -> str | list[str]:
     title, options = q.QUESTIONS[qid]
     labels = dict(options)
+    if qid in q.MULTI:
+        return st.pills(title, list(labels), format_func=labels.get, default=[q.default(qid)],
+                        selection_mode="multi", key=qid, wrap=True)
     return st.pills(title, list(labels), format_func=labels.get, default=q.default(qid),
                     selection_mode="single", required=True, key=qid, wrap=True)
+
+
+def clean(answers: dict) -> dict:
+    """'No restrictions' together with a restriction means the restriction."""
+    diets = answers.get("q6") or []
+    if len(diets) > 1 and q.NO_RESTRICTIONS in diets:
+        answers = {**answers, "q6": [d for d in diets if d != q.NO_RESTRICTIONS]}
+    return answers
 
 
 def location_picker() -> dict | None:
@@ -47,9 +60,29 @@ def location_picker() -> dict | None:
     return found
 
 
+def _number(value: float) -> str:
+    return f"{round(value, 1):g}"
+
+
+def mood_explanation(data: dict) -> str:
+    """'Mood scores: A 4 · B 3.7 · C 3.3. Strongest signals: Occasion: X (+3), ….'"""
+    scores = sorted((data.get("mood_scores") or {}).items(), key=lambda item: -item[1])[:3]
+    text = "Mood scores: " + " · ".join(
+        f"{q.MOOD_LABELS.get(mood, mood)} {_number(points)}" for mood, points in scores) + "."
+    signals = (data.get("mood_signals") or [])[:3]
+    if signals:
+        text += " Strongest signals: " + ", ".join(
+            f"{q.QUESTIONS[s['question']][0]}: "
+            f"{q.labels(s['question']).get(s['answer'], s['answer'])} (+{_number(s['points'])})"
+            if s["question"] in q.QUESTIONS else s["answer"]
+            for s in signals) + "."
+    return text
+
+
 def search(answers: dict, location: dict, radius_km: int) -> None:
     payload = {"answers": answers, "lat": location["lat"], "lng": location["lng"],
-               "radius_km": radius_km, "meals": q.MEAL_FILTER.get(answers["q2"], [])}
+               "radius_km": radius_km,
+               "meals": sorted({m for meal in answers["q2"] for m in q.MEAL_FILTER.get(meal, [])})}
     notice = st.empty()
     with st.spinner("Finding restaurants. The free demo backend can take up to a minute "
                     "to wake up."):
@@ -161,6 +194,9 @@ def results(result: dict) -> None:
     data, location = result["data"], result["location"]
     rows = data["results"]
     st.subheader(f"{data.get('mood_label') or data['mood']} mood")
+    if data.get("mood_scores"):
+        st.caption(ui.escape(mood_explanation(data)))
+    st.caption(RANKING_NOTE)
     if not rows:
         st.info("No restaurant matches all filters here. Try a larger radius, another budget "
                 "or fewer dietary restrictions.")
@@ -187,13 +223,26 @@ def results(result: dict) -> None:
 left, right = st.columns([1, 1.6], gap="large")
 with left:
     st.subheader("Your mood")
-    answers = {qid: question(qid) for qid in QUESTION_ORDER}
+    st.caption("Pick one answer each. The answers are scored against seven moods; the "
+               "strongest one decides how ratings, cuisines and features are weighted.")
+    answers = {qid: question(qid) for qid in q.MOOD_QUESTIONS}
+    st.divider()
+    st.subheader("Filters")
+    st.caption("Pick any number. Restaurants must match these, and they also nudge the mood "
+               "(brunch towards social brunch, vegan towards health-conscious).")
+    answers = clean({**answers, **{qid: question(qid) for qid in q.FILTER_QUESTIONS}})
+    missing = [q.QUESTIONS[qid][0] for qid in q.FILTER_QUESTIONS if not answers[qid]]
     st.divider()
     st.subheader("Where")
+    st.caption("Restaurants are found with a PostGIS radius query around this point. "
+               "Pick a place or look up any address in Berlin.")
     location = location_picker()
-    radius_km = st.slider("Radius (km)", 1, 10, 3)
+    radius_km = st.slider("Radius (km)", 1, 10, 5)
+    if missing:
+        st.caption("Pick at least one option per question (missing: "
+                   f"{', '.join(missing)}).")
     if st.button("Find restaurants", type="primary", width="stretch",
-                 disabled=location is None):
+                 disabled=location is None or bool(missing)):
         search(answers, location, radius_km)
 
 with right:
@@ -201,9 +250,8 @@ with right:
         results(st.session_state.result)
     else:
         st.subheader("Recommendations")
-        st.markdown(
-            "Answer the questions, choose a starting point and press **Find restaurants**. "
-            "The answers are mapped to a mood; restaurants nearby are filtered and ranked by "
-            "their mood-weighted ratings, matching cuisines and features, the mood read from "
-            "their reviews, and distance. Each result says why it was recommended.")
+        st.caption(RANKING_NOTE)
+        st.markdown("Answer the questions, choose a starting point and press "
+                    "**Find restaurants**. Each result says why it was recommended; "
+                    "**Details** shows the restaurant's data and its review.")
         st.caption(SCOPE_NOTE)
