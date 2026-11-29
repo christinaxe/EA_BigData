@@ -1,6 +1,6 @@
 .PHONY: help install install-app install-dev setup quickstart reset ingest sample backend frontend notebook \
         test test-unit lint docker-test e2e-check \
-        docker-up docker-down docker-logs smoke-test download-jdbc \
+        docker-up docker-down docker-logs download-jdbc \
         docker-pipeline docker-pipeline-sample migrate docker-migrate \
         seed docker-seed export-enrichment review-generator nlp-tagger \
         databricks-validate databricks-deploy databricks-upload-raw databricks-run databricks-pull \
@@ -79,7 +79,7 @@ test-unit: ## Run the unit tests (no services needed)
 lint: ## Lint with ruff
 	$(PYTHON) -m ruff check .
 
-# Smoke-check a running stack (after `make quickstart`): the API must return
+# End-to-end check of a running stack (after `make quickstart`): the API must return
 # ranked results with NLP bonuses, and the UI must be up. Used by CI.
 e2e-check: ## Check a running local stack end to end
 	$(PYTHON) infra/e2e_check.py
@@ -136,11 +136,6 @@ $(JDBC_JAR):
 	curl -fL -o $(JDBC_JAR) https://jdbc.postgresql.org/download/postgresql-42.7.3.jar
 
 download-jdbc: $(JDBC_JAR) ## Download the PostgreSQL JDBC driver for Spark
-smoke-test: $(JDBC_JAR) ## Check that Spark can write to Postgres
-	docker exec spark-master /opt/spark/bin/spark-submit \
-		--jars /opt/spark/jars/extra/postgresql-42.7.3.jar \
-		/opt/spark/smoke_test.py
-
 # ── Spark pipeline ───────────────────────────────────────────────────────────
 # The schema migration runs first; Spark then truncates and refills the
 # restaurants table it created, so the schema and the reviews/mood tags

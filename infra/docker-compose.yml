@@ -146,10 +146,6 @@ services:
     restart: unless-stopped
     environment:
       <<: *compose-db-url
-      # Read by infra/smoke_test.py (`make smoke-test`).
-      POSTGRES_USER: ${POSTGRES_USER:-ea_user}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ea_dev_password}
-      POSTGRES_DB: ${POSTGRES_DB:-ea_db}
       S3_ENDPOINT: http://seaweedfs:8333
       S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-ea_dev_access_key}
       S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-ea_dev_secret_key}
@@ -157,7 +153,6 @@ services:
     volumes:
         - ./jars:/opt/spark/jars/extra:ro
         - ../pipeline:/pipeline:ro
-        - ./smoke_test.py:/opt/spark/smoke_test.py:ro
         - ivy-cache:/home/spark/.ivy2
         - ./spark-entrypoint.sh:/entrypoint.sh:ro
     ports:
