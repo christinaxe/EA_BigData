@@ -14,6 +14,7 @@ from backend.recommender import (
     bayesian_rating,
     build_candidate_query,
     compute_distance_decay,
+    explain,
     mood_rating,
     rank_results,
     score_restaurant,
@@ -31,6 +32,7 @@ def make_profile(**overrides) -> MoodProfile:
         "preferred_price_levels": ["€€€€"],
         "hard_filters": {},
         "mood_scores": {"romantic": 3},
+        "label": "Romantic",
     }
     return MoodProfile(**{**fields, **overrides})
 
@@ -168,3 +170,39 @@ def test_rank_results_sorts_descending_with_one_based_ranks():
     ]
     ranked = rank_results(rows)
     assert [(r.rank, r.restaurant_name) for r in ranked] == [(1, "a"), (2, "b"), (3, "c")]
+
+
+class TestExplain:
+    def test_mood_specific_reasons_strongest_first(self):
+        restaurant = make_restaurant(
+            mood_tags=["romantic"], atmosphere=4.6, cuisines="Italian, Pizza",
+            features="Reservations, Wifi", price_level="€€€€", distance_m=5000)
+        assert explain(restaurant, make_profile(attribute_weights={"atmosphere": 0.6,
+                                                                   "food": 0.4})) == [
+            "Reviews read as romantic",
+            "Strong atmosphere rating (4.6)",
+            "Italian suits a romantic mood",
+        ]  # capped at three; features and price would come next
+
+    def test_features_price_and_distance(self):
+        restaurant = make_restaurant(atmosphere=3.0, features="Reservations, Table Service",
+                                     price_level="€€€€", distance_m=320)
+        profile = make_profile(feature_boosts=["Reservations", "Table Service"])
+        assert explain(restaurant, profile) == [
+            "Reservations and Table Service",
+            "Price level €€€€ fits the mood",
+            "Just 320 m away",
+        ]
+
+    def test_weak_or_missing_signals_are_left_out(self):
+        restaurant = make_restaurant(atmosphere=3.5, cuisines="Burgers", features="",
+                                     price_level="€", distance_m=1200)
+        assert explain(restaurant, make_profile()) == []
+
+
+def test_explain_uses_the_right_article():
+    restaurant = make_restaurant(atmosphere=3.0, cuisines="Georgian", distance_m=1000)
+    profile = make_profile(mood_name="adventurous", label="Adventurous",
+                           cuisine_boosts=["Georgian"], feature_boosts=[],
+                           preferred_price_levels=[])
+    assert explain(restaurant, profile) == ["Georgian suits an adventurous mood"]

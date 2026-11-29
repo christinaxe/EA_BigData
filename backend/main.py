@@ -140,10 +140,14 @@ class RestaurantResponse(BaseModel):
     weighted_rating: float
     boost_score: float
     nlp_bonus: float
+    avg_rating: float | None = Field(description="TripAdvisor rating (1-5), if any.")
+    total_reviews_count: int | None = Field(description="Number of TripAdvisor reviews.")
+    reasons: list[str] = Field(description="Why it was recommended, strongest first.")
 
 
 class RecommendResponse(BaseModel):
     mood: str
+    mood_label: str
     mood_scores: dict[str, float]
     results: list[RestaurantResponse]
 
@@ -184,6 +188,7 @@ def recommend(request: RecommendRequest):
 
     return RecommendResponse(
         mood=profile.mood_name,
+        mood_label=profile.label,
         mood_scores=profile.mood_scores,
         results=[
             RestaurantResponse(
@@ -201,6 +206,9 @@ def recommend(request: RecommendRequest):
                 weighted_rating=round(r.weighted_rating, 4),
                 boost_score=round(r.boost_score, 4),
                 nlp_bonus=round(r.nlp_bonus, 4),
+                avg_rating=r.avg_rating,
+                total_reviews_count=r.total_reviews_count,
+                reasons=r.reasons,
             )
             for r in results
         ],

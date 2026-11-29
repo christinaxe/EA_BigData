@@ -50,6 +50,10 @@ def test_returns_ranked_results_within_radius(client):
     body = recommend(client)
     results = body["results"]
     assert body["mood"] == "romantic"
+    assert body["mood_label"] == "Romantic"
+    veg = next(r for r in results if r["restaurant_name"] == "Veg Bistro")
+    assert (veg["avg_rating"], veg["total_reviews_count"]) == (4.5, 100)
+    assert veg["reasons"][0] == "Reviews read as romantic"
     assert links(body) == NEAR
     assert [r["rank"] for r in results] == list(range(1, len(results) + 1))
     scores = [r["composite_score"] for r in results]
