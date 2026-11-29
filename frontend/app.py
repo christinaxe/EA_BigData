@@ -13,7 +13,10 @@ import ui
 st.set_page_config(page_title="FoodMood: mood-based restaurant recommendations",
                    page_icon=":material/restaurant:", layout="wide")
 
-pages = [st.Page("demo.py", title="Demo", icon=":material/map:", default=True)]
+pages = [
+    st.Page("demo.py", title="Demo", icon=":material/map:", default=True),
+    st.Page("about.py", title="About the project", icon=":material/info:", url_path="about"),
+]
 navigation = st.navigation(pages, position="top")
 ui.header()
 navigation.run()

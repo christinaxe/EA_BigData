@@ -9,8 +9,8 @@ recommender is the use case that makes this architecture tangible: you answer
 a few questions about your mood and get ranked restaurants nearby, with the
 reasons for each recommendation.
 
-| | |
-|---|---|
+| Stage | Rows |
+|---|--:|
 | Raw records (TripAdvisor, 24 European countries) | 1,083,397 |
 | Restaurants after cleaning (full pipeline run) | 1,067,607 |
 | Restaurants served by this demo (Berlin extract) | 7,175 |

@@ -43,7 +43,8 @@ def api(monkeypatch):
 
 
 def rendered_text(at: AppTest) -> str:
-    parts = [e.value for e in [*at.title, *at.subheader, *at.markdown, *at.caption, *at.info,
+    parts = [e.value for e in [*at.title, *at.header, *at.subheader, *at.markdown, *at.caption,
+                               *at.info,
                                *at.warning, *at.error]]
     parts += [b.label for b in at.button]
     return "\n".join(str(p) for p in parts)
@@ -68,6 +69,18 @@ def test_search_shows_ranked_results(api):
     assert "Social brunch mood" in text
     assert "1. Cafe Einstern" in text and "2. Second Place" in text
     assert "Reviews read as social brunch" in text
+    assert not EMOJI.findall(text)
+
+
+def test_about_page_renders_all_sections(api):
+    at = AppTest.from_file(APP, default_timeout=30).run()
+    at.switch_page("about.py").run()
+    assert not at.exception
+    text = rendered_text(at)
+    for phrase in ["About the project", "The focus is the architecture", "1,083,397",
+                   "Why this dataset", "The rule set", "Design decisions", "At scale",
+                   "Synthetic reviews."]:
+        assert phrase in text, phrase
     assert not EMOJI.findall(text)
 
 
