@@ -2,11 +2,12 @@
 Writes content/about/example_review.md: the prompt the review generator
 builds for one restaurant, next to the review it produced.
 
-The example is a restaurant from the committed sample with a generated
-review and rich data (meals, sub-ratings and dietary options), so the
-prompt shows every rule. The prompt comes from prompt_builder.build_batch_prompt,
-the function the generator uses; real requests held 100 restaurants, the
-example shows the same format with just this one.
+The example is a restaurant from the committed sample with a generated,
+mood-tagged review and rich data (meals, sub-ratings and dietary options), so
+the prompt shows every rule and the tagger's result. The prompt comes from
+prompt_builder.build_batch_prompt, the function the generator uses; real
+requests held 100 restaurants, the example shows the same format with just
+this one.
 
 Usage:
     python pipeline/make_review_example.py
@@ -31,7 +32,9 @@ OUT = ROOT / "content" / "about" / "example_review.md"
 
 def pick_example(restaurants: list[dict], reviews: dict[str, dict]) -> dict:
     rich = [r for r in restaurants
-            if r["restaurant_link"] in reviews and r["meals"] and r["special_diets"]
+            if r["restaurant_link"] in reviews
+            and reviews[r["restaurant_link"]]["mood_tags"].strip("{}")
+            and r["meals"] and r["special_diets"]
             and None not in (r["food_rating"], r["service_rating"], r["value_rating"])]
     return max(rich, key=lambda r: (r["total_reviews_count"] or 0, r["restaurant_link"]))
 
