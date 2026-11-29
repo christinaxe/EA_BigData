@@ -49,6 +49,7 @@ class RestaurantResult:
     avg_rating: float | None = None
     total_reviews_count: int | None = None
     reasons: list[str] = field(default_factory=list)
+    restaurant_link: str = ""
 
 
 # Bayesian average: a restaurant's rating is pulled towards the typical
@@ -314,6 +315,7 @@ def rank_results(scored: list[dict]) -> list[RestaurantResult]:
                 avg_rating=row.get("avg_rating"),
                 total_reviews_count=row.get("total_reviews_count"),
                 reasons=row.get("reasons") or [],
+                restaurant_link=row.get("restaurant_link") or "",
             )
         )
     return results
