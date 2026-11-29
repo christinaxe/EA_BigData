@@ -67,6 +67,77 @@ def search(answers: dict, location: dict, radius_km: int) -> None:
     st.session_state.result = {"data": data, "location": location, "radius_km": radius_km}
 
 
+@st.cache_data(ttl=600, show_spinner=False)
+def load_details(restaurant_link: str) -> dict:
+    return api_client.restaurant(API_URL, restaurant_link)
+
+
+def _list(items: list[str]) -> str:
+    return ", ".join(items) if items else "Not listed"
+
+
+@st.dialog("Restaurant details", width="large")
+def details_dialog(row: dict) -> None:
+    try:
+        d = load_details(row["restaurant_link"])
+    except Exception:
+        st.error("The details couldn't be loaded. Please try again in a moment.")
+        return
+
+    st.subheader(d["restaurant_name"])
+    ranking = f'<br><span class="fm-muted">{ui.escape(d["ranking"])}</span>' \
+        if d.get("ranking") else ""
+    st.markdown(ui.rating_html(d.get("avg_rating"), d.get("total_reviews_count")) + ranking,
+                unsafe_allow_html=True)
+
+    left, right = st.columns(2, gap="large")
+    with left:
+        osm = (f"https://www.openstreetmap.org/?mlat={d['latitude']}&mlon={d['longitude']}"
+               f"#map=18/{d['latitude']}/{d['longitude']}")
+        price = " · ".join(filter(None, [d.get("price_level"), d.get("price_range")]))
+        st.markdown(
+            f"**Address**  \n{ui.escape(d.get('address') or 'Not listed')} "
+            f"([map]({osm}))\n\n"
+            f"**Price**  \n{ui.escape(price or 'Not listed')}\n\n"
+            f"**Cuisines**  \n{ui.escape(_list(d['cuisines']))}\n\n"
+            f"**Meals**  \n{ui.escape(_list(d['meals']))}\n\n"
+            f"**Dietary options**  \n{ui.escape(_list(d['dietary_options']))}\n\n"
+            f"**Features**  \n{ui.escape(_list(d['features']))}")
+        if d.get("awards"):
+            st.markdown(f"**Awards**  \n{ui.escape(', '.join(d['awards']))}")
+    with right:
+        if d.get("rating_distribution"):
+            st.markdown("**Rating distribution**")
+            labels = {"excellent": "Excellent", "very_good": "Very good", "average": "Average",
+                      "poor": "Poor", "terrible": "Terrible"}
+            st.bar_chart(
+                {"Reviews": {labels[k]: v for k, v in d["rating_distribution"].items()}},
+                horizontal=True, height=180, x_label="", y_label="Reviews",
+                sort=False, color="#245E7A")
+        if d.get("sub_ratings"):
+            st.markdown("**Ratings**  \n" + " · ".join(
+                f"{k.capitalize()} {v:.1f}" for k, v in d["sub_ratings"].items()))
+        if d.get("opening_hours"):
+            st.markdown("**Opening hours**  \n" + "  \n".join(
+                f"{day}: {', '.join(h) if h else 'closed'}"
+                for day, h in d["opening_hours"].items()))
+
+    if row.get("reasons"):
+        st.markdown("**Why it was recommended**  \n" + "  \n".join(
+            ui.escape(reason) for reason in row["reasons"]))
+
+    st.markdown("**Review**" if len(d["reviews"]) == 1 else "**Reviews**")
+    if not d["reviews"]:
+        st.caption("No synthetic review has been generated for this restaurant yet.")
+    for review in d["reviews"]:
+        tags = ", ".join(t.replace("_", " ") for t in review["mood_tags"]) or "none"
+        st.markdown(f"> {ui.escape(review['text'])}")
+        st.caption(f"Synthetic review, generated from this restaurant's data "
+                   f"(the source data has no review text). Mood tags: {tags}.")
+    st.page_link("about.py", label="How the reviews were generated",
+                 icon=":material/arrow_forward:")
+
+
 def result_row(r: dict) -> None:
     meta = " · ".join(filter(None, [
         ", ".join(c.strip() for c in (r.get("cuisines") or "").split(",")[:3] if c.strip()),
@@ -74,11 +145,14 @@ def result_row(r: dict) -> None:
     reason = (f'<div class="fm-reason">{ui.escape(r["reasons"][0])}</div>'
               if r.get("reasons") else "")
     with st.container(border=True):
-        st.markdown(
+        text, action = st.columns([5, 1], vertical_alignment="center")
+        text.markdown(
             f'<div class="fm-name">{r["rank"]}. {ui.escape(r["restaurant_name"])}</div>'
             f'<div>{ui.rating_html(r.get("avg_rating"), r.get("total_reviews_count"))}</div>'
             f'<div class="fm-muted">{ui.escape(meta)}</div>{reason}',
             unsafe_allow_html=True)
+        if action.button("Details", key=f"details_{r['restaurant_link']}"):
+            details_dialog(r)
 
 
 def results(result: dict) -> None:
@@ -92,8 +166,16 @@ def results(result: dict) -> None:
         return
     st.markdown(f"{len(rows)} restaurants within {result['radius_km']} km of "
                 f"{ui.escape(location['name'])}, best match first.")
-    st.pydeck_chart(ui.results_map(rows, location), height=380, key="results_map")
-    st.caption("Numbers match the list below; the orange dot is the starting point.")
+    event = st.pydeck_chart(ui.results_map(rows, location), height=380, key="results_map",
+                            on_select="rerun", selection_mode="single-object")
+    st.caption("Numbers match the list below; the orange dot is the starting point. "
+               "Click a marker or a result for details.")
+    picked = (event.selection.get("objects", {}).get("restaurants") or [None])[0] \
+        if event and event.selection else None
+    # Open the dialog once per new marker click, not on every later rerun.
+    if picked and picked["restaurant_link"] != st.session_state.get("opened_marker"):
+        st.session_state.opened_marker = picked["restaurant_link"]
+        details_dialog(next(r for r in rows if r["restaurant_link"] == picked["restaurant_link"]))
     for r in rows:
         result_row(r)
     st.caption(SCOPE_NOTE)

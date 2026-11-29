@@ -55,3 +55,22 @@ def geocode(api_url: str, query: str, *, timeout: float = TIMEOUT_S, session=req
         raise BackendUnavailable(f"HTTP {response.status_code}")
     response.raise_for_status()
     return response.json()
+
+
+def restaurant(api_url: str, restaurant_link: str, *, timeout: float = TIMEOUT_S,
+               retries: int = RETRIES, session=requests) -> dict:
+    """GET /restaurants/{id}: details and synthetic reviews of one restaurant."""
+    last_error: Exception | None = None
+    for _ in range(retries + 1):
+        try:
+            response = session.get(f"{api_url}/restaurants/{restaurant_link}", params=None,
+                                   timeout=timeout)
+        except requests.RequestException as exc:
+            last_error = exc
+            continue
+        if response.status_code >= 500:
+            last_error = BackendUnavailable(f"HTTP {response.status_code}")
+            continue
+        response.raise_for_status()
+        return response.json()
+    raise BackendUnavailable(str(last_error)) from last_error

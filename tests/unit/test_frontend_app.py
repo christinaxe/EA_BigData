@@ -72,6 +72,38 @@ def test_search_shows_ranked_results(api):
     assert not EMOJI.findall(text)
 
 
+DETAIL = {
+    "restaurant_link": "g1", "restaurant_name": "Cafe Einstern", "address": "Prenzlauer Allee 1",
+    "latitude": 52.54, "longitude": 13.42, "price_level": "€€-€€€", "price_range": None,
+    "cuisines": ["Cafe"], "meals": ["Breakfast"], "features": [], "dietary_options": [],
+    "avg_rating": 4.5, "total_reviews_count": 120, "sub_ratings": {"food": 4.5},
+    "rating_distribution": {"excellent": 80, "very_good": 30, "average": 5, "poor": 3,
+                            "terrible": 2},
+    "ranking": "#317 of 633 Coffee & Tea in Berlin", "ranking_overall": None,
+    "awards": ["Travellers' Choice"], "opening_hours": {"Mon": ["08:00-18:00"], "Tue": []},
+    "mood_tags": ["brunch_social"],
+    "reviews": [{"text": "Lovely breakfast.", "tone": "positive",
+                 "mood_tags": ["brunch_social"], "synthetic": True}],
+}
+
+
+def test_details_dialog_shows_data_and_labels_the_review_synthetic(api, monkeypatch):
+    requested = []
+    monkeypatch.setattr(api_client, "restaurant",
+                        lambda url, link, **kw: requested.append(link) or DETAIL)
+    at = AppTest.from_file(APP, default_timeout=30).run()
+    next(b for b in at.button if b.label == "Find restaurants").click().run()
+    next(b for b in at.button if b.label == "Details").click().run()
+    assert not at.exception
+    assert requested == ["g1"]
+    text = rendered_text(at)
+    assert "#317 of 633 Coffee &amp; Tea in Berlin" in text  # HTML-escaped in the markup
+    assert "Lovely breakfast." in text
+    assert "Synthetic review" in text
+    assert "Mon: 08:00-18:00" in text and "Tue: closed" in text
+    assert not EMOJI.findall(text)
+
+
 def test_about_page_renders_all_sections(api):
     at = AppTest.from_file(APP, default_timeout=30).run()
     at.switch_page("about.py").run()
