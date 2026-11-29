@@ -64,12 +64,38 @@ def test_search_shows_ranked_results(api):
     next(b for b in at.button if b.label == "Find restaurants").click().run()
     assert not at.exception
     assert api[0]["answers"]["q1"] == "Date night or something romantic"
+    assert api[0]["answers"]["q2"] == ["Dinner"]
+    assert api[0]["answers"]["q5"] == "Either is fine"
     assert api[0]["meals"] == ["Dinner"]
     text = rendered_text(at)
     assert "Social brunch mood" in text
     assert "1. Cafe Einstern" in text and "2. Second Place" in text
     assert "Reviews read as social brunch" in text
     assert not EMOJI.findall(text)
+
+
+def find_button(at: AppTest):
+    return next(b for b in at.button if b.label == "Find restaurants")
+
+
+def test_several_answers_per_question_are_sent(api):
+    at = AppTest.from_file(APP, default_timeout=30).run()
+    at.button_group(key="q2").set_value(["Dinner", "Just drinks / late night"]).run()
+    at.button_group(key="q6").set_value(["No restrictions", "Vegan", "Gluten-free"]).run()
+    find_button(at).click().run()
+    assert not at.exception
+    answers = api[0]["answers"]
+    assert answers["q1"] == "Date night or something romantic"  # single choice
+    assert answers["q2"] == ["Dinner", "Just drinks / late night"]
+    assert answers["q6"] == ["Vegan", "Gluten-free"]  # "No restrictions" is dropped
+    assert api[0]["meals"] == ["After-hours", "Dinner", "Drinks"]
+
+
+def test_search_needs_an_answer_to_every_question(api):
+    at = AppTest.from_file(APP, default_timeout=30).run()
+    at.button_group(key="q2").set_value([]).run()
+    assert find_button(at).disabled
+    assert "missing: Meal" in rendered_text(at)
 
 
 DETAIL = {

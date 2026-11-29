@@ -16,11 +16,22 @@ SCOPE_NOTE = ("Demo scope: Berlin, 7,175 restaurants. TripAdvisor data as of 202
 QUESTION_ORDER = ["q1", "q2", "q3", "q5", "q4", "q6"]
 
 
-def question(qid: str) -> str:
+def question(qid: str) -> str | list[str]:
     title, options = q.QUESTIONS[qid]
     labels = dict(options)
+    if qid in q.MULTI:
+        return st.pills(title, list(labels), format_func=labels.get, default=[q.default(qid)],
+                        selection_mode="multi", key=qid, wrap=True)
     return st.pills(title, list(labels), format_func=labels.get, default=q.default(qid),
                     selection_mode="single", required=True, key=qid, wrap=True)
+
+
+def clean(answers: dict) -> dict:
+    """'No restrictions' together with a restriction means the restriction."""
+    diets = answers.get("q6") or []
+    if len(diets) > 1 and q.NO_RESTRICTIONS in diets:
+        answers = {**answers, "q6": [d for d in diets if d != q.NO_RESTRICTIONS]}
+    return answers
 
 
 def location_picker() -> dict | None:
@@ -49,7 +60,8 @@ def location_picker() -> dict | None:
 
 def search(answers: dict, location: dict, radius_km: int) -> None:
     payload = {"answers": answers, "lat": location["lat"], "lng": location["lng"],
-               "radius_km": radius_km, "meals": q.MEAL_FILTER.get(answers["q2"], [])}
+               "radius_km": radius_km,
+               "meals": sorted({m for meal in answers["q2"] for m in q.MEAL_FILTER.get(meal, [])})}
     notice = st.empty()
     with st.spinner("Finding restaurants. The free demo backend can take up to a minute "
                     "to wake up."):
@@ -187,13 +199,17 @@ def results(result: dict) -> None:
 left, right = st.columns([1, 1.6], gap="large")
 with left:
     st.subheader("Your mood")
-    answers = {qid: question(qid) for qid in QUESTION_ORDER}
+    answers = clean({qid: question(qid) for qid in QUESTION_ORDER})
+    missing = [q.QUESTIONS[qid][0] for qid in QUESTION_ORDER if not answers[qid]]
     st.divider()
     st.subheader("Where")
     location = location_picker()
     radius_km = st.slider("Radius (km)", 1, 10, 3)
+    if missing:
+        st.caption("Pick at least one option per question (missing: "
+                   f"{', '.join(missing)}).")
     if st.button("Find restaurants", type="primary", width="stretch",
-                 disabled=location is None):
+                 disabled=location is None or bool(missing)):
         search(answers, location, radius_km)
 
 with right:

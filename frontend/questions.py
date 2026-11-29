@@ -47,6 +47,11 @@ QUESTIONS: dict[str, tuple[str, list[tuple[str, str]]]] = {
     ]),
 }
 
+# Questions that allow several answers (their mood points add up in the API).
+# Occasion, what matters most and familiar-or-new stay single choice.
+MULTI = {"q2", "q4", "q6"}
+NO_RESTRICTIONS = "No restrictions"
+
 # Meal answer → meal values in the data (Breakfast, Brunch, Lunch, Dinner,
 # Drinks, After-hours), used as a hard filter.
 MEAL_FILTER = {
