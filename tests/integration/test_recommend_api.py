@@ -90,7 +90,7 @@ def test_several_dietary_needs_must_all_hold(client):
     assert recommend(client, answers={"q6": ["Vegetarian", "Vegan"]})["results"] == []
 
 
-def test_several_occasions_add_up_their_mood_points(client):
+def test_several_occasions_all_count_towards_the_mood(client):
     body = recommend(client, answers={"q1": ["Date night or something romantic",
                                              "Catching up with friends"]})
     assert body["mood_scores"]["romantic"] > 0 and body["mood_scores"]["brunch_social"] > 0

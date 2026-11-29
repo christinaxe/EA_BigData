@@ -31,7 +31,8 @@
 
 **How a recommendation is made**
 
-1. *Mood mapping.* The answers add points to seven moods; the strongest wins.
+1. *Mood mapping.* The answers add points to seven moods (several answers to one
+   question share its weight); the strongest wins.
    Each mood weights the four sub-ratings differently and has preferred
    cuisines, features and price levels (`config/mood_rules.json`).
 2. *Filter and rank.* PostGIS selects restaurants in the radius that pass the

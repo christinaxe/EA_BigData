@@ -43,9 +43,14 @@ class TestCalculateMoodScores:
         answers = {"q1_occasion": "friends", "q6_dietary": "vegan"}
         assert calculate_mood_scores(answers, RULES) == {"social": 2, "romantic": 1, "healthy": 2}
 
-    def test_sums_deltas_across_several_answers_to_one_question(self):
+    def test_several_answers_to_one_question_share_its_weight(self):
         answers = {"q1_occasion": ["date_night", "friends"]}
-        assert calculate_mood_scores(answers, RULES) == {"romantic": 4, "social": 2}
+        # date_night (romantic 3) and friends (social 2, romantic 1), each halved
+        assert calculate_mood_scores(answers, RULES) == {"romantic": 2, "social": 1}
+
+    def test_unknown_answer_in_a_list_does_not_dilute_the_others(self):
+        answers = {"q1_occasion": ["date_night", "not-an-answer"]}
+        assert calculate_mood_scores(answers, RULES) == {"romantic": 3}
 
     def test_ignores_underscore_keys(self):
         scores = calculate_mood_scores({"q6_dietary": "vegan"}, RULES)

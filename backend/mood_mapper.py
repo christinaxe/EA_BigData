@@ -67,46 +67,56 @@ def _as_list(answer) -> list[str]:
     return [answer] if isinstance(answer, str) else list(answer)
 
 
+def contributions(answers: dict, rules: dict) -> list[tuple[str, str, str, float]]:
+    """Every (question, answer key, mood, points) the answers add.
+
+    Several answers to one question share that question's weight: each of n
+    valid answers adds its points divided by n, so selecting every option
+    spreads one answer's weight instead of multiplying it. Keys starting with
+    "_" (e.g. q6's "_hard_filter") are not moods. Unknown question ids and
+    answer keys are warned about and skipped (and don't count towards n).
+    """
+    questionnaire_mapping = rules["questionnaire_mapping"]
+    found = []
+    for q_id, answer in answers.items():
+        if q_id not in questionnaire_mapping:
+            logger.warning("Unknown question id '%s' — skipping", q_id)
+            continue
+        question_answers = questionnaire_mapping[q_id]
+        valid = []
+        for answer_key in _as_list(answer):
+            if answer_key in question_answers and not answer_key.startswith("_"):
+                valid.append(answer_key)
+            else:
+                logger.warning("Unknown answer '%s' for question '%s' — skipping",
+                               answer_key, q_id)
+        for answer_key in valid:
+            for mood, delta in question_answers[answer_key].items():
+                if not mood.startswith("_"):
+                    found.append((q_id, answer_key, mood, delta / len(valid)))
+    return found
+
+
 def calculate_mood_scores(answers: dict, rules: dict) -> dict:
     """Accumulate mood scores from questionnaire answers.
 
-    Iterates over each question/answer pair and looks up the corresponding
-    mood score increments in rules["questionnaire_mapping"]. Keys starting
-    with "_" (e.g. q6's "_hard_filter", handled by get_hard_filters) are not
-    mood names and are ignored. Unknown question ids or answer keys are
-    warned and skipped rather than raising.
+    Sums the points from contributions(): each answer's mood increments from
+    rules["questionnaire_mapping"], with several answers to one question
+    sharing its weight. Unknown question ids or answer keys are warned and
+    skipped rather than raising.
 
     Args:
         answers: Dict mapping question id to an answer key or a list of keys
-                 (multi-select questions; the points of each key add up).
+                 (multi-select questions; the keys share the question's weight).
         rules: Parsed mood_rules.json dict.
 
     Returns:
         Dict mapping mood name to total accumulated score.
         May be empty if all answers contribute no points (e.g. all "neutral").
     """
-    questionnaire_mapping = rules["questionnaire_mapping"]
     scores: dict[str, float] = {}
-
-    for q_id, answer in answers.items():
-        if q_id not in questionnaire_mapping:
-            logger.warning("Unknown question id '%s' — skipping", q_id)
-            continue
-
-        question_answers = questionnaire_mapping[q_id]
-        for answer_key in _as_list(answer):
-            if answer_key not in question_answers:
-                logger.warning(
-                    "Unknown answer '%s' for question '%s' — skipping",
-                    answer_key,
-                    q_id,
-                )
-                continue
-            for mood, delta in question_answers[answer_key].items():
-                if mood.startswith("_"):
-                    continue
-                scores[mood] = scores.get(mood, 0) + delta
-
+    for _, _, mood, points in contributions(answers, rules):
+        scores[mood] = scores.get(mood, 0) + points
     return scores
 
 
