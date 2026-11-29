@@ -5,7 +5,7 @@ Downloads the TripAdvisor European Restaurant dataset (CC0) from Kaggle, keeps
 a local copy in data/raw/ (gitignored, used by create_sample.py) and uploads
 the untouched CSV to the S3-compatible raw layer, the immutable source of truth.
 
-The raw layer is the local MinIO container by default (`make docker-up`), but
+The raw layer is the local SeaweedFS container by default (`make docker-up`), but
 any S3-compatible store works by pointing S3_ENDPOINT at it (Cloudflare R2,
 Backblaze B2, AWS S3).
 

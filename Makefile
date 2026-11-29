@@ -78,7 +78,7 @@ lint:
 # Smoke-check a running stack (after `make quickstart`): the API must return
 # ranked results with NLP bonuses, and the UI must be up. Used by CI.
 e2e-check:
-	python3 infra/e2e_check.py
+	$(PYTHON) infra/e2e_check.py
 
 # Full suite in a throwaway Python container on the compose network, against
 # the compose Postgres; no host Python needed (`make docker-up` first).

@@ -3,9 +3,7 @@
 venv
 .venv
 data
-docs
 notebooks
-anaconda_projects
 infra/jars
 __pycache__
 **/__pycache__
