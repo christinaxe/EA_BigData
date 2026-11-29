@@ -13,9 +13,10 @@ import re
 from pathlib import Path
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel, Field
 
+from backend import geocode
 from backend.db import get_conn
 from backend.mood_mapper import map_answers
 from backend.recommender import RecommendationInputs, RestaurantResult, get_recommendations
@@ -213,6 +214,26 @@ def recommend(request: RecommendRequest):
             for r in results
         ],
     )
+
+
+class GeocodeResponse(BaseModel):
+    name: str
+    lat: float
+    lng: float
+
+
+@app.get("/geocode", response_model=GeocodeResponse)
+def search_location(q: str = Query(min_length=2, max_length=200,
+                                   description="Address or place in Berlin.")):
+    """Find a place in Berlin (OpenStreetMap Nominatim; © OpenStreetMap contributors)."""
+    try:
+        place = geocode.geocoder.search(q)
+    except geocode.NotFound as exc:
+        raise HTTPException(status_code=404, detail=f"No place matching '{q}' in Berlin.") from exc
+    except geocode.GeocoderUnavailable as exc:
+        logger.warning("Geocoding failed: %s", exc)
+        raise HTTPException(status_code=503, detail="Address search unavailable.") from exc
+    return GeocodeResponse(name=place.name, lat=place.lat, lng=place.lng)
 
 
 @app.get("/health")
