@@ -27,7 +27,14 @@ load_dotenv(Path(__file__).parent.parent / ".env")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s: %(message)s")
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="Restaurant Recommender")
+app = FastAPI(
+    title="FoodMood API",
+    description=(
+        "Mood-based restaurant recommendations for Berlin, from the FoodMood big-data "
+        "architecture project (HWR Berlin). Source and documentation: "
+        "https://github.com/christinaxe/EA_BigData"
+    ),
+)
 
 # TODO (issue #20): remove this translation layer once mood_rules.json keys are
 # aligned with the frontend answer strings.

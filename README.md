@@ -19,6 +19,30 @@ reviews** → **zero-shot NLP mood tagging** → **FastAPI** (`POST /recommend`)
 
 ---
 
+## The app
+
+- **Demo:** answer six short questions, pick a starting point (a campus or
+  any Berlin address) and a radius. Results appear on a map with numbered
+  markers and in a list; each result says why it was recommended.
+- **Details:** clicking a result or its marker opens the restaurant's data
+  (address, ranking, rating distribution, sub-ratings, opening hours, awards,
+  features) and its review, labelled as synthetic.
+- **About the project:** the write-up behind the project, also readable here:
+  [overview](content/about/overview.md), [data](content/about/data.md),
+  [scope](content/about/scope.md),
+  [synthetic reviews](content/about/synthetic_reviews.md)
+  ([example prompt](content/about/example_review.md)),
+  [NLP tagging](content/about/nlp.md),
+  [architecture](content/about/architecture.md),
+  [scaling](content/about/scaling.md) and
+  [limitations](content/about/limitations.md).
+
+API (interactive docs at `/docs`): `POST /recommend`, `GET /geocode`
+(Berlin address search) and `GET /restaurants/{restaurant_link}` (details and
+reviews).
+
+---
+
 ## Run it in the browser (GitHub Codespaces): nothing to install
 
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/christinaxe/EA_BigData)

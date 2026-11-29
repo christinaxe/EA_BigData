@@ -17,4 +17,15 @@ about three moods on each. To fix that, several models were compared:
 3. **Evaluation.** Precision, recall and F1 were measured on the other half
    (test), together with speed and model size.
 
-The comparison (`pipeline/evaluate_tagger.py`):
+**Result.** The original model stays, but used differently:
+`bart-large-mnli` with the mood names as hypotheses, a calibrated threshold per
+mood and at most two tags per review. Macro F1 rose from 0.51 to 0.67 and the
+tags per review dropped from 2.6 to 0.7, so a tag now means something. The
+smaller NLI models (150–380 MB) were less accurate and, on CPU, no faster per
+review; the sentence embedding models, while 200–400 times faster, reached
+only 0.38–0.39. For a
+batch job over a few thousand reviews, accuracy matters more than speed; at
+millions of reviews the trade-off would be worth revisiting (see *Scaling*).
+The chosen model and thresholds live in `config/mood_rules.json`.
+
+The full comparison (`pipeline/evaluate_tagger.py`):
