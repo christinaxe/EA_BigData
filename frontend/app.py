@@ -3,7 +3,6 @@ import os
 import pandas as pd
 import pydeck as pdk
 import streamlit as st
-import streamlit.components.v1 as components
 
 import api_client
 
@@ -457,7 +456,7 @@ elif st.session_state.step == 2:
     # Streamlit keeps the scroll position across reruns, so after "Find
     # restaurants" the results page opens scrolled down. Scroll the parent
     # app container back to the top (selector varies across Streamlit versions).
-    components.html("""
+    st.iframe("""
     <script>
       const doc = window.parent.document;
       const targets = [
@@ -471,7 +470,7 @@ elif st.session_state.step == 2:
       }
       window.parent.scrollTo(0, 0);
     </script>
-    """, height=0)
+    """, height=1)
 
     if st.button("← Back to questions"):
         st.session_state.step = 1
