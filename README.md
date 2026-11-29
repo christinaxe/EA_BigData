@@ -106,8 +106,9 @@ docker exec postgres psql -U ea_user -d ea_db -c \
 
 Expect **7,180** rows, with `with_geom` equal to `rows`. The sample holds 7,217
 Berlin restaurants; Spark drops 37 that have no coordinates or name.
-Expect `with_mood_tags` = **1,965**. Reviews exist for the 2,000 most-reviewed
-restaurants; for 35 of them no mood scored above the tagger's threshold.
+Expect `with_mood_tags` = **2,107**. Reviews exist for the 4,000 most-reviewed
+restaurants; the tagger only tags a review when a mood clearly scores above its
+calibrated threshold, which holds for 2,107 of them.
 
 ---
 
