@@ -1,0 +1,201 @@
+id,split,restaurant_link,review,gold_moods,checked
+1,dev,g187323-d4688130,"Tasted smoky American barbecue ribs and pulled pork. The meats were tender and slathered in a wonderfully sticky, tangy sauce.",cozy_comfort,true
+2,dev,g187323-d11808492,"I had a casual international meal here last week. The dishes were decent, but nothing stood out enough to make me rush back soon.",,true
+3,dev,g187323-d1024609,I ordered a traditional Italian risotto for dinner. It was cooked to a proper creamy consistency and seasoned very well.,,true
+4,dev,g187323-d695605,I tried diverse international dishes for dinner. The roasted vegetables had a nice smoky char that I appreciated.,,true
+5,dev,g187323-d1495560,I tasted refined French dining during a celebration. The sauce work on the main course showed genuine culinary skill.,,true
+6,dev,g187323-d1394542,"I stopped by for a quick lunch of standard German classics. The meal was average, nothing particularly memorable for the price.",quick_bite,true
+7,dev,g187323-d1350496,"I ordered an affordable steak at this local steakhouse. The beef was cooked close to my request and tasted decent, though the side salad was forgettable.",,true
+8,dev,g187323-d12328737,I experienced a wonderful French dinner with exquisite wine pairings. The rich flavors and attentive service made for a memorable anniversary celebration.,romantic,true
+9,dev,g187323-d695551,"Tried some hearty German dishes for lunch. The flavors were authentic and comforting, reminiscent of home-cooked meals.",cozy_comfort,true
+10,dev,g187323-d1165326,"I ordered an average Indian curry plate for dinner. The sauce was a bit watery, but the garlic naan helped rescue the overall meal.",,true
+11,dev,g187323-d5818217,"I grabbed a specialty pour-over coffee at this bustling roastery. The brew had fantastic fruity notes, though finding a free seat proved quite difficult.",,true
+12,dev,g187323-d695590,Grabbed a delicious Asian noodle bowl for lunch yesterday. The broth was fragrant and the ingredients tasted very fresh.,quick_bite,true
+13,dev,g187323-d8459873,"I enjoyed a casual weekend brunch featuring wood-fired baked goods and coffee. The food was tasty, though the wait for a table was quite long.",brunch_social,true
+14,dev,g187323-d3462594,"I ordered some Japanese sushi rolls for lunch. The fish tasted remarkably fresh, and the service was genuinely polite and attentive throughout my meal.",,true
+15,dev,g187323-d10859217,"I ate a classic Italian pizza with a wonderful crust. The ingredients tasted fresh, and the service was very pleasant.",,true
+16,dev,g187323-d3902630,Danced and ate vibrant Caribbean jerk chicken with sweet plantains. The tropical flavors were punchy and the music created an amazing vibe.,drinks_and_vibes,true
+17,dev,g187323-d2216250,"We enjoyed evening drinks with a panoramic view from the rooftop bar. The cocktails were mixed well, though finding a place to sit proved challenging.",drinks_and_vibes,true
+18,dev,g187323-d10294312,"I grabbed a quick pizza for lunch. The crust was decent, but the toppings lacked a bit of flavor and warmth.",quick_bite,true
+19,dev,g187323-d1028366,"I grabbed a slice of freshly baked focaccia on the go. The bread was oily, soft, and topped with fragrant rosemary and sea salt.",quick_bite,true
+20,dev,g187323-d1111152,Enjoyed a hearty plate of German pork knuckle paired with a local dark beer. The lively atmosphere made for a fun evening.,cozy_comfort;drinks_and_vibes,true
+21,dev,g187323-d1347742,"We enjoyed a pleasant European pre-theater dinner near the opera house. The dishes were well-prepared and timely, ensuring we made it to our performance without any rushing.",,true
+22,dev,g187323-d1356861,Shared a wonderful Italian dinner with my partner last night. The homemade pasta melted in my mouth and service was delightful.,romantic,true
+23,dev,g187323-d2660884,"I shared various sushi rolls and Korean dishes. The presentation was colorful, and everything tasted wonderfully fresh.",,true
+24,dev,g187323-d4083073,"I celebrated an anniversary at this Italian restaurant last night. The homemade gnocchi melted in my mouth, and the service was exceptionally warm.",romantic,true
+25,dev,g187323-d10263110,"I ordered a healthy salad bowl for lunch. The fast food concept was fresh and convenient, though seating was a bit limited.",quick_bite;health_conscious,true
+26,dev,g187323-d3557541,"I ordered a cappuccino and a croissant at this cozy cafe. Everything tasted fresh, and the morning atmosphere was calm and inviting.",brunch_social,true
+27,dev,g187323-d1342743,"I treated myself to a high-end Japanese sushi dinner. The fish melted in my mouth, and the presentation of each roll was an absolute work of art.",,true
+28,dev,g187323-d6687236,"I stopped by for a quick Asian noodle dish and was pleasantly surprised by the rich, savory flavors.",quick_bite,true
+29,dev,g187323-d4942622,"I bit into a wonderfully juicy burger at this fast food joint. The fries were hot and crispy, making it a great cheap lunch.",quick_bite,true
+30,dev,g187323-d6494498,I had a relaxing breakfast at this cozy cafe. The coffee was strong and the pastries tasted fresh and homemade.,brunch_social,true
+31,dev,g187323-d2207867,Tried some standard Mexican nachos and enchiladas for dinner. The food was mediocre and lacked the vibrant spices I expected.,,true
+32,dev,g187323-d1347856,"I enjoyed a pleasant Italian dinner with colleagues. The pasta portions were satisfying, and the waitstaff remained polite throughout the busy evening rush.",,true
+33,dev,g187323-d2297229,"Had a pleasant Italian dinner featuring classic pasta dishes. The flavors were authentic, though the noise level inside made conversation a bit difficult.",,true
+34,dev,g187323-d3879049,"I ordered a traditional French quiche and a pastry at this charming little spot. The flavors were authentic and delicate, all at a surprisingly affordable price point.",,true
+35,dev,g187323-d1515935,I ate American style barbecue ribs that fell right off the bone. The sweet glaze was quite tasty.,,true
+36,dev,g187323-d742723,"We shared a wonderful assortment of Mediterranean tapas last night. The garlic shrimp and grilled vegetables paired nicely with house wine, and the service was prompt.",,true
+37,dev,g187323-d8057754,"I ordered a budget-friendly Indian curry that was bursting with flavor. The portion was huge, the naan was fluffy, and the bill was shockingly low.",,true
+38,dev,g187323-d1009309,"I shared a lovely Italian meal here on Saturday. The carbonara was creamy and rich, though the dining area felt quite cramped.",,true
+39,dev,g187323-d7095963,"I sipped incredible Italian wine paired with small bites. The flavor combinations were phenomenal, and the evening was pure perfection.",romantic,true
+40,dev,g187323-d7366599,"I grabbed a massive Döner kebab loaded with garlic sauce for a late lunch. It was messy, cheap, and very tasty.",quick_bite,true
+41,dev,g187323-d12856031,"We shared several Lebanese meze plates filled with fresh herbs, creamy hummus, and warm flatbread. The flavors were extraordinarily vibrant and transported me straight back to the Mediterranean.",,false
+42,dev,g187323-d6414905,"I ordered a decadent brunch plate featuring poached eggs and avocado. The food tasted divine, though I stood in line for quite a while to get a table.",brunch_social,false
+43,dev,g187323-d2216346,"I ordered a delicious Indian curry for dinner. The spices were perfectly balanced, and the friendly service made the evening very enjoyable.",,false
+44,dev,g187323-d1932577,"I had an ordinary Italian dinner here. The pasta was acceptable, but the overall experience lacked a memorable spark.",,false
+45,dev,g187323-d12696202,"I ordered a delicious Asian noodle bowl for lunch today. The flavors were exceptionally fresh and vibrant, and the prices were remarkably affordable.",quick_bite,false
+46,dev,g187323-d1346059,"I stopped by for a casual German lunch. The schnitzel was decent, but the overall experience felt a bit disorganized and rushed.",quick_bite,false
+47,dev,g187323-d958928,I sat inside a historic tavern and enjoyed traditional German fare. The old wooden interior added a charming touch.,cozy_comfort,false
+48,dev,g187323-d715337,"We dropped in for a casual dinner and tried several classic Chinese dishes. The dumplings and noodles were tasty, though service was a bit slow during the evening rush.",,false
+49,dev,g187323-d1916325,"We treated ourselves to an incredible seafood feast last night. Every dish tasted exceptionally fresh, and the attentiveness of the floor team made the entire evening truly memorable.",,false
+50,dev,g187323-d1111056,"I grabbed a fast food bagel for breakfast. It was filling and decent, but lacked anything truly memorable.",quick_bite,false
+51,dev,g187323-d2044339,"I had a traditional German lunch surrounded by greenery, which made for a relaxing afternoon break.",,false
+52,dev,g187323-d1148054,I tried some traditional German cakes and coffee. The pastries were average and the service felt a bit rushed.,,false
+53,dev,g187323-d1979100,"I shared a delightful Italian dinner with friends here last Saturday. The handmade pasta tasted remarkably fresh, and the outdoor terrace was charming.",,false
+54,dev,g187323-d795986,I shared a classic Italian stone-baked pizza with friends in a relaxed neighborhood atmosphere.,cozy_comfort,false
+55,dev,g187323-d1943500,"Enjoyed a fantastic selection of creative Japanese sushi rolls. The fish tasted exceptionally fresh, and the presentation was truly stunning.",adventurous,false
+56,dev,g187323-d4104861,"I ordered an Italian pasta dish for dinner. The noodles were cooked properly, though the sauce needed a bit more seasoning to stand out.",,false
+57,dev,g187323-d1436621,Had a lovely international breakfast with great coffee and pastries. The cozy sidewalk seating was perfect for people-watching.,brunch_social,false
+58,dev,g187323-d7377712,"We enjoyed a creative French-inspired bistro menu. The fish course was cooked with precision, and the artistic plating made the meal feel quite special.",adventurous,false
+59,dev,g187323-d1037023,I enjoyed a pleasant dinner here featuring traditional German recipes prepared with a modern twist. The hospitality was exceptionally warm throughout the evening.,adventurous,false
+60,dev,g187323-d6883503,"I stopped by this bar for a casual dinner and a beer. The burger was okay, but the noisy atmosphere made it hard to converse.",drinks_and_vibes,false
+61,dev,g187323-d2343538,"I ordered homemade tagliatelle for dinner. The Italian flavors tasted authentic, and the host made us feel very welcome.",cozy_comfort,false
+62,dev,g187323-d3373583,"I ordered handmade Italian pasta stuffed with ricotta and spinach. The flavors were deeply comforting, and the waitstaff provided attentive recommendations.",cozy_comfort,false
+63,dev,g187323-d1205217,"I spent a fantastic late evening sipping expertly mixed cocktails at this bar. The ambiance was moody, and the service was top-tier.",drinks_and_vibes,false
+64,dev,g187323-d983939,"Ate a traditional German pork roast yesterday afternoon. The gravy was rich, though the atmosphere inside felt a bit dated.",cozy_comfort,false
+65,dev,g187323-d8834591,Enjoyed sophisticated European dishes overlooking the water. The flavors were refined and the service was exceptionally polished.,romantic,false
+66,dev,g187323-d2041779,"I stopped by for a casual Central European lunch. The food was fine, but the service felt somewhat disorganized during the busy afternoon hours.",,false
+67,dev,g187323-d1073844,"I ordered a selection of Japanese nigiri for lunch. The fish was fresh, though the rice portions felt slightly too large.",,false
+68,dev,g187323-d3505055,"Ordered a hearty German meat dish for lunch yesterday. The portion size was generous, but the seasoning could use improvement.",cozy_comfort,false
+69,dev,g187323-d1640375,"I ate a traditional german dinner near the square. The sauerbraten was tender and flavorful, providing a very authentic local dining experience.",cozy_comfort,false
+70,dev,g187323-d779153,"I dined on refined European dishes during a special night out. The presentation was artistic, though the overall pacing felt a bit slow.",,false
+71,dev,g187323-d4474503,"I tasted spiced Lebanese plates during a relaxed evening out. The hummus was exceptionally smooth, and the hospitality felt genuine.",,false
+72,dev,g187323-d4302583,I had a wonderful European dinner featuring seasonal ingredients. The flavors were delicate and the service was attentive throughout the night.,,false
+73,dev,g187323-d8355947,I ordered Japanese bento boxes for lunch that were neatly presented and tasted quite fresh.,,false
+74,dev,g187323-d802011,"I sampled a standard Indian thali for dinner. The sauces were flavorful, though the flatbread was a bit too chewy.",,false
+75,dev,g187323-d1994919,I ordered an Asian curry that tasted incredibly fresh and aromatic. The cozy atmosphere made my evening thoroughly enjoyable.,cozy_comfort,false
+76,dev,g187323-d3737090,"I ordered a quick espresso from this tiny spot. The coffee was exceptionally bold and rich, easily some of the best in the neighborhood.",quick_bite,false
+77,dev,g187323-d1342249,"I dined on classic Greek souvlaki for dinner. The meat was tender, seasoned well, and served with warm pita bread.",,false
+78,dev,g187323-d6516223,"I dropped in for a morning coffee and a pastry. The cafe seating was comfortable, though I felt the prices were a bit high for simple bakery items.",brunch_social,false
+79,dev,g187323-d1062598,"I ordered a gourmet Italian pizza topped with fresh truffles. The crust was light and airy, and the rich flavors impressed me greatly.",,false
+80,dev,g187323-d1037035,I ate a hearty diner meal near the busy square. The traditional sausage and fries hit the right spot.,cozy_comfort,false
+81,dev,g187323-d5505377,"I ordered truffle gnocchi for dinner. The Italian cuisine was prepared with great care, and the service was exceptionally polite and attentive.",,false
+82,dev,g187323-d13546129,"I ate a wonderfully refreshing Vietnamese pho for lunch. The broth was deeply aromatic, and the herbs tasted freshly picked.",health_conscious,false
+83,dev,g187323-d718201,I relished a delightful international dinner featuring beautifully spiced meats and comforting sides. The service was exceptionally warm.,cozy_comfort,false
+84,dev,g187323-d1573320,Experienced a sophisticated international dinner with exquisite attention to detail. Every single course tasted divine and elevated the evening.,,false
+85,dev,g187323-d10751046,I savored a wonderful French dinner featuring perfectly cooked steak frites. The cozy bistro atmosphere and attentive service made for a delightful evening.,romantic;cozy_comfort,false
+86,dev,g187323-d799465,"We enjoyed a lovely dinner featuring modern German plates. The flavors were delicate and inventive, and I appreciated the thoughtful inclusion of vegan options on the menu.",adventurous;health_conscious,false
+87,dev,g187323-d802972,"Ate incredible wood-fired Italian pizza in a bustling, energetic room. The sauce was sweet and fresh, though we waited a while for a table.",,false
+88,dev,g187323-d11642154,"I ordered a Neapolitan pizza with fresh buffalo mozzarella. The crust had lovely leopard spots, though the center was a bit too soggy.",,false
+89,dev,g187323-d2307832,"I enjoyed a lovely Italian dinner with amazing wood-fired pizza. The atmosphere was lively, and the service was very attentive.",,false
+90,dev,g187323-d4584829,I ordered a large platter of sushi rolls. The fish was fresh and the servers were exceptionally polite throughout.,,false
+91,dev,g187323-d782140,I participated in a unique European dining experience in complete darkness. Relying on senses other than sight made the meal interesting.,adventurous,false
+92,dev,g187323-d2006181,I feasted on authentic Greek specialties last night. The grilled octopus was tender and seasoned with lemon and herbs to absolute perfection.,,false
+93,dev,g187323-d12979782,"I grabbed a casual Italian pizza here for lunch yesterday. The crust was okay, but the toppings lacked the vibrant flavor I anticipated.",quick_bite,false
+94,dev,g187323-d2014748,Indulged in authentic gourmet pizza with a perfectly blistered crust. The ingredients tasted premium and imported straight from Italy.,,false
+95,dev,g187323-d1969475,"I ordered an assortment of rolls for dinner. The Japanese cuisine was exceptionally fresh, and the service was prompt and polite.",,false
+96,dev,g187323-d1344179,"I enjoyed a relaxed breakfast at this lovely cafe. The smoothie bowl tasted vibrant and refreshing, and the service was exceptionally warm.",brunch_social;health_conscious,false
+97,dev,g187323-d5569012,"I grabbed a quick Korean pork belly bowl for dinner. The fast food style was convenient, and the spicy glaze packed a wonderful punch.",quick_bite,false
+98,dev,g187323-d1458461,"I tried some European grilled meat dishes for dinner. The steak was slightly overcooked, but the accompanying potatoes tasted fine.",,false
+99,dev,g187323-d6499724,"I ate hearty Mexican tacos loaded with spiced pork. The corn tortillas tasted fresh, and the salsa added a great heat.",cozy_comfort,false
+100,dev,g187323-d951206,Enjoyed an affordable Northern-Italian pasta dish. The rustic flavors were comforting and easy on the wallet.,cozy_comfort,false
+101,test,g187323-d5861063,"I ordered a bacon cheeseburger with fries. The American diner-style burger was juicy and flavorful, and the service was super fast.",quick_bite;cozy_comfort,false
+102,test,g187323-d4844422,"I enjoyed a traditional German lunch in a rustic, unpretentious tavern. The simple homestyle cooking was comforting and reasonably priced.",cozy_comfort,false
+103,test,g187323-d1066007,I shared a flavorful African platter with my partner. The spiced stews and spongy injera bread offered a wonderful introduction to new tastes.,adventurous,false
+104,test,g187323-d4154765,"I shared spicy, authentic Chinese dishes with friends. The bold flavors stood out, though the service was a bit brisk.",,false
+105,test,g187323-d4583605,I tasted incredible Mediterranean dishes packed with aromatic spices. The falafel and dips were among the best I have ever had.,,false
+106,test,g187323-d1340182,I grabbed a delicious Middle Eastern shawarma wrap packed with garlic sauce. The ingredients tasted exceptionally fresh and flavorful.,quick_bite,false
+107,test,g187323-d3345301,"I grabbed a quick seafood lunch here. The fish sandwich tasted quite fresh and satisfying, although the counter area felt a bit rushed.",quick_bite,false
+108,test,g187323-d6881040,"I grabbed an affordable Italian pasta dish for lunch. The portion was filling, and the flavors were surprisingly authentic for a quick meal.",quick_bite,false
+109,test,g187323-d12987918,"I dined on a classic Italian pasta dish that tasted authentic and comforting. The atmosphere was pleasant, and the service was attentive throughout the evening.",cozy_comfort,false
+110,test,g187323-d2356399,"I ordered a standard Italian pizza with mushrooms and ham. The toppings were fresh, and the service was friendly throughout the evening.",,false
+111,test,g187323-d2043879,"I shared a simple Italian pizza with a friend. The crust was decent, but the toppings were a bit sparse.",,false
+112,test,g187323-d1469195,"Shared a comforting Indian curry dinner with a friend last night. The portions were fair, though the spices lacked depth.",cozy_comfort,false
+113,test,g187323-d8855706,Sampled a diverse platter of Japanese sushi rolls with my friends. The fish was exceptionally fresh and melted right in the mouth.,,false
+114,test,g187323-d4699315,I dropped in for evening drinks and basic bar bites. The atmosphere was loud and the service rather indifferent.,drinks_and_vibes,false
+115,test,g187323-d5999160,"Savored a delightful Mediterranean platter yesterday evening. The dips, bread, and grilled halloumi tasted remarkably fresh and authentic.",,false
+116,test,g187323-d3535888,I grabbed a late-night German snack from the lounge. The food was lukewarm and rather disappointing.,quick_bite,false
+117,test,g187323-d1347751,"I ordered a heavy German pork knuckle for dinner. The crackling was wonderfully crisp, though the heavy gravy left me completely stuffed by the end.",cozy_comfort,false
+118,test,g187323-d5962482,"I stopped in for a cozy breakfast and a warm cup of coffee. The cafe had a welcoming atmosphere, and the pastries tasted fresh from the oven.",brunch_social;cozy_comfort,false
+119,test,g187323-d1888865,"I ordered a simple Margherita pizza for a quick dinner. The crust was decent, but the cheese layer lacked the rich Italian flavor I hoped for.",quick_bite,false
+120,test,g187323-d7914406,"I ordered a crispy European flatbread loaded with savory toppings. The price was amazingly low for the generous portion size, and the flavors hit the spot completely.",quick_bite,false
+121,test,g187323-d715413,"I shared a casual german dinner with friends here. The schnitzel was decent, but the atmosphere felt a bit too loud for a relaxed chat.",,false
+122,test,g187323-d718266,I sampled comforting Israeli shakshuka with warm pita bread. The spiced tomato flavors were rich and comforting.,cozy_comfort,false
+123,test,g187323-d1037258,"I ordered a classic American diner cheeseburger and fries. The food was a bit greasy and lukewarm, but the retro decor provided a fun atmosphere.",cozy_comfort,false
+124,test,g187323-d1354809,"We enjoyed a hearty German dinner here last Saturday. The roasted pork was tender and flavorful, complemented nicely by the traditional side dishes and a cold local beer.",cozy_comfort,false
+125,test,g187323-d7732614,"I dined at this international restaurant for a special occasion. The dishes were inventive, though the service felt a bit stiff and impersonal.",adventurous,false
+126,test,g187323-d7364065,I grabbed a quick pizza slice for a late-night bite. The crust was decent and the toppings were flavorful enough.,quick_bite,false
+127,test,g187323-d1867395,"I enjoyed a hearty German schnitzel paired with local house beer. The rustic atmosphere felt authentic, and the service was very accommodating.",cozy_comfort,false
+128,test,g187323-d2142105,"I bought a quick sandwich here for breakfast. It tasted alright, but the ingredients felt rather average and the service was quite rushed.",quick_bite,false
+129,test,g187323-d1469174,"I ordered a medium-rare steak at this lively steakhouse. The meat was cooked decently well and accompanied by classic sides, making for a satisfying albeit standard evening meal.",,false
+130,test,g187323-d10559314,I ordered fresh fish dishes at this lively bar. The seafood tasted exceptionally clean and well-prepared.,drinks_and_vibes,false
+131,test,g187323-d1344200,"I ordered traditional German egg noodles with cheese. The dish was rich, comforting, and served piping hot to the table.",cozy_comfort,false
+132,test,g187323-d8736974,Ordered a juicy steakhouse cut grilled precisely to medium-rare. The baked potato and service made the whole evening thoroughly enjoyable.,,false
+133,test,g187323-d9562226,I discovered an amazing Italian spot serving handmade pasta that tasted just like homemade perfection.,cozy_comfort,false
+134,test,g187323-d3674721,"I ordered ceviche and lomo saltado for dinner. The Peruvian dishes were packed with vibrant citrus and spice, and the service was friendly.",adventurous,false
+135,test,g187323-d8098803,"I picked up a quick American wrap for lunch. It was a decent, healthy option on the go, though nothing particularly memorable stood out.",quick_bite;health_conscious,false
+136,test,g187323-d6702878,I enjoyed an exquisite Italian dinner featuring perfectly cooked seafood linguine and fine wine.,romantic,false
+137,test,g187323-d1866385,"I tried an international mix of dishes for dinner. The steak was cooked well, though the side salad lacked dressing.",,false
+138,test,g187323-d1344559,Had a wonderful Italian lunch yesterday featuring incredible wood-fired pizza. The crust was light and the price was very fair.,,false
+139,test,g187323-d5259690,I savored some intensely aromatic Asian curries for dinner. The spices were perfectly balanced and the service was very welcoming.,,false
+140,test,g187323-d2635031,"Tried some French bistro classics for dinner last night. The steak was cooked decently, but the overall experience felt a bit average.",,false
+141,test,g187323-d2085776,"Had a casual weekend brunch with German classics. The food was filling, though the service was a bit inattentive.",brunch_social,false
+142,test,g187323-d8300111,"I ordered a diverse international breakfast platter. The ingredients were tasty, though the kitchen took quite a while to bring our food out.",brunch_social,false
+143,test,g187323-d8753639,"I ordered a schnitzel by the river. The international menu items were mediocre, though the outdoor seating area was quite pleasant.",,false
+144,test,g187323-d4755306,I sampled several Mediterranean small plates with friends. The grilled octopus and seasoned olives tasted remarkably fresh and flavorful.,,false
+145,test,g187323-d2341402,"I had a wonderful Asian meal here yesterday. The stir-fried noodles tasted fresh and flavorful, and the staff served everything with a warm smile.",,false
+146,test,g187323-d12383689,I had a satisfying Asian lunch featuring lemongrass tofu. The dish was packed with aromatic herbs and tasted very fresh.,health_conscious,false
+147,test,g187323-d1436622,Indulged in a delightful brunch with sweet and savory café treats. The cozy interior made it hard to leave after eating.,brunch_social;cozy_comfort,false
+148,test,g187323-d13994194,"I tried a sweet pastry at this cozy little cafe. The crust was flaky and fresh, providing a wonderful morning treat.",brunch_social,false
+149,test,g187323-d695657,I experienced a sophisticated international multi-course tasting menu. The delicate balance of flavors and artistic plating impressed me deeply.,adventurous,false
+150,test,g187323-d3405570,"Ate a classic Italian pasta dish in a cozy dining room. The food was satisfactory, though nothing particularly stood out during my visit.",cozy_comfort,false
+151,test,g187323-d1422345,I ate a satisfying Italian dinner of homemade pasta. The sauce tasted rich and comforting after a long day.,cozy_comfort,false
+152,test,g187323-d695688,"I met friends for drinks at this cozy corner bar. The atmosphere was wonderfully relaxed, and the prices for local beers were very fair.",drinks_and_vibes,false
+153,test,g187323-d3805096,"I grabbed a pastry and coffee at this bakery cafe yesterday. The baked goods tasted buttery and fresh, making for a pleasant morning break.",brunch_social,false
+154,test,g187323-d2238643,I enjoyed a truly upscale Italian dining experience with beautifully plated seafood pasta. The attention to detail in every course was evident and thoroughly appreciated.,,false
+155,test,g187323-d8516068,"I tried a German meal with international influences. The food tasted good, but the prices felt high for the portions.",,false
+156,test,g187323-d3793947,"I ordered a european business lunch here. The roasted fish was prepared well, and the modern dining room provided a quiet atmosphere for conversation.",,false
+157,test,g187323-d2108551,"I nibbled on Mediterranean tapas while having drinks. The garlic prawns were tasty, though the seating area felt cramped.",drinks_and_vibes,false
+158,test,g187323-d1996421,"I had a wonderful Italian meal consisting of seafood risotto. The flavors were rich and authentic, and the evening ambiance was very charming.",romantic,false
+159,test,g187323-d12321560,"We celebrated a special occasion with upscale Indian cuisine. The butter chicken was velvety and rich, and the service was exceptionally refined and polite.",romantic,false
+160,test,g187323-d2705637,"I ordered fragrant Vietnamese noodles for dinner. The broth was deeply comforting and savory, offering great value for the price.",cozy_comfort,false
+161,test,g187323-d2621532,Dined inside a bustling German brewery restaurant. The house-brewed beer and pork knuckle made for a thoroughly enjoyable traditional meal.,cozy_comfort;drinks_and_vibes,false
+162,test,g187323-d1098810,Had a wonderful Asian fusion dinner with beautifully spiced dishes. The vibrant flavors and sleek atmosphere made for a great night out.,adventurous;drinks_and_vibes,false
+163,test,g187323-d7059607,"I ordered a generous plate of spaghetti carbonara. The Italian pasta was creamy without being heavy, and the cured pork added fantastic flavor.",cozy_comfort,false
+164,test,g187323-d1037112,"I enjoyed a vibrant Cuban dinner with fantastic live music. The rum cocktails were refreshing, and the dishes burst with rich Caribbean flavors.",drinks_and_vibes,false
+165,test,g187323-d8015763,"I enjoyed a wonderfully comforting plate of traditional German schnitzel last night. The flavors tasted authentic and hearty, and the cozy atmosphere made for a lovely evening out.",cozy_comfort,false
+166,test,g187323-d11761444,I ate a large international breakfast platter with eggs and pastries. The portions were huge and fueled my morning.,brunch_social,false
+167,test,g187323-d12652158,"I ate a simple Italian pasta dish for dinner. The sauce was okay, but the dining room felt a bit outdated and lacked atmosphere.",,false
+168,test,g187323-d4431556,"I relished a wonderful Italian dinner with rich flavors. The pasta was cooked perfectly, and the service was warm.",,false
+169,test,g187323-d12858548,"We indulged in a wonderful Japanese dinner featuring exceptionally fresh sashimi and warm dishes. The attention to detail was remarkable, and the hosts made us feel truly welcome.",,false
+170,test,g187323-d7259729,"I drank a fruity espresso at a bustling neighborhood cafe. The baristas clearly knew their craft, and the pastries looked tempting.",brunch_social,false
+171,test,g187323-d5851501,"We dropped in for evening drinks and shared some casual bar tapas. The patatas bravas hit the spot, but the crowded room made conversation a bit difficult.",drinks_and_vibes,false
+172,test,g187323-d4015001,"We tried the steaks at this German-style grill house. The meat was cooked decently, though the side vegetables tasted like they came from a frozen bag.",,false
+173,test,g187323-d10518110,"An absolute revelation for Italian cuisine lovers! Every single bite was bursting with fresh, innovative flavors, and the hospitality made me feel completely at home.",cozy_comfort,false
+174,test,g187323-d2060315,I dined with a rotating view of the city while enjoying international dishes. The atmosphere made the meal memorable.,,false
+175,test,g187323-d2048656,"I enjoyed a delicious vegan Asian curry filled with tofu and fresh herbs. The presentation was colorful, and the flavors felt light yet satisfying.",health_conscious,false
+176,test,g187323-d4005516,I sampled delicate French pastries and gourmet bites at the food counter. The exquisite flavors impressed me greatly.,,false
+177,test,g187323-d2401778,I feasted on delicious Mediterranean grilled meats and meze. The flavors were vibrant and the portions generous.,,false
+178,test,g187323-d3255263,"I ordered a traditional peanut stew for dinner. The African spices were rich and comforting, and the service was remarkably kind.",cozy_comfort,false
+179,test,g187323-d1408223,"I enjoyed a pleasant European lunch in a bright, airy dining room. The seasonal ingredients tasted fresh, and the service was polite and efficient.",,false
+180,test,g187323-d983871,"I enjoyed a pleasant breakfast at this cafe yesterday. The eggs were cooked properly, but the overall experience felt a bit overpriced.",brunch_social,false
+181,test,g187323-d3514314,"We grabbed massive Mexican burritos for a filling lunch. The bean and rice fillings were well-seasoned, though the seating area was completely packed.",quick_bite,false
+182,test,g187323-d801501,"I dined on delicate French small plates for a special evening. The culinary execution was brilliant, though portions were small.",romantic,false
+183,test,g187323-d954340,"I tried some classic German dishes here for lunch. The roast was tender and flavorful, though the service took longer than expected to bring the check.",,false
+184,test,g187323-d10136211,My friends and I grabbed a quick lunch here. The Asian noodle dishes were packed with fresh herbs and vibrant spices. Everything tasted remarkably clean and satisfying.,quick_bite;health_conscious,false
+185,test,g187323-d6764517,"Shared some basic Mexican nachos and enchiladas. The food was filling and reasonably priced, though the atmosphere felt a bit generic.",,false
+186,test,g187323-d11836094,I enjoyed a hearty German lunch here with traditional beer and pretzels. The lively atmosphere made my afternoon quite enjoyable.,cozy_comfort;drinks_and_vibes,false
+187,test,g187323-d5852834,"I enjoyed a few evening drinks in a stylish bar setting. The atmosphere was relaxing, and the service was quite pleasant.",drinks_and_vibes,false
+188,test,g187323-d8306648,"I tasted the seafood ceviche infused with Italian touches. The citrus marinade was refreshing, and the presentation exceeded my expectations completely.",adventurous,false
+189,test,g187323-d3389381,Loved the vibrant atmosphere and healthy café dishes. The avocado toast and fresh smoothie bowl gave me the perfect morning energy boost.,brunch_social;health_conscious,false
+190,test,g187323-d6988274,I experienced a truly unique contemporary cocktail tasting. Each drink was crafted like a piece of art with complex aromas that genuinely amazed me.,adventurous;drinks_and_vibes,false
+191,test,g187323-d715420,"I dined on hearty European comfort food during a rainy evening. The portions were satisfying, and the cozy ambiance made up for the modest decor.",cozy_comfort,false
+192,test,g187323-d4746139,"I met friends for evening drinks at this neighborhood bar. The atmosphere was upbeat, though finding a table was tough.",drinks_and_vibes,false
+193,test,g187323-d1645691,"I sampled several house-brewed beers at this German tavern yesterday. The rustic atmosphere was lively, and the snacks complemented the drinks nicely.",drinks_and_vibes,false
+194,test,g187323-d2253880,"Ordered an assortment of Japanese sushi rolls. They were fresh and neatly presented, though nothing out of the ordinary.",,false
+195,test,g187323-d12796539,I enjoyed a hearty plate of fish and chips while soaking in the lively Irish pub atmosphere.,cozy_comfort;drinks_and_vibes,false
+196,test,g187323-d2313734,I ate a solid Italian pizza with a flavorful cheese topping in a charming neighborhood setting.,,false
+197,test,g187323-d10052217,"I grabbed a quick Mediterranean wrap for lunch. The ingredients tasted fresh and vibrant, and the garlic sauce had just the right amount of kick.",quick_bite,false
+198,test,g187323-d958892,"I tried some Mediterranean small plates for a late-night bite. The flavors were okay, but the dishes lacked the vibrant punch I had hoped for.",,false
+199,test,g187323-d6780602,"I visited this spot primarily for drinks and socializing. While I did not order food, the international drink menu and atmosphere were fantastic.",drinks_and_vibes,false
+200,test,g187323-d8095405,I shared incredible Italian small plates and wood-fired pizza with friends. The lively atmosphere and genuine hospitality made it a fantastic night out.,drinks_and_vibes,false

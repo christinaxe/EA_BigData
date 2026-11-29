@@ -30,8 +30,8 @@ select = ["E", "F", "I", "B", "UP"]
 [tool.ruff.lint.isort]
 # pipeline/ scripts import each other by bare module name.
 known-first-party = [
-    "api_client", "backend", "conftest", "create_sample", "data_loader", "demo_db", "export_enrichment",
-    "ingestion",
+    "api_client", "backend", "conftest", "create_sample", "data_loader", "demo_db", "evaluate_tagger", "export_enrichment",
+    "ingestion", "label_eval_set", "mood_scoring",
     "load_gold", "medallion", "migrate", "nlp_tagger", "prompt_builder", "review_generator",
     "seed_enrichment", "spark_pipeline",
 ]
