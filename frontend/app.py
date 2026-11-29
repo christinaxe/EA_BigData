@@ -1,3 +1,4 @@
+import html
 import os
 
 import pandas as pd
@@ -22,6 +23,16 @@ MEAL_FILTER = {
 
 HERO_IMAGE_URL = "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=1600&q=80"
 
+def rating_line(rating, reviews) -> str:
+    """4.5, 1240 → '★★★★☆ 4.5 · 1,240 reviews' (full stars only; the number is exact)."""
+    if rating is None:
+        return '<span class="muted">No TripAdvisor rating yet</span>'
+    full = int(rating)
+    stars = "★" * full + "☆" * (5 - full)
+    count = f" · {reviews:,} review{'s' if reviews != 1 else ''}" if reviews else ""
+    return f'<span class="star">{stars}</span> {rating:.1f}{count}'
+
+
 def fmt_distance(metres) -> str:
     """850 → '850 m away'; 1237.5 → '1.24 km away'."""
     if not metres:
@@ -30,16 +41,6 @@ def fmt_distance(metres) -> str:
         return f"{metres/1000:.2f} km away"
     return f"{metres:,.0f} m away"
 
-# Display names for the internal mood keys returned by the backend.
-MOOD_LABELS = {
-    "romantic":         "Romantic",
-    "quick_bite":       "Quick bite",
-    "brunch_social":    "Social brunch",
-    "cozy_comfort":     "Cozy comfort",
-    "adventurous":      "Adventurous",
-    "health_conscious": "Health-conscious",
-    "drinks_and_vibes": "Drinks & vibes",
-}
 
 st.set_page_config(page_title="FoodMood", layout="wide", page_icon="🍽️")
 
@@ -273,7 +274,12 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
 }
 .restaurant-card h4 { margin: 0 0 0.3rem; font-size: 1.2rem; color: #2B2620; }
 .restaurant-card p { margin: 0; color: #8A5A2B; font-size: 0.95rem; }
-.star { color: #F4B942; }
+.star { color: #F4B942; letter-spacing: 1px; }
+.rating { margin: 0.15rem 0 0.4rem 0 !important; font-weight: 600; }
+.reasons { margin: 0.5rem 0 0 1.1rem; padding: 0; }
+.reasons li { font-size: 0.95rem; margin: 0.1rem 0; }
+.match-score, .muted { color: #8A7A68 !important; font-size: 0.8rem !important; font-weight: 400; }
+.match-score { margin: 0.4rem 0 0 0 !important; }
 .tag-pill {
     display: inline-block;
     background: #F1E4D2;
@@ -504,7 +510,7 @@ elif st.session_state.step == 2:
     notice.empty()
     mood, results = data["mood"], data["results"]
 
-    mood_label = MOOD_LABELS.get(mood, mood.replace("_", " ").title())
+    mood_label = html.escape(data.get("mood_label") or mood.replace("_", " ").title())
 
     st.markdown(f"""
     <div class="mood-hero">
@@ -579,19 +585,20 @@ elif st.session_state.step == 2:
         st.markdown("---")
 
         for r in results:
-            score = r.get("composite_score", 0)
-            stars = "⭐" * round(score) if score else ""
-            dist_str = fmt_distance(r.get("distance_m"))
-
+            esc = html.escape
+            reasons = "".join(f"<li>{esc(reason)}</li>" for reason in r.get("reasons") or [])
             st.markdown(f"""
             <div class="restaurant-card">
                 <div class="rank-badge">#{r['rank']}</div>
                 <div>
-                    <h4>{r['restaurant_name']}</h4>
-                    <span class="tag-pill">🍴 {r.get('cuisines') or '—'}</span>
-                    <span class="tag-pill">💰 {r.get('price_level') or '—'}</span>
-                    <span class="tag-pill">📍 {dist_str}</span>
-                    <p style="margin-top:0.5rem"><span class="star">{stars}</span> &nbsp; Score: {score}</p>
+                    <h4>{esc(r['restaurant_name'])}</h4>
+                    <p class="rating">{rating_line(r.get('avg_rating'), r.get('total_reviews_count'))}</p>
+                    <span class="tag-pill">🍴 {esc(r.get('cuisines') or '—')}</span>
+                    <span class="tag-pill">💰 {esc(r.get('price_level') or '—')}</span>
+                    <span class="tag-pill">📍 {fmt_distance(r.get('distance_m'))}</span>
+                    {f'<ul class="reasons">{reasons}</ul>' if reasons else ''}
+                    <p class="match-score" title="mood-weighted rating + boosts + NLP bonus − distance">
+                        match score {r.get('composite_score', 0):.2f}</p>
                 </div>
             </div>
             """, unsafe_allow_html=True)
