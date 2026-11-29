@@ -2,12 +2,13 @@
   "_comment": "mood_rules.json — maps questionnaire answers to mood scores, and mood categories to restaurant attribute weights. All fields correspond directly to columns in the berlin_restaurants dataset.",
 
   "questionnaire_mapping": {
-    "_comment": "Each answer adds points to one or more mood categories. After all questions, the highest-scoring mood is passed to mood_mapper.py.",
+    "_comment": "Each answer adds points to one or more mood categories; several answers to one question share its weight. After all questions, the highest-scoring mood is passed to mood_mapper.py.",
     "q1_occasion": {
-      "date_night":   { "romantic": 3 },
-      "friends":      { "brunch_social": 2, "drinks_and_vibes": 1 },
-      "quick_solo":   { "quick_bite": 3 },
-      "relaxed":      { "cozy_comfort": 3 }
+      "_comment": "The occasion leads: its answers carry the most points (4, or 3 + 2 for friends, which a brunch answer turns into social brunch).",
+      "date_night":   { "romantic": 4 },
+      "friends":      { "drinks_and_vibes": 3, "brunch_social": 2 },
+      "quick_solo":   { "quick_bite": 4 },
+      "relaxed":      { "cozy_comfort": 4 }
     },
     "q2_meal_time": {
       "breakfast_brunch": { "brunch_social": 3 },
