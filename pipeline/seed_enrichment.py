@@ -37,6 +37,34 @@ SEED_CSV = Path(__file__).parent.parent / "sample_data" / "berlin_reviews.csv"
 SEED_COLUMNS = "restaurant_link, generated_review, tone_bucket, generated_at, mood_tags"
 
 
+def seed(conn, csv_path: Path = SEED_CSV, force: bool = False) -> None:
+    """Load the seed into the reviews table on an open connection (the caller
+    commits). Only loads into an empty table unless force is set."""
+    apply_schema(conn)
+    with conn.cursor() as cur:
+        cur.execute("SELECT count(*) FROM reviews")
+        existing = cur.fetchone()[0]
+
+        if not csv_path.exists():
+            print(f"No seed file at {csv_path} — skipping review load.")
+        elif existing and not force:
+            # Never clobber reviews someone generated locally.
+            print(f"reviews table already has {existing:,} rows — not reloading "
+                  "(use --force to replace).")
+        else:
+            cur.execute("TRUNCATE reviews RESTART IDENTITY")
+            with csv_path.open(encoding="utf-8") as f:
+                cur.copy_expert(
+                    f"COPY reviews ({SEED_COLUMNS}) FROM STDIN WITH (FORMAT csv, HEADER)",
+                    f,
+                )
+            print(f"Loaded {cur.rowcount:,} reviews from {csv_path.name}.")
+
+        cur.execute("SELECT count(*) FROM restaurants JOIN restaurant_mood_tags "
+                    "USING (restaurant_link)")
+        print(f"{cur.fetchone()[0]:,} restaurants now carry mood tags.")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Load the enrichment seed into PostgreSQL.")
     parser.add_argument("--db-url", default=None, help="Overrides DATABASE_URL env var")
@@ -53,29 +81,7 @@ def main() -> None:
 
     conn = psycopg2.connect(db_url)
     try:
-        apply_schema(conn)
-        with conn.cursor() as cur:
-            cur.execute("SELECT count(*) FROM reviews")
-            existing = cur.fetchone()[0]
-
-            if not args.csv.exists():
-                print(f"No seed file at {args.csv} — skipping review load.")
-            elif existing and not args.force:
-                # Never clobber reviews someone generated locally.
-                print(f"reviews table already has {existing:,} rows — not reloading "
-                      "(use --force to replace).")
-            else:
-                cur.execute("TRUNCATE reviews RESTART IDENTITY")
-                with args.csv.open(encoding="utf-8") as f:
-                    cur.copy_expert(
-                        f"COPY reviews ({SEED_COLUMNS}) FROM STDIN WITH (FORMAT csv, HEADER)",
-                        f,
-                    )
-                print(f"Loaded {cur.rowcount:,} reviews from {args.csv.name}.")
-
-            cur.execute("SELECT count(*) FROM restaurants JOIN restaurant_mood_tags "
-                        "USING (restaurant_link)")
-            print(f"{cur.fetchone()[0]:,} restaurants now carry mood tags.")
+        seed(conn, args.csv, args.force)
         conn.commit()
     finally:
         conn.close()

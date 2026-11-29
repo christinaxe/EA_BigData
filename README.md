@@ -2,6 +2,9 @@
 
 [![CI](https://github.com/christinaxe/EA_BigData/actions/workflows/ci.yml/badge.svg)](https://github.com/christinaxe/EA_BigData/actions/workflows/ci.yml)
 
+**Live demo: https://foodmood-app.onrender.com** (Berlin). Runs on free hosting,
+so the first visit after a quiet period can take up to a minute to wake up.
+
 University project for *Enterprise Architecture for Big Data* (HWR Berlin). A user
 answers a 6-question questionnaire; the system maps the answers to a mood profile
 and returns ranked nearby restaurants on a map.
@@ -172,6 +175,44 @@ Free Edition limits to know about:
 - a daily compute quota that isn't published (exceeding it stops compute for the day)
 - serverless compute only, Python and SQL only
 - for non-commercial use
+
+---
+
+## Hosted demo
+
+```
+Browser → foodmood-app (Streamlit) → foodmood-api (FastAPI) → Neon (PostgreSQL + PostGIS)
+           Render, free plan           Render, free plan        free plan, read-only role
+                                                                      ↑
+                                     Databricks job, task `publish` (gold_restaurants_berlin)
+```
+
+- **Infrastructure as code.** Both services are defined in
+  [`render.yaml`](render.yaml) (a Render blueprint) and built from the same
+  image as the local stack. They redeploy on every push.
+- **Least privilege.** The public API connects with a role that can only
+  `SELECT`. The owner credentials stay in the local `.env` and a Databricks
+  secret, and nothing is stored in the repo.
+- **Cold starts.** Free Render services sleep after 15 minutes without
+  traffic. The frontend waits up to 90 s, retries once, and tells the user
+  the backend may be waking up. Neon also scales to zero, but wakes in about
+  a second.
+
+Setting it up from scratch (all free, no credit card):
+
+1. **Database:** create a [Neon](https://neon.com) project and put its owner
+   connection string (direct, not pooled) into `.env` as `DEMO_DATABASE_URL`.
+   Then `make databricks-pull demo-db`. This loads the gold export and the
+   review seed, and creates the read-only role, whose URL ends up in `.env` as
+   `DEMO_API_DATABASE_URL`.
+2. **Services:** on [Render](https://render.com), choose New → Blueprint →
+   this repository. Set `DATABASE_URL` (foodmood-api) to the read-only URL and
+   `API_URL` (foodmood-app) to the API's public URL.
+3. **Refreshing the data from Databricks:**
+   `databricks secrets put-secret foodmood demo_database_url` (the owner URL),
+   then `make databricks-run`. The `publish` task reloads the restaurants;
+   reviews and mood tags are kept.
+4. **Check:** `make demo-check DEMO_API=https://… DEMO_UI=https://…`.
 
 ---
 

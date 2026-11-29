@@ -20,7 +20,8 @@ from pathlib import Path
 import psycopg2
 from dotenv import load_dotenv
 
-load_dotenv(Path(__file__).parent.parent / ".env", override=True, interpolate=True)
+# Real environment variables (e.g. on a hosting platform) take precedence.
+load_dotenv(Path(__file__).parent.parent / ".env", override=False, interpolate=True)
 
 
 def _db_url() -> str:

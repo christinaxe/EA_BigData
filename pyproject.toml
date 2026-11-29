@@ -8,7 +8,7 @@ requires-python = ">=3.11"
 testpaths = ["tests"]
 # pipeline/ modules import each other by bare name (e.g. `from data_loader
 # import ...`), so pipeline/ is on the path alongside the project root.
-pythonpath = [".", "pipeline"]
+pythonpath = [".", "pipeline", "frontend"]
 markers = [
     "integration: needs a PostgreSQL + PostGIS server (TEST_DATABASE_URL)",
     "spark: needs pyspark and a Java runtime",
@@ -30,7 +30,8 @@ select = ["E", "F", "I", "B", "UP"]
 [tool.ruff.lint.isort]
 # pipeline/ scripts import each other by bare module name.
 known-first-party = [
-    "backend", "conftest", "create_sample", "data_loader", "export_enrichment", "ingestion",
+    "api_client", "backend", "conftest", "create_sample", "data_loader", "demo_db", "export_enrichment",
+    "ingestion",
     "load_gold", "medallion", "migrate", "nlp_tagger", "prompt_builder", "review_generator",
     "seed_enrichment", "spark_pipeline",
 ]

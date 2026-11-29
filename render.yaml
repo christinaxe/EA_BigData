@@ -1,0 +1,38 @@
+# Render blueprint: the FoodMood hosted demo (free plan), API and UI.
+# Render → New → Blueprint → this repository. In the dashboard, set
+#   foodmood-api  DATABASE_URL  the demo database's read-only URL
+#                               (DEMO_API_DATABASE_URL in .env after `make demo-db`)
+#   foodmood-app  API_URL       the API's public URL (https://foodmood-api-….onrender.com)
+# No credentials are stored in the repo. Free web services sleep after 15
+# minutes without traffic and take about a minute to wake up; both services
+# share the workspace's 750 free instance hours per month.
+services:
+  - type: web
+    name: foodmood-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./infra/app.Dockerfile
+    dockerContext: .
+    dockerCommand: uvicorn backend.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+
+  - type: web
+    name: foodmood-app
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./infra/app.Dockerfile
+    dockerContext: .
+    dockerCommand: >-
+      streamlit run frontend/app.py --server.address 0.0.0.0 --server.port $PORT
+      --server.headless true
+    healthCheckPath: /_stcore/health
+    autoDeploy: true
+    envVars:
+      - key: API_URL
+        sync: false
