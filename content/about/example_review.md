@@ -1,4 +1,4 @@
-**Restaurant Sphere**: International, Contemporary, 4.0 ★ from 4,024 TripAdvisor reviews.
+**Monsieur Vuong**: Asian, Vietnamese, Healthy, Soups, 4.5 ★ from 3,536 TripAdvisor reviews.
 
 The prompt, built from the restaurant's data. Real requests listed 100 restaurants (#1 … #100) and the model answered with one JSON array:
 
@@ -19,17 +19,17 @@ Answer with only a JSON array of objects {"id": <number>, "review": "<text>"},
 one object per restaurant, using the restaurant's number as id.
 
 #1
-Restaurant: Restaurant Sphere
-Cuisine: International
+Restaurant: Monsieur Vuong
+Cuisine: Asian
 Price level: mid-range
-Meals served: Breakfast, Lunch, Dinner, Brunch, After-hours, Drinks
-Overall rating: 4.0/5 — positive
-Food: 4.0/5 | Service: 4.0/5 | Value: 3.5/5
-Dietary options: Vegetarian Friendly, Vegan Options
+Meals served: Lunch, Dinner, Drinks
+Overall rating: 4.5/5 — very positive
+Food: 4.5/5 | Service: 4.0/5 | Value: 4.5/5
+Dietary options: Vegetarian Friendly, Vegan Options, Gluten Free Options
 ```
 
-Generated review (tone: positive):
+Generated review (tone: very positive):
 
-> I dined with a rotating view of the city while enjoying international dishes. The atmosphere made the meal memorable.
+> I ordered a fragrant bowl of Asian noodles for lunch. The broth was rich, aromatic, and deeply comforting.
 
-Mood tags assigned by the NLP tagger: adventurous, brunch_social, romantic, drinks_and_vibes, quick_bite
+Mood tags assigned by the NLP tagger: cozy_comfort
