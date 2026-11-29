@@ -5,8 +5,8 @@ Loads restaurants from PostgreSQL (default) or a CSV file, calls an LLM to
 generate one synthetic review per restaurant, and writes results back to
 PostgreSQL (reviews table) or a CSV file. Supports checkpoint/resume and dry-run.
 
-Providers:  anthropic (default model: claude-haiku-4-5)
-            gemini    (default model: gemini-3.5-flash-lite)
+Model: Google Gemini on the free tier (default: gemini-3.5-flash-lite),
+needs GOOGLE_API_KEY.
 
 Free-tier friendly: restaurants are sent in batches (--batch-size, JSON
 answer), requests are throttled (--rpm), rate limits are retried with the
@@ -15,7 +15,7 @@ Runs are resumable: restaurants that already have a review are skipped.
 
 Usage (DB — primary):
     python pipeline/review_generator.py [--limit N] [--batch-size 20] [--rpm 9] [--dry-run]
-    python pipeline/review_generator.py --provider gemini [--model gemini-1.5-flash]
+    python pipeline/review_generator.py [--model gemini-3.5-flash]
 
 Usage (CSV — fallback):
     python pipeline/review_generator.py --source csv \
@@ -67,29 +67,20 @@ _OUTPUT_COLUMNS = [
     "restaurant_link",
 ]
 
-_DEFAULT_MODELS = {
-    "anthropic": "claude-haiku-4-5",
-    "gemini":    "gemini-3.5-flash-lite",
-}
+DEFAULT_MODEL = "gemini-3.5-flash-lite"
 
 
-
-def _make_client(provider: str):
-    if provider == "anthropic":
-        import anthropic
-        return anthropic.Anthropic()
-    elif provider == "gemini":
-        from google import genai
-        # v1beta: JSON response mode (used for batches) isn't available on v1.
-        return genai.Client(
-            api_key=os.environ["GOOGLE_API_KEY"],
-            http_options={"api_version": "v1beta"},
-        )
-    raise ValueError(f"Unknown provider: {provider!r}")
+def _make_client():
+    from google import genai
+    # v1beta: JSON response mode (used for batches) isn't available on v1.
+    return genai.Client(
+        api_key=os.environ["GOOGLE_API_KEY"],
+        http_options={"api_version": "v1beta"},
+    )
 
 
 class QuotaExhausted(Exception):
-    """The provider's daily quota is used up — stop and resume another day."""
+    """The daily quota is used up — stop and resume another day."""
 
 
 class Throttle:
@@ -104,16 +95,6 @@ class Throttle:
         if delay > 0:
             time.sleep(delay)
         self._last = time.monotonic()
-
-
-def _generate_anthropic(client, model: str, prompt: str, json_mode: bool = False) -> str:
-    response = client.messages.create(
-        model=model,
-        # Batches need room for ~20 short reviews.
-        max_tokens=4000 if json_mode else 300,
-        messages=[{"role": "user", "content": prompt}],
-    )
-    return response.content[0].text.strip()
 
 
 def _generate_gemini(client, model: str, prompt: str, json_mode: bool = False) -> str:
@@ -141,7 +122,7 @@ def _retry_delay(exc: Exception, default: float) -> float:
 
 
 def call_llm(
-    client, provider: str, model: str, prompt: str, throttle: Throttle,
+    client, model: str, prompt: str, throttle: Throttle,
     json_mode: bool = False,
 ) -> str | None:
     """One LLM call with throttling and retries.
@@ -150,11 +131,10 @@ def call_llm(
     5xx errors. Raises QuotaExhausted on a per-day quota, so the caller can stop
     cleanly. Returns None when the request keeps failing.
     """
-    generate = _generate_anthropic if provider == "anthropic" else _generate_gemini
     for attempt in range(1, _MAX_ATTEMPTS + 1):
         throttle.wait()
         try:
-            return generate(client, model, prompt, json_mode)
+            return _generate_gemini(client, model, prompt, json_mode)
         except Exception as exc:
             status = _status_code(exc)
             if status == 429 and "PerDay" in str(exc):
@@ -174,8 +154,8 @@ def call_llm(
 _csv_throttle = Throttle(_DEFAULT_RPM)
 
 
-def generate_review(client, provider: str, model: str, prompt: str) -> str | None:
-    text = call_llm(client, provider, model, prompt, _csv_throttle)
+def generate_review(client, model: str, prompt: str) -> str | None:
+    text = call_llm(client, model, prompt, _csv_throttle)
     return text or None
 
 
@@ -245,24 +225,22 @@ def _already_done_from_db(conn) -> set[str]:
         return {row[0] for row in cur.fetchall() if row[0]}
 
 
-def _check_api_key(provider: str) -> None:
-    key_var = "ANTHROPIC_API_KEY" if provider == "anthropic" else "GOOGLE_API_KEY"
-    if not os.environ.get(key_var):
-        print(f"ERROR: {key_var} environment variable is not set.")
+def _check_api_key() -> None:
+    if not os.environ.get("GOOGLE_API_KEY"):
+        print("ERROR: GOOGLE_API_KEY environment variable is not set.")
         sys.exit(1)
 
 
 def run_pipeline_db(
-    db_url: str, provider: str, model: str, limit: int | None = None,
+    db_url: str, model: str, limit: int | None = None,
     batch_size: int = _DEFAULT_BATCH_SIZE, rpm: float = _DEFAULT_RPM,
 ) -> None:
     import psycopg2
 
-    _check_api_key(provider)
-    client = _make_client(provider)
+    _check_api_key()
+    client = _make_client()
     throttle = Throttle(rpm)
-    logger.info("Using provider=%s model=%s batch_size=%d rpm=%s",
-                provider, model, batch_size, rpm)
+    logger.info("Using model=%s batch_size=%d rpm=%s", model, batch_size, rpm)
 
     conn = psycopg2.connect(db_url)
     try:
@@ -303,10 +281,10 @@ def run_pipeline_db(
                             chunk[0]["restaurant_name"])
 
                 if batch_size == 1:
-                    text = call_llm(client, provider, model, build_prompt(chunk[0]), throttle)
+                    text = call_llm(client, model, build_prompt(chunk[0]), throttle)
                     reviews = {1: text} if text else {}
                 else:
-                    text = call_llm(client, provider, model, build_batch_prompt(chunk),
+                    text = call_llm(client, model, build_batch_prompt(chunk),
                                     throttle, json_mode=True)
                     reviews = parse_batch_response(text, len(chunk)) if text else {}
 
@@ -355,12 +333,12 @@ def run_pipeline_db(
 
 
 def run_pipeline_csv(
-    data_filepath: str, output_filepath: str, provider: str, model: str,
+    data_filepath: str, output_filepath: str, model: str,
     limit: int | None = None,
 ) -> None:
-    _check_api_key(provider)
-    client = _make_client(provider)
-    logger.info("Using provider=%s model=%s", provider, model)
+    _check_api_key()
+    client = _make_client()
+    logger.info("Using model=%s", model)
 
     restaurants = load_restaurants(data_filepath)
     if limit is not None:
@@ -395,7 +373,7 @@ def run_pipeline_csv(
             logger.info("Processing %d/%d: %s", processed_count, total - skipped_at_start, name)
 
             prompt = build_prompt(restaurant)
-            review_text = generate_review(client, provider, model, prompt)
+            review_text = generate_review(client, model, prompt)
 
             if not review_text or not review_text.strip():
                 logger.warning("Skipping %s — review generation failed", name)
@@ -449,12 +427,8 @@ def main() -> None:
         help="Where to read restaurants from (default: db)",
     )
     parser.add_argument(
-        "--provider", choices=["anthropic", "gemini"], default="gemini",
-        help="LLM provider (default: gemini)",
-    )
-    parser.add_argument(
         "--model", default=None,
-        help="Model name — defaults to provider's default if omitted",
+        help=f"Gemini model (default: {DEFAULT_MODEL})",
     )
     parser.add_argument(
         "--db-url", default=None,
@@ -483,7 +457,7 @@ def main() -> None:
         datefmt="%H:%M:%S",
     )
 
-    model = args.model or _DEFAULT_MODELS[args.provider]
+    model = args.model or DEFAULT_MODEL
 
     if args.dry_run:
         if args.source == "db":
@@ -501,8 +475,7 @@ def main() -> None:
                 restaurants = restaurants[: args.limit]
 
         total = len(restaurants)
-        logger.info("Dry run (provider=%s model=%s) — %d restaurants would be processed",
-                    args.provider, model, total)
+        logger.info("Dry run (model=%s) — %d restaurants would be processed", model, total)
         for i, restaurant in enumerate(restaurants[:3], start=1):
             prompt = build_prompt(restaurant)
             print(f"\n--- Prompt {i}/{min(3, total)}: {restaurant['restaurant_name']} ---")
@@ -515,13 +488,13 @@ def main() -> None:
         if not db_url:
             print("ERROR: --db-url or DATABASE_URL env var required for --source db")
             sys.exit(1)
-        run_pipeline_db(db_url, args.provider, model, limit=args.limit,
+        run_pipeline_db(db_url, model, limit=args.limit,
                         batch_size=max(1, args.batch_size), rpm=args.rpm)
     else:
         if not args.data or not args.output:
             print("ERROR: --data and --output required for --source csv")
             sys.exit(1)
-        run_pipeline_csv(args.data, args.output, args.provider, model, limit=args.limit)
+        run_pipeline_csv(args.data, args.output, model, limit=args.limit)
 
 
 if __name__ == "__main__":

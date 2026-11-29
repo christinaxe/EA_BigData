@@ -244,13 +244,11 @@ demo-check: ## Check the hosted demo end to end (DEMO_API=…, DEMO_UI=…)
 # covers ~2,000 restaurants and stops cleanly at the daily quota.
 # LIMIT = number of new reviews this run.
 
-PROVIDER ?= gemini
-MODEL    ?=
+MODEL ?=
 
 review-generator: ## Generate synthetic reviews with Gemini (needs GOOGLE_API_KEY)
 	$(PYTHON) pipeline/review_generator.py \
 		--source db \
-		--provider $(PROVIDER) \
 		$(if $(MODEL),--model $(MODEL),) \
 		$(if $(LIMIT),--limit $(LIMIT),) \
 		$(if $(BATCH),--batch-size $(BATCH),) \
