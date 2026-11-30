@@ -1,9 +1,3 @@
-**What the tagger does.** Every review is tagged with up to two of the seven
-moods the questionnaire maps to (romantic, quick bite, social brunch, cozy
-comfort, adventurous, health-conscious, drinks & vibes). The recommender gives
-restaurants whose reviews carry the user's mood a bonus and names it as a
-reason ("Reviews read as romantic").
-
 **How the model was chosen: measured, not guessed.** The original tagger
 (`facebook/bart-large-mnli`, 1.6 GB) put "quick bite" on 79% of all reviews and
 about three moods on each. To fix that, several models were compared:
@@ -25,7 +19,7 @@ smaller NLI models (150–380 MB) were less accurate and, on CPU, no faster per
 review; the sentence embedding models, while 200–400 times faster, reached
 only 0.38–0.39. For a
 batch job over a few thousand reviews, accuracy matters more than speed; at
-millions of reviews the trade-off would be worth revisiting (see *Scaling*).
+millions of reviews the trade-off would be worth revisiting (see *Scaling & limitations*).
 The chosen model and thresholds live in `config/mood_rules.json`.
 Re-tagging all 4,000 reviews with it: 2,107 (53%) carry a mood, 0.71 tags per
 review, spread across all seven moods (cozy comfort 802, romantic 573,

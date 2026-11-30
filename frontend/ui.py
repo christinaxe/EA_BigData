@@ -19,6 +19,10 @@ SLIDER_TRACK = '[data-testid="stSlider"] div[style*="position: relative"][style*
 
 _CSS = f"""
 <style>
+/* Architecture diagrams at native size in a horizontally scrollable box. */
+.fm-diagram {{ overflow-x: auto; border: 1px solid #E3E7EC; border-radius: 0.5rem;
+    background: #FFFFFF; margin: 0.4rem 0 0.3rem 0; }}
+.fm-diagram img {{ display: block; max-width: none; }}
 .fm-subtitle {{ color: #5B6573; margin-top: -0.6rem; font-size: 0.98rem; }}
 .fm-rating {{ color: #1C2430; font-weight: 600; }}
 .fm-stars {{ color: {ORANGE}; letter-spacing: 1px; margin-right: 0.3rem; }}
@@ -61,8 +65,8 @@ def header() -> None:
     st.markdown(_CSS, unsafe_allow_html=True)
     st.title("FoodMood")
     st.markdown(
-        '<p class="fm-subtitle">Mood-based restaurant recommendations for Berlin. '
-        "A big-data architecture project (HWR Berlin): this demo serves a Berlin extract of "
+        '<p class="fm-subtitle">An end-to-end big-data architecture, demonstrated on a '
+        "mood-based restaurant recommender for Berlin. This demo serves a Berlin extract of "
         "1.07&nbsp;million processed TripAdvisor listings.</p>",
         unsafe_allow_html=True,
     )

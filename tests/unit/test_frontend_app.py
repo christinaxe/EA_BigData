@@ -148,8 +148,9 @@ def test_about_page_renders_all_sections(api):
     assert not at.exception
     text = rendered_text(at)
     for phrase in ["About the project", "The focus is the architecture", "1,083,397",
-                   "Why this dataset", "The rule set", "Design decisions", "At scale",
-                   "Synthetic reviews."]:
+                   "Course requirements", "Architecture decisions", "How a recommendation is made",
+                   "Why this dataset", "Why the reviews are synthetic", "The rule set",
+                   "At scale", "Synthetic reviews."]:
         assert phrase in text, phrase
     assert not EMOJI.findall(text)
 
