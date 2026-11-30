@@ -102,7 +102,7 @@ Solid flows run with `make quickstart`. Grey dashed flows are maintainer only.
   database role that can only read.
 - **Honest scale.** Spark runs in local mode and the object store is a single
   container. That's a development/demo setup; how each part would scale is in
-  [scaling](content/about/scaling.md).
+  [scaling & limitations](content/about/scaling_limitations.md).
 
 More detail: [architecture](content/about/architecture.md).
 
@@ -156,8 +156,8 @@ associations, not real guest sentiment, and the app labels every review as
 synthetic. With real reviews, **only the generation step** would be replaced;
 tagging, storage and ranking work the same way.
 
-Details: [synthetic reviews](content/about/synthetic_reviews.md),
-[NLP tagging](content/about/nlp.md).
+Details: [enrichment](content/about/enrichment.md),
+[model comparison](content/about/model_comparison.md).
 
 ---
 
@@ -309,14 +309,14 @@ requirements/   pinned lock files (generated from pyproject.toml)
 - [Regenerating the data](docs/regenerating-data.md): full dataset, sample,
   reviews, mood tags
 - Project write-up:
-  [overview](content/about/overview.md), [data](content/about/data.md),
-  [scope](content/about/scope.md),
-  [synthetic reviews](content/about/synthetic_reviews.md)
-  ([example prompt](content/about/example_review.md)),
-  [NLP tagging](content/about/nlp.md),
+  [overview](content/about/overview.md),
   [architecture](content/about/architecture.md),
-  [scaling](content/about/scaling.md),
-  [limitations](content/about/limitations.md)
+  [data and scope](content/about/data.md),
+  [enrichment](content/about/enrichment.md)
+  ([example prompt](content/about/example_review.md),
+  [model comparison](content/about/model_comparison.md)),
+  [scaling & limitations](content/about/scaling_limitations.md).
+  The same pages appear under *How it works* in the app.
 
 ## Data and acknowledgements
 
@@ -326,4 +326,4 @@ requirements/   pinned lock files (generated from pyproject.toml)
 - **Course:** *Enterprise Architecture for Big Data*, HWR Berlin (Berlin School
   of Economics and Law). Originally built together with two fellow students.
 
-<!-- Contact: LinkedIn / portfolio link -->
+**Author:** Christina Müller · [GitHub](https://github.com/christinaxe) · [LinkedIn](https://www.linkedin.com/in/christina-m%C3%BCller-9214a92aa/)

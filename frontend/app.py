@@ -15,7 +15,7 @@ st.set_page_config(page_title="FoodMood: mood-based restaurant recommendations",
 
 pages = [
     st.Page("demo.py", title="Demo", icon=":material/map:", default=True),
-    st.Page("about.py", title="About the project", icon=":material/info:", url_path="about"),
+    st.Page("about.py", title="How it works", icon=":material/info:", url_path="about"),
 ]
 navigation = st.navigation(pages, position="top")
 ui.header()

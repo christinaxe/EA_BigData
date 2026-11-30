@@ -79,13 +79,28 @@ def mood_explanation(data: dict) -> str:
     return text
 
 
-def search(answers: dict, location: dict, radius_km: int) -> None:
+def mood_chips_html(data: dict) -> str:
+    """The three highest mood scores as chips, e.g. 'Romantic 6 · Adventurous 4 · …'."""
+    scores = sorted((data.get("mood_scores") or {}).items(), key=lambda item: -item[1])[:3]
+    chips = "".join(
+        f'<span class="fm-chip">{ui.escape(q.MOOD_LABELS.get(mood, mood))} '
+        f"<b>{_number(points)}</b></span>" for mood, points in scores)
+    return f'<div class="fm-chips">{chips}</div>'
+
+
+def signals_text(data: dict) -> str:
+    """'Strongest signals: Occasion: Date night (+4), Meal: Dinner (+1).' or ''."""
+    return mood_explanation(data).partition(". ")[2] if data.get("mood_signals") else ""
+
+
+def search(answers: dict, location: dict, radius_km: int, example: bool = False) -> None:
     meals = sorted({m for meal in answers["q2_meal_time"] for m in q.MEAL_FILTER.get(meal, [])})
     payload = {"answers": answers, "lat": location["lat"], "lng": location["lng"],
                "radius_km": radius_km, "meals": meals}
     notice = st.empty()
-    with st.spinner("Finding restaurants. The free demo backend can take up to a minute "
-                    "to wake up."):
+    spinner = ("Loading an example search. " if example else "Finding restaurants. ") + \
+        "The free demo backend can take up to a minute to wake up."
+    with st.spinner(spinner):
         try:
             data = api_client.recommend(
                 API_URL, payload,
@@ -97,7 +112,8 @@ def search(answers: dict, location: dict, radius_km: int) -> None:
                      "awake now; please try again.")
             return
     notice.empty()
-    st.session_state.result = {"data": data, "location": location, "radius_km": radius_km}
+    st.session_state.result = {"data": data, "location": location, "radius_km": radius_km,
+                               "example": example}
 
 
 @st.cache_data(ttl=600, show_spinner=False)
@@ -184,7 +200,8 @@ def result_row(r: dict) -> None:
         text.markdown(
             f'<div class="fm-name">{r["rank"]}. {ui.escape(r["restaurant_name"])}</div>'
             f'<div>{ui.rating_html(r.get("avg_rating"), r.get("total_reviews_count"))}</div>'
-            f'<div class="fm-muted">{ui.escape(meta)}</div>{reason}',
+            f'<div class="fm-muted">{ui.escape(meta)}</div>{reason}'
+            f"{ui.score_breakdown_html(r)}",
             unsafe_allow_html=True)
         if action.button("Details", key=f"details_{r['restaurant_link']}"):
             details_dialog(r)
@@ -193,10 +210,18 @@ def result_row(r: dict) -> None:
 def results(result: dict) -> None:
     data, location = result["data"], result["location"]
     rows = data["results"]
+    if result.get("example"):
+        st.markdown('<p class="fm-note">Example search with the default answers. Change the '
+                    "answers or the starting point and press <b>Find restaurants</b>.</p>",
+                    unsafe_allow_html=True)
     st.subheader(f"{data.get('mood_label') or data['mood']} mood")
     if data.get("mood_scores"):
-        st.caption(ui.escape(mood_explanation(data)))
-    st.caption(RANKING_NOTE)
+        st.markdown(mood_chips_html(data), unsafe_allow_html=True)
+        if signals_text(data):
+            st.caption(ui.escape(signals_text(data)))
+    with st.expander("How is this ranked?"):
+        st.caption(RANKING_NOTE)
+        st.markdown(ui.score_legend_html(), unsafe_allow_html=True)
     if not rows:
         st.info("No restaurant matches all filters here. Try a larger radius, another budget "
                 "or fewer dietary restrictions.")
@@ -204,11 +229,10 @@ def results(result: dict) -> None:
         return
     st.markdown(f"{len(rows)} restaurants within {result['radius_km']} km of "
                 f"{ui.escape(location['name'])}, best match first.")
-    event = st.pydeck_chart(ui.results_map(rows, location), height=380, key="results_map",
-                            on_select="rerun", selection_mode="single-object")
-    st.caption("Numbers match the list below; the orange dot is the starting point. "
-               "Click a marker or a result for details.")
-    st.divider()
+    event = st.pydeck_chart(
+        ui.results_map(rows, location, result["radius_km"], st.session_state.get("opened_marker")),
+        height=380, key="results_map", on_select="rerun", selection_mode="single-object")
+    st.markdown(ui.map_legend_html(), unsafe_allow_html=True)
     picked = (event.selection.get("objects", {}).get("restaurants") or [None])[0] \
         if event and event.selection else None
     # Open the dialog once per new marker click, not on every later rerun.
@@ -220,22 +244,33 @@ def results(result: dict) -> None:
     st.caption(SCOPE_NOTE)
 
 
+HEADLINE = [("1.07M", "Restaurants processed"), ("24", "European countries"),
+            ("7,175", "Restaurants served in Berlin"), ("2,107", "Mood-tagged reviews")]
+st.subheader("The data platform in numbers")
+st.caption("The Spark pipeline cleans the full TripAdvisor dataset for Europe; this demo serves "
+           "the Berlin extract, enriched with synthetic reviews and NLP mood tags.")
+tiles = st.columns([1, 1, 1, 1, 1.15], vertical_alignment="center")
+for column, (value, label) in zip(tiles, HEADLINE, strict=False):
+    column.metric(label, value, border=True)
+with tiles[-1]:
+    if st.button("How it works", icon=":material/account_tree:", width="stretch"):
+        st.switch_page("about.py")
+    st.link_button("Source code", ui.REPO_URL, icon=":material/code:", width="stretch")
+st.divider()
+
 left, right = st.columns([1, 1.6], gap="large")
-with left:
+with left, st.container(key="fm_form"):
     st.subheader("Your mood")
-    st.caption("Pick one answer each. The answers are scored against seven moods; the "
-               "strongest one decides how ratings, cuisines and features are weighted.")
+    st.caption("Pick one answer each; they're scored against seven moods.")
     answers = {qid: question(qid) for qid in q.MOOD_QUESTIONS}
     st.divider()
     st.subheader("Filters")
-    st.caption("Pick any number. Restaurants must match these, and they also nudge the mood "
-               "(brunch towards social brunch, vegan towards health-conscious).")
+    st.caption("Pick any number. Restaurants must match them; they also nudge the mood.")
     answers = clean({**answers, **{qid: question(qid) for qid in q.FILTER_QUESTIONS}})
     missing = [q.QUESTIONS[qid][0] for qid in q.FILTER_QUESTIONS if not answers[qid]]
     st.divider()
     st.subheader("Where")
-    st.caption("Restaurants are found with a PostGIS radius query around this point. "
-               "Pick a place or look up any address in Berlin.")
+    st.caption("A PostGIS radius query around this point. Pick a place or any Berlin address.")
     location = location_picker()
     radius_km = st.slider("Radius (km)", 1, 10, 5)
     if missing:
@@ -244,6 +279,9 @@ with left:
     if st.button("Find restaurants", type="primary", width="stretch",
                  disabled=location is None or bool(missing)):
         search(answers, location, radius_km)
+    elif "result" not in st.session_state and location is not None and not missing:
+        # First visit: show an example right away. This also wakes the free backend.
+        search(answers, location, radius_km, example=True)
 
 with right:
     if st.session_state.get("result"):

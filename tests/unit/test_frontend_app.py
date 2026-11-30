@@ -62,6 +62,9 @@ def test_start_page_renders_without_marketing_or_emojis(api):
     assert "FoodMood" in text and "Find restaurants" in text
     assert "seven moods" in text and "PostGIS radius query" in text and "Hard filters" in text
     assert "Pick one answer each" in text and "Pick any number" in text
+    assert "Apache Spark cleans it" in text  # the header description
+    assert "The data platform in numbers" in text
+    assert "Christina Müller" in text  # byline and footer
     assert not EMOJI.findall(text)
     assert not [b for b in BANNED if b in text]
 
@@ -80,10 +83,33 @@ def test_search_shows_ranked_results(api):
     assert "Social brunch mood" in text
     assert "1. Cafe Einstern" in text and "2. Second Place" in text
     assert "Reviews read as social brunch" in text
-    assert "Mood scores: Social brunch 5 · Drinks &amp; vibes 3." in text
+    # Mood scores as chips, the strongest signals as a line below.
+    assert "Social brunch <b>5</b>" in text and "Drinks &amp; vibes <b>3</b>" in text
     assert ("Strongest signals: Meal: Breakfast / brunch (+3), Occasion: With friends (+2)."
             in text)
     assert not EMOJI.findall(text)
+
+
+def test_first_load_shows_an_example_search(api):
+    at = AppTest.from_file(APP, default_timeout=30).run()
+    assert not at.exception
+    assert len(api) == 1  # the example search ran once, with the default answers
+    assert api[0]["answers"]["q1_occasion"] == "date_night" and api[0]["radius_km"] == 5
+    text = rendered_text(at)
+    assert "Example search with the default answers" in text
+    assert "1. Cafe Einstern" in text
+    # The score breakdown: 1.1 = 0.9 + 0.1 + 0.1, so the zero distance part is left out.
+    assert ("Score 1.10 = rating 0.90 · cuisine/feature match +0.10 · mood in reviews +0.10"
+            "</div>" in text)
+    assert "Score parts:" in text  # the bar colours, in "How is this ranked?"
+    assert [m.label for m in at.metric] == ["Restaurants processed", "European countries",
+                                            "Restaurants served in Berlin",
+                                            "Mood-tagged reviews"]
+    assert "Local build" in text  # footer version outside Render
+    assert "https://github.com/christinaxe\"" in text  # author links, without a name
+    assert "linkedin.com/in/christina-m%C3%BCller-9214a92aa/" in text
+    at.run()
+    assert len(api) == 1  # not repeated on later reruns
 
 
 def find_button(at: AppTest):
@@ -96,11 +122,11 @@ def test_several_answers_per_question_are_sent(api):
     at.button_group(key="q6_dietary").set_value(["none", "vegan", "gluten_free"]).run()
     find_button(at).click().run()
     assert not at.exception
-    answers = api[0]["answers"]
+    answers = api[-1]["answers"]
     assert answers["q1_occasion"] == "date_night"  # single choice
     assert answers["q2_meal_time"] == ["dinner", "drinks_late"]
     assert answers["q6_dietary"] == ["vegan", "gluten_free"]  # "none" is dropped
-    assert api[0]["meals"] == ["After-hours", "Dinner", "Drinks"]
+    assert api[-1]["meals"] == ["After-hours", "Dinner", "Drinks"]
 
 
 def test_search_needs_an_answer_to_every_question(api):
@@ -147,9 +173,10 @@ def test_about_page_renders_all_sections(api):
     at.switch_page("about.py").run()
     assert not at.exception
     text = rendered_text(at)
-    for phrase in ["About the project", "The focus is the architecture", "1,083,397",
-                   "Why this dataset", "The rule set", "Design decisions", "At scale",
-                   "Synthetic reviews."]:
+    for phrase in ["How it works", "The focus is the architecture", "1,083,397",
+                   "Course requirements", "Architecture decisions", "How a recommendation is made",
+                   "Why this dataset", "Why the reviews are synthetic", "The rule set",
+                   "At scale", "Synthetic reviews."]:
         assert phrase in text, phrase
     assert not EMOJI.findall(text)
 
