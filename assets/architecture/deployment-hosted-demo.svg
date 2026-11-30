@@ -1,0 +1,386 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1570" viewBox="0 0 1920 1570" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif">
+<defs><marker id="dep" viewBox="0 0 12 12" refX="9" refY="6" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M2,2 L9,6 L2,10" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<rect x="0" y="0" width="1920" height="1570" fill="#FFFFFF"/>
+<polygon points="380,140 394,126 694,126 680,140" fill="#ECECEC" stroke="#1F1F1F" stroke-width="1" stroke-dasharray="5 4"/>
+<polygon points="680,140 694,126 694,711 680,725" fill="#DBDBDB" stroke="#1F1F1F" stroke-width="1" stroke-dasharray="5 4"/>
+<rect x="380" y="140" width="300" height="585" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1.3" stroke-dasharray="5 4"/>
+<text x="530.0" y="162.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="12" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">«device»</text>
+<text x="530.0" y="181.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="15" fill="#141414" text-anchor="middle" font-weight="bold" font-style="normal">Maintainer workstation</text>
+<text x="530.0" y="197.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="10.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">local machine or GitHub Codespaces</text>
+<polygon points="400,215 414,201 674,201 660,215" fill="#ECECEC" stroke="#1F1F1F" stroke-width="1" stroke-dasharray="5 4"/>
+<polygon points="660,215 674,201 674,628 660,642" fill="#DBDBDB" stroke="#1F1F1F" stroke-width="1" stroke-dasharray="5 4"/>
+<rect x="400" y="215" width="260" height="427" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1.3" stroke-dasharray="5 4"/>
+<text x="530.0" y="233.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">«executionEnvironment»</text>
+<text x="530.0" y="250.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="13.5" fill="#141414" text-anchor="middle" font-weight="bold" font-style="normal">Python 3.12 venv</text>
+<text x="530.0" y="265.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">maintainer only</text>
+<line x1="400" y1="273" x2="660" y2="273" stroke="#1F1F1F" stroke-width="0.8"/>
+<path d="M418,277 L631,277 L642,288 L642,317 L418,317 Z" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1"/>
+<path d="M631,277 L631,288 L642,288" fill="#E3E3E3" stroke="#1F1F1F" stroke-width="1"/>
+<text x="530.0" y="289.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">«artifact»</text>
+<text x="530.0" y="302.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11.5" fill="#141414" text-anchor="middle" font-weight="bold" font-style="normal">tripadvisor_…csv.gz</text>
+<text x="530.0" y="313.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="normal">data/raw · make ingest</text>
+<path d="M418,322 L631,322 L642,333 L642,362 L418,362 Z" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1"/>
+<path d="M631,322 L631,333 L642,333" fill="#E3E3E3" stroke="#1F1F1F" stroke-width="1"/>
+<text x="530.0" y="334.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">«artifact»</text>
+<text x="530.0" y="347.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11.5" fill="#141414" text-anchor="middle" font-weight="bold" font-style="normal">Databricks CLI</text>
+<text x="530.0" y="358.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="normal">profile foodmood · OAuth</text>
+<path d="M418,367 L631,367 L642,378 L642,407 L418,407 Z" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1"/>
+<path d="M631,367 L631,378 L642,378" fill="#E3E3E3" stroke="#1F1F1F" stroke-width="1"/>
+<text x="530.0" y="379.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">«artifact»</text>
+<text x="530.0" y="392.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11.5" fill="#141414" text-anchor="middle" font-weight="bold" font-style="normal">databricks.yml</text>
+<text x="530.0" y="403.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="normal">Asset Bundle: job, volumes, dashboard</text>
+<path d="M418,412 L631,412 L642,423 L642,452 L418,452 Z" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1"/>
+<path d="M631,412 L631,423 L642,423" fill="#E3E3E3" stroke="#1F1F1F" stroke-width="1"/>
+<text x="530.0" y="424.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">«artifact»</text>
+<text x="530.0" y="437.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11.5" fill="#141414" text-anchor="middle" font-weight="bold" font-style="normal">demo_db.py</text>
+<text x="530.0" y="448.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="normal">+ load_gold, seed_enrichment</text>
+<path d="M418,457 L631,457 L642,468 L642,497 L418,497 Z" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1"/>
+<path d="M631,457 L631,468 L642,468" fill="#E3E3E3" stroke="#1F1F1F" stroke-width="1"/>
+<text x="530.0" y="469.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">«artifact»</text>
+<text x="530.0" y="482.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11.5" fill="#141414" text-anchor="middle" font-weight="bold" font-style="normal">berlin_reviews.csv</text>
+<text x="530.0" y="493.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="normal">review + mood-tag seed</text>
+<path d="M418,502 L631,502 L642,513 L642,542 L418,542 Z" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1"/>
+<path d="M631,502 L631,513 L642,513" fill="#E3E3E3" stroke="#1F1F1F" stroke-width="1"/>
+<text x="530.0" y="514.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">«artifact»</text>
+<text x="530.0" y="527.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11.5" fill="#141414" text-anchor="middle" font-weight="bold" font-style="normal">gold_restaurants_berlin/</text>
+<text x="530.0" y="538.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="normal">data/gold · make databricks-pull</text>
+<path d="M418,547 L631,547 L642,558 L642,587 L418,587 Z" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1"/>
+<path d="M631,547 L631,558 L642,558" fill="#E3E3E3" stroke="#1F1F1F" stroke-width="1"/>
+<text x="530.0" y="559.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">«artifact»</text>
+<text x="530.0" y="572.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11.5" fill="#141414" text-anchor="middle" font-weight="bold" font-style="normal">e2e_check.py</text>
+<text x="530.0" y="583.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="normal">make demo-check</text>
+<path d="M418,592 L631,592 L642,603 L642,632 L418,632 Z" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1"/>
+<path d="M631,592 L631,603 L642,603" fill="#E3E3E3" stroke="#1F1F1F" stroke-width="1"/>
+<text x="530.0" y="604.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">«artifact»</text>
+<text x="530.0" y="617.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11.5" fill="#141414" text-anchor="middle" font-weight="bold" font-style="normal">.env</text>
+<text x="530.0" y="628.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="normal">DEMO_DATABASE_URL · never committed</text>
+<polygon points="40,215 54,201 304,201 290,215" fill="#ECECEC" stroke="#1F1F1F" stroke-width="1" stroke-dasharray="5 4"/>
+<polygon points="290,215 304,201 304,297 290,311" fill="#DBDBDB" stroke="#1F1F1F" stroke-width="1" stroke-dasharray="5 4"/>
+<rect x="40" y="215" width="250" height="96" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1.3" stroke-dasharray="5 4"/>
+<text x="165.0" y="241.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">«external system»</text>
+<text x="165.0" y="258.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="13.5" fill="#141414" text-anchor="middle" font-weight="bold" font-style="normal">Kaggle</text>
+<text x="165.0" y="274.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="10" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">TripAdvisor European Restaurants</text>
+<text x="165.0" y="288.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="10" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">CC0 · public dataset</text>
+<polygon points="1160,140 1174,126 1864,126 1850,140" fill="#ECECEC" stroke="#1F1F1F" stroke-width="1"/>
+<polygon points="1850,140 1864,126 1864,883 1850,897" fill="#DBDBDB" stroke="#1F1F1F" stroke-width="1"/>
+<rect x="1160" y="140" width="690" height="757" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1.3"/>
+<text x="1505.0" y="162.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="12" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">«device»</text>
+<text x="1505.0" y="181.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="15" fill="#141414" text-anchor="middle" font-weight="bold" font-style="normal">Databricks Free Edition</text>
+<text x="1505.0" y="197.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="10.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">serverless · Unity Catalog · deployed as Asset Bundle</text>
+<polygon points="1190,215 1204,201 1464,201 1450,215" fill="#ECECEC" stroke="#1F1F1F" stroke-width="1"/>
+<polygon points="1450,215 1464,201 1464,448 1450,462" fill="#DBDBDB" stroke="#1F1F1F" stroke-width="1"/>
+<rect x="1190" y="215" width="260" height="247" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1.3"/>
+<text x="1320.0" y="233.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">«executionEnvironment»</text>
+<text x="1320.0" y="250.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="13.5" fill="#141414" text-anchor="middle" font-weight="bold" font-style="normal">Serverless jobs compute</text>
+<text x="1320.0" y="265.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">Spark 4.2 · Python 3.11 · job foodmood-medallion</text>
+<line x1="1190" y1="273" x2="1450" y2="273" stroke="#1F1F1F" stroke-width="0.8"/>
+<path d="M1208,277 L1421,277 L1432,288 L1432,317 L1208,317 Z" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1"/>
+<path d="M1421,277 L1421,288 L1432,288" fill="#E3E3E3" stroke="#1F1F1F" stroke-width="1"/>
+<text x="1320.0" y="289.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">«artifact»</text>
+<text x="1320.0" y="302.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11.5" fill="#141414" text-anchor="middle" font-weight="bold" font-style="normal">medallion_job.py</text>
+<text x="1320.0" y="313.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="normal">--layer bronze · silver · gold · export · publish</text>
+<path d="M1208,322 L1421,322 L1432,333 L1432,362 L1208,362 Z" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1"/>
+<path d="M1421,322 L1421,333 L1432,333" fill="#E3E3E3" stroke="#1F1F1F" stroke-width="1"/>
+<text x="1320.0" y="334.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">«artifact»</text>
+<text x="1320.0" y="347.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11.5" fill="#141414" text-anchor="middle" font-weight="bold" font-style="normal">medallion.py</text>
+<text x="1320.0" y="358.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="normal">transformations, shared with local</text>
+<path d="M1208,367 L1421,367 L1432,378 L1432,407 L1208,407 Z" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1"/>
+<path d="M1421,367 L1421,378 L1432,378" fill="#E3E3E3" stroke="#1F1F1F" stroke-width="1"/>
+<text x="1320.0" y="379.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">«artifact»</text>
+<text x="1320.0" y="392.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11.5" fill="#141414" text-anchor="middle" font-weight="bold" font-style="normal">load_gold.py</text>
+<text x="1320.0" y="403.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="normal">publish task · psycopg2 COPY</text>
+<path d="M1208,412 L1421,412 L1432,423 L1432,452 L1208,452 Z" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1"/>
+<path d="M1421,412 L1421,423 L1432,423" fill="#E3E3E3" stroke="#1F1F1F" stroke-width="1"/>
+<text x="1320.0" y="424.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">«artifact»</text>
+<text x="1320.0" y="437.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11.5" fill="#141414" text-anchor="middle" font-weight="bold" font-style="normal">secret foodmood/demo_database_url</text>
+<text x="1320.0" y="448.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="normal">Neon owner URL</text>
+<polygon points="1560,215 1574,201 1834,201 1820,215" fill="#ECECEC" stroke="#1F1F1F" stroke-width="1"/>
+<polygon points="1820,215 1834,201 1834,358 1820,372" fill="#DBDBDB" stroke="#1F1F1F" stroke-width="1"/>
+<rect x="1560" y="215" width="260" height="157" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1.3"/>
+<text x="1690.0" y="233.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">«executionEnvironment»</text>
+<text x="1690.0" y="250.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="13.5" fill="#141414" text-anchor="middle" font-weight="bold" font-style="normal">Unity Catalog · raw</text>
+<text x="1690.0" y="265.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">workspace.foodmood</text>
+<line x1="1560" y1="273" x2="1820" y2="273" stroke="#1F1F1F" stroke-width="0.8"/>
+<path d="M1578,277 L1791,277 L1802,288 L1802,317 L1578,317 Z" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1"/>
+<path d="M1791,277 L1791,288 L1802,288" fill="#E3E3E3" stroke="#1F1F1F" stroke-width="1"/>
+<text x="1690.0" y="289.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">«artifact»</text>
+<text x="1690.0" y="302.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11.5" fill="#141414" text-anchor="middle" font-weight="bold" font-style="normal">volume raw</text>
+<text x="1690.0" y="313.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="normal">tripadvisor_…csv.gz (680 MB → ~100 MB)</text>
+<path d="M1578,322 L1791,322 L1802,333 L1802,362 L1578,362 Z" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1"/>
+<path d="M1791,322 L1791,333 L1802,333" fill="#E3E3E3" stroke="#1F1F1F" stroke-width="1"/>
+<text x="1690.0" y="334.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">«artifact»</text>
+<text x="1690.0" y="347.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11.5" fill="#141414" text-anchor="middle" font-weight="bold" font-style="normal">bronze_restaurants_raw</text>
+<text x="1690.0" y="358.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="normal">Delta table · as downloaded</text>
+<polygon points="1560,580 1574,566 1834,566 1820,580" fill="#ECECEC" stroke="#1F1F1F" stroke-width="1"/>
+<polygon points="1820,580 1834,566 1834,858 1820,872" fill="#DBDBDB" stroke="#1F1F1F" stroke-width="1"/>
+<rect x="1560" y="580" width="260" height="292" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1.3"/>
+<text x="1690.0" y="598.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">«executionEnvironment»</text>
+<text x="1690.0" y="615.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="13.5" fill="#141414" text-anchor="middle" font-weight="bold" font-style="normal">Unity Catalog · processed</text>
+<text x="1690.0" y="630.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">workspace.foodmood</text>
+<line x1="1560" y1="638" x2="1820" y2="638" stroke="#1F1F1F" stroke-width="0.8"/>
+<path d="M1578,642 L1791,642 L1802,653 L1802,682 L1578,682 Z" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1"/>
+<path d="M1791,642 L1791,653 L1802,653" fill="#E3E3E3" stroke="#1F1F1F" stroke-width="1"/>
+<text x="1690.0" y="654.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">«artifact»</text>
+<text x="1690.0" y="667.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11.5" fill="#141414" text-anchor="middle" font-weight="bold" font-style="normal">silver_restaurants</text>
+<text x="1690.0" y="678.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="normal">Delta · cleaned (1M rows)</text>
+<path d="M1578,687 L1791,687 L1802,698 L1802,727 L1578,727 Z" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1"/>
+<path d="M1791,687 L1791,698 L1802,698" fill="#E3E3E3" stroke="#1F1F1F" stroke-width="1"/>
+<text x="1690.0" y="699.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">«artifact»</text>
+<text x="1690.0" y="712.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11.5" fill="#141414" text-anchor="middle" font-weight="bold" font-style="normal">silver_quality_checks</text>
+<text x="1690.0" y="723.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="normal">fails the run on errors</text>
+<path d="M1578,732 L1791,732 L1802,743 L1802,772 L1578,772 Z" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1"/>
+<path d="M1791,732 L1791,743 L1802,743" fill="#E3E3E3" stroke="#1F1F1F" stroke-width="1"/>
+<text x="1690.0" y="744.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">«artifact»</text>
+<text x="1690.0" y="757.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11.5" fill="#141414" text-anchor="middle" font-weight="bold" font-style="normal">gold_restaurants_berlin</text>
+<text x="1690.0" y="768.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="normal">Delta · app schema</text>
+<path d="M1578,777 L1791,777 L1802,788 L1802,817 L1578,817 Z" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1"/>
+<path d="M1791,777 L1791,788 L1802,788" fill="#E3E3E3" stroke="#1F1F1F" stroke-width="1"/>
+<text x="1690.0" y="789.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">«artifact»</text>
+<text x="1690.0" y="802.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11.5" fill="#141414" text-anchor="middle" font-weight="bold" font-style="normal">gold_country_stats</text>
+<text x="1690.0" y="813.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="normal">Delta · dashboard</text>
+<path d="M1578,822 L1791,822 L1802,833 L1802,862 L1578,862 Z" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1"/>
+<path d="M1791,822 L1791,833 L1802,833" fill="#E3E3E3" stroke="#1F1F1F" stroke-width="1"/>
+<text x="1690.0" y="834.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">«artifact»</text>
+<text x="1690.0" y="847.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11.5" fill="#141414" text-anchor="middle" font-weight="bold" font-style="normal">volume exports</text>
+<text x="1690.0" y="858.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="normal">gold_restaurants_berlin CSV</text>
+<polygon points="1190,760 1204,746 1464,746 1450,760" fill="#ECECEC" stroke="#1F1F1F" stroke-width="1"/>
+<polygon points="1450,760 1464,746 1464,858 1450,872" fill="#DBDBDB" stroke="#1F1F1F" stroke-width="1"/>
+<rect x="1190" y="760" width="260" height="112" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1.3"/>
+<text x="1320.0" y="778.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">«executionEnvironment»</text>
+<text x="1320.0" y="795.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="13.5" fill="#141414" text-anchor="middle" font-weight="bold" font-style="normal">SQL Warehouse</text>
+<text x="1320.0" y="810.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">Serverless Starter Warehouse</text>
+<line x1="1190" y1="818" x2="1450" y2="818" stroke="#1F1F1F" stroke-width="0.8"/>
+<path d="M1208,822 L1421,822 L1432,833 L1432,862 L1208,862 Z" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1"/>
+<path d="M1421,822 L1421,833 L1432,833" fill="#E3E3E3" stroke="#1F1F1F" stroke-width="1"/>
+<text x="1320.0" y="834.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">«artifact»</text>
+<text x="1320.0" y="847.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11.5" fill="#141414" text-anchor="middle" font-weight="bold" font-style="normal">foodmood.lvdash.json</text>
+<text x="1320.0" y="858.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="normal">AI/BI dashboard</text>
+<polygon points="800,505 814,491 1114,491 1100,505" fill="#ECECEC" stroke="#1F1F1F" stroke-width="1"/>
+<polygon points="1100,505 1114,491 1114,881 1100,895" fill="#DBDBDB" stroke="#1F1F1F" stroke-width="1"/>
+<rect x="800" y="505" width="300" height="390" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1.3"/>
+<text x="950.0" y="527.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="12" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">«device»</text>
+<text x="950.0" y="546.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="15" fill="#141414" text-anchor="middle" font-weight="bold" font-style="normal">Neon</text>
+<text x="950.0" y="562.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="10.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">serverless PostgreSQL · free plan · scales to zero</text>
+<polygon points="820,580 834,566 1094,566 1080,580" fill="#ECECEC" stroke="#1F1F1F" stroke-width="1"/>
+<polygon points="1080,580 1094,566 1094,858 1080,872" fill="#DBDBDB" stroke="#1F1F1F" stroke-width="1"/>
+<rect x="820" y="580" width="260" height="292" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1.3"/>
+<text x="950.0" y="598.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">«executionEnvironment»</text>
+<text x="950.0" y="615.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="13.5" fill="#141414" text-anchor="middle" font-weight="bold" font-style="normal">PostgreSQL + PostGIS</text>
+<text x="950.0" y="630.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">demo database</text>
+<line x1="820" y1="638" x2="1080" y2="638" stroke="#1F1F1F" stroke-width="0.8"/>
+<path d="M838,642 L1051,642 L1062,653 L1062,682 L838,682 Z" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1"/>
+<path d="M1051,642 L1051,653 L1062,653" fill="#E3E3E3" stroke="#1F1F1F" stroke-width="1"/>
+<text x="950.0" y="654.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">«artifact»</text>
+<text x="950.0" y="667.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11.5" fill="#141414" text-anchor="middle" font-weight="bold" font-style="normal">schema.sql</text>
+<text x="950.0" y="678.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="normal">applied by demo_db.py</text>
+<path d="M838,687 L1051,687 L1062,698 L1062,727 L838,727 Z" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1"/>
+<path d="M1051,687 L1051,698 L1062,698" fill="#E3E3E3" stroke="#1F1F1F" stroke-width="1"/>
+<text x="950.0" y="699.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">«artifact»</text>
+<text x="950.0" y="712.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11.5" fill="#141414" text-anchor="middle" font-weight="bold" font-style="normal">restaurants</text>
+<text x="950.0" y="723.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="normal">gold export · geom + GiST index</text>
+<path d="M838,732 L1051,732 L1062,743 L1062,772 L838,772 Z" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1"/>
+<path d="M1051,732 L1051,743 L1062,743" fill="#E3E3E3" stroke="#1F1F1F" stroke-width="1"/>
+<text x="950.0" y="744.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">«artifact»</text>
+<text x="950.0" y="757.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11.5" fill="#141414" text-anchor="middle" font-weight="bold" font-style="normal">reviews</text>
+<text x="950.0" y="768.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="normal">seed · mood_tags TEXT[]</text>
+<path d="M838,777 L1051,777 L1062,788 L1062,817 L838,817 Z" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1"/>
+<path d="M1051,777 L1051,788 L1062,788" fill="#E3E3E3" stroke="#1F1F1F" stroke-width="1"/>
+<text x="950.0" y="789.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">«artifact»</text>
+<text x="950.0" y="802.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11.5" fill="#141414" text-anchor="middle" font-weight="bold" font-style="normal">restaurant_mood_tags (view)</text>
+<text x="950.0" y="813.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="normal">aggregated per restaurant</text>
+<path d="M838,822 L1051,822 L1062,833 L1062,862 L838,862 Z" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1"/>
+<path d="M1051,822 L1051,833 L1062,833" fill="#E3E3E3" stroke="#1F1F1F" stroke-width="1"/>
+<text x="950.0" y="834.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">«artifact»</text>
+<text x="950.0" y="847.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11.5" fill="#141414" text-anchor="middle" font-weight="bold" font-style="normal">role foodmood_api</text>
+<text x="950.0" y="858.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="normal">SELECT-only · used by the API</text>
+<polygon points="380,965 394,951 1339,951 1325,965" fill="#ECECEC" stroke="#1F1F1F" stroke-width="1"/>
+<polygon points="1325,965 1339,951 1339,1336 1325,1350" fill="#DBDBDB" stroke="#1F1F1F" stroke-width="1"/>
+<rect x="380" y="965" width="945" height="385" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1.3"/>
+<text x="852.5" y="987.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="12" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">«device»</text>
+<text x="852.5" y="1006.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="15" fill="#141414" text-anchor="middle" font-weight="bold" font-style="normal">Render</text>
+<text x="852.5" y="1022.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="10.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">PaaS · free plan · Frankfurt · services sleep after 15 min idle</text>
+<polygon points="410,1050 424,1036 684,1036 670,1050" fill="#ECECEC" stroke="#1F1F1F" stroke-width="1"/>
+<polygon points="670,1050 684,1036 684,1328 670,1342" fill="#DBDBDB" stroke="#1F1F1F" stroke-width="1"/>
+<rect x="410" y="1050" width="260" height="292" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1.3"/>
+<text x="540.0" y="1068.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">«executionEnvironment, container»</text>
+<text x="540.0" y="1085.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="13.5" fill="#141414" text-anchor="middle" font-weight="bold" font-style="normal">foodmood-app (Streamlit)</text>
+<text x="540.0" y="1100.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">web service · Docker · health /_stcore/health</text>
+<line x1="410" y1="1108" x2="670" y2="1108" stroke="#1F1F1F" stroke-width="0.8"/>
+<path d="M428,1112 L641,1112 L652,1123 L652,1152 L428,1152 Z" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1"/>
+<path d="M641,1112 L641,1123 L652,1123" fill="#E3E3E3" stroke="#1F1F1F" stroke-width="1"/>
+<text x="540.0" y="1124.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">«artifact»</text>
+<text x="540.0" y="1137.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11.5" fill="#141414" text-anchor="middle" font-weight="bold" font-style="normal">app.py</text>
+<text x="540.0" y="1148.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="normal">navigation</text>
+<path d="M428,1157 L641,1157 L652,1168 L652,1197 L428,1197 Z" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1"/>
+<path d="M641,1157 L641,1168 L652,1168" fill="#E3E3E3" stroke="#1F1F1F" stroke-width="1"/>
+<text x="540.0" y="1169.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">«artifact»</text>
+<text x="540.0" y="1182.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11.5" fill="#141414" text-anchor="middle" font-weight="bold" font-style="normal">demo.py / about.py</text>
+<text x="540.0" y="1193.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="normal">pages</text>
+<path d="M428,1202 L641,1202 L652,1213 L652,1242 L428,1242 Z" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1"/>
+<path d="M641,1202 L641,1213 L652,1213" fill="#E3E3E3" stroke="#1F1F1F" stroke-width="1"/>
+<text x="540.0" y="1214.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">«artifact»</text>
+<text x="540.0" y="1227.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11.5" fill="#141414" text-anchor="middle" font-weight="bold" font-style="normal">ui.py / questions.py</text>
+<text x="540.0" y="1238.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="normal">map + display labels</text>
+<path d="M428,1247 L641,1247 L652,1258 L652,1287 L428,1287 Z" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1"/>
+<path d="M641,1247 L641,1258 L652,1258" fill="#E3E3E3" stroke="#1F1F1F" stroke-width="1"/>
+<text x="540.0" y="1259.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">«artifact»</text>
+<text x="540.0" y="1272.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11.5" fill="#141414" text-anchor="middle" font-weight="bold" font-style="normal">api_client.py</text>
+<text x="540.0" y="1283.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="normal">HTTPS → API_URL · 90 s timeout, 1 retry</text>
+<path d="M428,1292 L641,1292 L652,1303 L652,1332 L428,1332 Z" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1"/>
+<path d="M641,1292 L641,1303 L652,1303" fill="#E3E3E3" stroke="#1F1F1F" stroke-width="1"/>
+<text x="540.0" y="1304.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">«artifact»</text>
+<text x="540.0" y="1317.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11.5" fill="#141414" text-anchor="middle" font-weight="bold" font-style="normal">content/about/*.md</text>
+<text x="540.0" y="1328.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="normal">rendered by the About page</text>
+<polygon points="820,1050 834,1036 1314,1036 1300,1050" fill="#ECECEC" stroke="#1F1F1F" stroke-width="1"/>
+<polygon points="1300,1050 1314,1036 1314,1283 1300,1297" fill="#DBDBDB" stroke="#1F1F1F" stroke-width="1"/>
+<rect x="820" y="1050" width="480" height="247" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1.3"/>
+<text x="1060.0" y="1068.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">«executionEnvironment, container»</text>
+<text x="1060.0" y="1085.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="13.5" fill="#141414" text-anchor="middle" font-weight="bold" font-style="normal">foodmood-api (FastAPI)</text>
+<text x="1060.0" y="1100.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">web service · Docker · health /health</text>
+<line x1="820" y1="1108" x2="1300" y2="1108" stroke="#1F1F1F" stroke-width="0.8"/>
+<path d="M838,1112 L1041,1112 L1052,1123 L1052,1152 L838,1152 Z" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1"/>
+<path d="M1041,1112 L1041,1123 L1052,1123" fill="#E3E3E3" stroke="#1F1F1F" stroke-width="1"/>
+<text x="945.0" y="1124.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">«artifact»</text>
+<text x="945.0" y="1137.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11.5" fill="#141414" text-anchor="middle" font-weight="bold" font-style="normal">main.py</text>
+<text x="945.0" y="1148.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="normal">/recommend · /geocode · /restaurants/{id}</text>
+<path d="M838,1157 L1041,1157 L1052,1168 L1052,1197 L838,1197 Z" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1"/>
+<path d="M1041,1157 L1041,1168 L1052,1168" fill="#E3E3E3" stroke="#1F1F1F" stroke-width="1"/>
+<text x="945.0" y="1169.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">«artifact»</text>
+<text x="945.0" y="1182.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11.5" fill="#141414" text-anchor="middle" font-weight="bold" font-style="normal">mood_mapper.py</text>
+<text x="945.0" y="1193.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="normal">Stage 1 · mood mapping</text>
+<path d="M838,1202 L1041,1202 L1052,1213 L1052,1242 L838,1242 Z" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1"/>
+<path d="M1041,1202 L1041,1213 L1052,1213" fill="#E3E3E3" stroke="#1F1F1F" stroke-width="1"/>
+<text x="945.0" y="1214.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">«artifact»</text>
+<text x="945.0" y="1227.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11.5" fill="#141414" text-anchor="middle" font-weight="bold" font-style="normal">recommender.py</text>
+<text x="945.0" y="1238.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="normal">Stage 2 · filter + rank</text>
+<path d="M838,1247 L1041,1247 L1052,1258 L1052,1287 L838,1287 Z" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1"/>
+<path d="M1041,1247 L1041,1258 L1052,1258" fill="#E3E3E3" stroke="#1F1F1F" stroke-width="1"/>
+<text x="945.0" y="1259.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">«artifact»</text>
+<text x="945.0" y="1272.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11.5" fill="#141414" text-anchor="middle" font-weight="bold" font-style="normal">restaurants.py</text>
+<text x="945.0" y="1283.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="normal">restaurant detail + reviews</text>
+<path d="M1068,1112 L1271,1112 L1282,1123 L1282,1152 L1068,1152 Z" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1"/>
+<path d="M1271,1112 L1271,1123 L1282,1123" fill="#E3E3E3" stroke="#1F1F1F" stroke-width="1"/>
+<text x="1175.0" y="1124.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">«artifact»</text>
+<text x="1175.0" y="1137.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11.5" fill="#141414" text-anchor="middle" font-weight="bold" font-style="normal">geocode.py</text>
+<text x="1175.0" y="1148.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="normal">Nominatim client · throttled, cached</text>
+<path d="M1068,1157 L1271,1157 L1282,1168 L1282,1197 L1068,1197 Z" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1"/>
+<path d="M1271,1157 L1271,1168 L1282,1168" fill="#E3E3E3" stroke="#1F1F1F" stroke-width="1"/>
+<text x="1175.0" y="1169.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">«artifact»</text>
+<text x="1175.0" y="1182.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11.5" fill="#141414" text-anchor="middle" font-weight="bold" font-style="normal">db.py</text>
+<text x="1175.0" y="1193.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="normal">DATABASE_URL = read-only role</text>
+<path d="M1068,1202 L1271,1202 L1282,1213 L1282,1242 L1068,1242 Z" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1"/>
+<path d="M1271,1202 L1271,1213 L1282,1213" fill="#E3E3E3" stroke="#1F1F1F" stroke-width="1"/>
+<text x="1175.0" y="1214.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">«artifact»</text>
+<text x="1175.0" y="1227.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11.5" fill="#141414" text-anchor="middle" font-weight="bold" font-style="normal">mood_rules.json</text>
+<text x="1175.0" y="1238.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="normal">Stage-1 config · read in-process</text>
+<polygon points="40,1050 54,1036 304,1036 290,1050" fill="#ECECEC" stroke="#1F1F1F" stroke-width="1"/>
+<polygon points="290,1050 304,1036 304,1132 290,1146" fill="#DBDBDB" stroke="#1F1F1F" stroke-width="1"/>
+<rect x="40" y="1050" width="250" height="96" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1.3"/>
+<text x="165.0" y="1083.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">«device»</text>
+<text x="165.0" y="1100.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="13.5" fill="#141414" text-anchor="middle" font-weight="bold" font-style="normal">User Browser</text>
+<text x="165.0" y="1116.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="10" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">web client</text>
+<polygon points="40,1210 54,1196 304,1196 290,1210" fill="#ECECEC" stroke="#1F1F1F" stroke-width="1"/>
+<polygon points="290,1210 304,1196 304,1292 290,1306" fill="#DBDBDB" stroke="#1F1F1F" stroke-width="1"/>
+<rect x="40" y="1210" width="250" height="96" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1.3"/>
+<text x="165.0" y="1243.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">«external system»</text>
+<text x="165.0" y="1260.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="13.5" fill="#141414" text-anchor="middle" font-weight="bold" font-style="normal">CARTO basemap tiles</text>
+<text x="165.0" y="1276.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="10" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">pydeck map_style="light"</text>
+<polygon points="1480,1050 1494,1036 1744,1036 1730,1050" fill="#ECECEC" stroke="#1F1F1F" stroke-width="1"/>
+<polygon points="1730,1050 1744,1036 1744,1132 1730,1146" fill="#DBDBDB" stroke="#1F1F1F" stroke-width="1"/>
+<rect x="1480" y="1050" width="250" height="96" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1.3"/>
+<text x="1605.0" y="1083.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">«external system»</text>
+<text x="1605.0" y="1100.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="13.5" fill="#141414" text-anchor="middle" font-weight="bold" font-style="normal">OpenStreetMap Nominatim</text>
+<text x="1605.0" y="1116.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="10" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">address geocoding</text>
+<polygon points="1480,1200 1494,1186 1744,1186 1730,1200" fill="#ECECEC" stroke="#1F1F1F" stroke-width="1"/>
+<polygon points="1730,1200 1744,1186 1744,1343 1730,1357" fill="#DBDBDB" stroke="#1F1F1F" stroke-width="1"/>
+<rect x="1480" y="1200" width="250" height="157" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1.3"/>
+<text x="1605.0" y="1218.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">«external system»</text>
+<text x="1605.0" y="1235.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="13.5" fill="#141414" text-anchor="middle" font-weight="bold" font-style="normal">GitHub repository</text>
+<text x="1605.0" y="1250.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">main branch</text>
+<line x1="1480" y1="1258" x2="1730" y2="1258" stroke="#1F1F1F" stroke-width="0.8"/>
+<path d="M1498,1262 L1701,1262 L1712,1273 L1712,1302 L1498,1302 Z" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1"/>
+<path d="M1701,1262 L1701,1273 L1712,1273" fill="#E3E3E3" stroke="#1F1F1F" stroke-width="1"/>
+<text x="1605.0" y="1274.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">«artifact»</text>
+<text x="1605.0" y="1287.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11.5" fill="#141414" text-anchor="middle" font-weight="bold" font-style="normal">render.yaml</text>
+<text x="1605.0" y="1298.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="normal">Render blueprint (IaC)</text>
+<path d="M1498,1307 L1701,1307 L1712,1318 L1712,1347 L1498,1347 Z" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1"/>
+<path d="M1701,1307 L1701,1318 L1712,1318" fill="#E3E3E3" stroke="#1F1F1F" stroke-width="1"/>
+<text x="1605.0" y="1319.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">«artifact»</text>
+<text x="1605.0" y="1332.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11.5" fill="#141414" text-anchor="middle" font-weight="bold" font-style="normal">infra/app.Dockerfile</text>
+<text x="1605.0" y="1343.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="normal">shared foodmood-app image</text>
+<polyline points="400,263 290,263" fill="none" stroke="#1F1F1F" stroke-width="1.4" stroke-dasharray="6 5" marker-end="url(#dep)"/>
+<rect x="311.4" y="245.0" width="81.2" height="36.0" rx="2" fill="#FFFFFF" stroke="#CFCFCF" stroke-width="0.8"/>
+<text x="352.0" y="262.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="10.5" fill="#141414" text-anchor="middle" font-weight="normal" font-style="italic">«HTTPS» :443</text>
+<text x="352.0" y="276.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="10.5" fill="#141414" text-anchor="middle" font-weight="normal" font-style="normal">one-time</text>
+<polyline points="660,300 1160,300" fill="none" stroke="#1F1F1F" stroke-width="1.4"/>
+<rect x="770.0" y="282.0" width="294.0" height="36.0" rx="2" fill="#FFFFFF" stroke="#CFCFCF" stroke-width="0.8"/>
+<text x="917.0" y="299.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="10.5" fill="#141414" text-anchor="middle" font-weight="normal" font-style="italic">«HTTPS» :443</text>
+<text x="917.0" y="313.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="10.5" fill="#141414" text-anchor="middle" font-weight="normal" font-style="normal">Databricks CLI: bundle deploy · fs cp · bundle run</text>
+<polyline points="660,650 820,650" fill="none" stroke="#1F1F1F" stroke-width="1.4"/>
+<rect x="689.6" y="632.0" width="114.8" height="36.0" rx="2" fill="#FFFFFF" stroke="#CFCFCF" stroke-width="0.8"/>
+<text x="747.0" y="649.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="10.5" fill="#141414" text-anchor="middle" font-weight="normal" font-style="italic">«SQL/TLS» :5432</text>
+<text x="747.0" y="663.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="10.5" fill="#141414" text-anchor="middle" font-weight="normal" font-style="normal">demo_db.py (owner)</text>
+<polyline points="530,642 530,965" fill="none" stroke="#1F1F1F" stroke-width="1.4"/>
+<rect x="481.0" y="832.0" width="98.0" height="36.0" rx="2" fill="#FFFFFF" stroke="#CFCFCF" stroke-width="0.8"/>
+<text x="530.0" y="849.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="10.5" fill="#141414" text-anchor="middle" font-weight="normal" font-style="italic">«HTTPS» :443</text>
+<text x="530.0" y="863.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="10.5" fill="#141414" text-anchor="middle" font-weight="normal" font-style="normal">make demo-check</text>
+<polyline points="1450,295 1560,295" fill="none" stroke="#1F1F1F" stroke-width="1.4"/>
+<rect x="1474.2" y="277.0" width="75.6" height="36.0" rx="2" fill="#FFFFFF" stroke="#CFCFCF" stroke-width="0.8"/>
+<text x="1512.0" y="294.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="10.5" fill="#141414" text-anchor="middle" font-weight="normal" font-style="italic">«Spark I/O»</text>
+<text x="1512.0" y="308.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="10.5" fill="#141414" text-anchor="middle" font-weight="normal" font-style="normal">bronze</text>
+<polyline points="1450,420 1512.0,420 1512.0,620 1560,620" fill="none" stroke="#1F1F1F" stroke-width="1.4"/>
+<rect x="1443.4" y="502.0" width="137.2" height="36.0" rx="2" fill="#FFFFFF" stroke="#CFCFCF" stroke-width="0.8"/>
+<text x="1512.0" y="519.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="10.5" fill="#141414" text-anchor="middle" font-weight="normal" font-style="italic">«Spark I/O»</text>
+<text x="1512.0" y="533.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="10.5" fill="#141414" text-anchor="middle" font-weight="normal" font-style="normal">silver · gold · export</text>
+<polyline points="1240,462 1240,700 1080,700" fill="none" stroke="#1F1F1F" stroke-width="1.4"/>
+<rect x="1199.8" y="563.0" width="120.4" height="36.0" rx="2" fill="#FFFFFF" stroke="#CFCFCF" stroke-width="0.8"/>
+<text x="1260.0" y="580.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="10.5" fill="#141414" text-anchor="middle" font-weight="normal" font-style="italic">«SQL/TLS» :5432</text>
+<text x="1260.0" y="594.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="10.5" fill="#141414" text-anchor="middle" font-weight="normal" font-style="normal">publish (owner URL)</text>
+<polyline points="1450,830 1560,830" fill="none" stroke="#1F1F1F" stroke-width="1.4"/>
+<rect x="1491.0" y="819.0" width="42.0" height="22.0" rx="2" fill="#FFFFFF" stroke="#CFCFCF" stroke-width="0.8"/>
+<text x="1512.0" y="836.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="10.5" fill="#141414" text-anchor="middle" font-weight="normal" font-style="italic">«SQL»</text>
+<polyline points="1040,872 1040,1050" fill="none" stroke="#1F1F1F" stroke-width="1.4"/>
+<rect x="951.8" y="907.0" width="176.4" height="36.0" rx="2" fill="#FFFFFF" stroke="#CFCFCF" stroke-width="0.8"/>
+<text x="1040.0" y="924.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="10.5" fill="#141414" text-anchor="middle" font-weight="normal" font-style="italic">«SQL/TLS» :5432</text>
+<text x="1040.0" y="938.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="10.5" fill="#141414" text-anchor="middle" font-weight="normal" font-style="normal">role foodmood_api (read-only)</text>
+<polyline points="290,1098 410,1098" fill="none" stroke="#1F1F1F" stroke-width="1.4"/>
+<rect x="316.4" y="1087.0" width="81.2" height="22.0" rx="2" fill="#FFFFFF" stroke="#CFCFCF" stroke-width="0.8"/>
+<text x="357.0" y="1104.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="10.5" fill="#141414" text-anchor="middle" font-weight="normal" font-style="italic">«HTTPS» :443</text>
+<polyline points="165,1146 165,1210" fill="none" stroke="#1F1F1F" stroke-width="1.4"/>
+<rect x="124.4" y="1164.0" width="81.2" height="22.0" rx="2" fill="#FFFFFF" stroke="#CFCFCF" stroke-width="0.8"/>
+<text x="165.0" y="1181.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="10.5" fill="#141414" text-anchor="middle" font-weight="normal" font-style="italic">«HTTPS» :443</text>
+<polyline points="820,1150 670,1150" fill="none" stroke="#1F1F1F" stroke-width="1.4"/>
+<rect x="711.4" y="1132.0" width="81.2" height="36.0" rx="2" fill="#FFFFFF" stroke="#CFCFCF" stroke-width="0.8"/>
+<text x="752.0" y="1149.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="10.5" fill="#141414" text-anchor="middle" font-weight="normal" font-style="italic">«HTTPS» :443</text>
+<text x="752.0" y="1163.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="10.5" fill="#141414" text-anchor="middle" font-weight="normal" font-style="normal">API_URL</text>
+<polyline points="1300,1098 1480,1098" fill="none" stroke="#1F1F1F" stroke-width="1.4"/>
+<rect x="1368.9" y="1080.0" width="81.2" height="36.0" rx="2" fill="#FFFFFF" stroke="#CFCFCF" stroke-width="0.8"/>
+<text x="1409.5" y="1097.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="10.5" fill="#141414" text-anchor="middle" font-weight="normal" font-style="italic">«HTTPS» :443</text>
+<text x="1409.5" y="1111.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="10.5" fill="#141414" text-anchor="middle" font-weight="normal" font-style="normal">GET /geocode</text>
+<polyline points="1480,1280 1325,1280" fill="none" stroke="#1F1F1F" stroke-width="1.4" stroke-dasharray="6 5" marker-end="url(#dep)"/>
+<rect x="1366.1" y="1262.0" width="86.8" height="36.0" rx="2" fill="#FFFFFF" stroke="#CFCFCF" stroke-width="0.8"/>
+<text x="1409.5" y="1279.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="10.5" fill="#141414" text-anchor="middle" font-weight="normal" font-style="italic">«deploy»</text>
+<text x="1409.5" y="1293.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="10.5" fill="#141414" text-anchor="middle" font-weight="normal" font-style="normal">on every push</text>
+<rect x="40" y="1415" width="1840" height="130" rx="6" fill="#FCFCFC" stroke="#CFCFCF" stroke-width="1"/>
+<text x="56.0" y="1437.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="13" fill="#1B1B1B" text-anchor="start" font-weight="bold" font-style="normal">Notation</text>
+<polygon points="70,1471 84,1457 150,1457 136,1471" fill="#ECECEC" stroke="#1F1F1F" stroke-width="1"/>
+<polygon points="136,1471 150,1457 150,1487 136,1501" fill="#DBDBDB" stroke="#1F1F1F" stroke-width="1"/>
+<rect x="70" y="1471" width="66" height="30" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1.3"/>
+<text x="168.0" y="1479.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11.5" fill="#141414" text-anchor="start" font-weight="normal" font-style="normal">«device» / «executionEnvironment» / «external system» node</text>
+<text x="168.0" y="1495.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="10" fill="#565656" text-anchor="start" font-weight="normal" font-style="italic">3-D box; nodes may nest within nodes</text>
+<path d="M680,1471 L734,1471 L746,1483 L746,1501 L680,1501 Z" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1"/>
+<path d="M734,1471 L734,1483 L746,1483" fill="#E3E3E3" stroke="#1F1F1F" stroke-width="1"/>
+<text x="776.0" y="1479.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11.5" fill="#141414" text-anchor="start" font-weight="normal" font-style="normal">«artifact»  deployed file / table / secret</text>
+<text x="776.0" y="1495.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="10" fill="#565656" text-anchor="start" font-weight="normal" font-style="italic">folded-corner document icon</text>
+<polygon points="1180,1471 1194,1457 1260,1457 1246,1471" fill="#ECECEC" stroke="#1F1F1F" stroke-width="1" stroke-dasharray="5 4"/>
+<polygon points="1246,1471 1260,1457 1260,1487 1246,1501" fill="#DBDBDB" stroke="#1F1F1F" stroke-width="1" stroke-dasharray="5 4"/>
+<rect x="1180" y="1471" width="66" height="30" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1.3" stroke-dasharray="5 4"/>
+<text x="1278.0" y="1479.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11.5" fill="#141414" text-anchor="start" font-weight="normal" font-style="normal">dashed node  maintainer only</text>
+<text x="1278.0" y="1495.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="10" fill="#565656" text-anchor="start" font-weight="normal" font-style="italic">not reachable by demo users</text>
+<line x1="70" y1="1519" x2="132" y2="1519" stroke="#1F1F1F" stroke-width="1.4"/>
+<text x="142.0" y="1523.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11" fill="#141414" text-anchor="start" font-weight="normal" font-style="normal">communication path  «protocol» :port  (solid, no arrowhead)</text>
+<line x1="680" y1="1519" x2="736" y2="1519" stroke="#1F1F1F" stroke-width="1.4" stroke-dasharray="6 5" marker-end="url(#dep)"/>
+<text x="776.0" y="1523.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11" fill="#141414" text-anchor="start" font-weight="normal" font-style="normal">dependency  «deploy» / «use»  (dashed, open arrow)</text>
+<text x="1180.0" y="1523.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11" fill="#141414" text-anchor="start" font-weight="normal" font-style="normal">«executionEnvironment, container»  Docker container</text>
+<text x="1180.0" y="1537.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="10" fill="#565656" text-anchor="start" font-weight="normal" font-style="italic">subtitle: service type · runtime · health check</text>
+</svg>
