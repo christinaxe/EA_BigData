@@ -316,7 +316,7 @@ requirements/   pinned lock files (generated from pyproject.toml)
   ([example prompt](content/about/example_review.md),
   [model comparison](content/about/model_comparison.md)),
   [scaling & limitations](content/about/scaling_limitations.md).
-  The same pages appear under *About the project* in the app.
+  The same pages appear under *How it works* in the app.
 
 ## Data and acknowledgements
 
@@ -326,4 +326,4 @@ requirements/   pinned lock files (generated from pyproject.toml)
 - **Course:** *Enterprise Architecture for Big Data*, HWR Berlin (Berlin School
   of Economics and Law). Originally built together with two fellow students.
 
-<!-- Contact: LinkedIn / portfolio link -->
+**Author:** Christina Müller · [GitHub](https://github.com/christinaxe) · [LinkedIn](https://www.linkedin.com/in/christina-m%C3%BCller-9214a92aa/)

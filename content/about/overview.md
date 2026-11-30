@@ -68,3 +68,5 @@ After the course I took the project over and reworked it on my own:
 - added unit, integration and Spark tests, and CI with an end-to-end job
 - reworked the application: explanations, address search, restaurant details
   and this page
+
+Author: Christina Müller · [GitHub](https://github.com/christinaxe) · [LinkedIn](https://www.linkedin.com/in/christina-m%C3%BCller-9214a92aa/)
