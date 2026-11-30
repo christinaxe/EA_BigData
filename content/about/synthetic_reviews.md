@@ -7,6 +7,12 @@ reviews from a fixed rule set**, using only facts from the dataset. The
 generation step is a regular, re-runnable stage of the pipeline
 (`pipeline/review_generator.py`, `pipeline/prompt_builder.py`).
 
+This is a deliberate design choice. The synthetic reviews give the
+architecture a second data source and a complete enrichment flow (review text
+→ mood tags → ranking signal), which proves the data flow works in practice. In
+a production system, real reviews would replace **only this generation step**;
+tagging, storage and ranking would stay the same.
+
 **The rule set**
 
 | Step | Rule |
