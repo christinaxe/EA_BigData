@@ -28,8 +28,8 @@ def section(name: str) -> None:
 
 
 def diagram(filename: str, caption: str) -> None:
-    """An SVG diagram at its native size in a horizontally scrollable box, so its text
-    stays readable, with a link to the full-size file on GitHub."""
+    """An SVG diagram scaled to the full content width, with a link to the full-size file
+    on GitHub."""
     path = DIAGRAMS / filename
     if not path.exists():
         st.caption(f"Diagram not available: {filename}")
@@ -40,11 +40,11 @@ def diagram(filename: str, caption: str) -> None:
         f'alt="{ui.escape(caption)}"></div>',
         unsafe_allow_html=True,
     )
-    st.caption(f"{caption}. Scroll sideways to see all of it, or "
-               f"[open it full size]({ui.REPO_URL}/blob/main/assets/architecture/{filename}).")
+    st.caption(f"{caption}. "
+               f"[Open it full size]({ui.REPO_URL}/blob/main/assets/architecture/{filename}).")
 
 
-st.header("About the project")
+st.header("How it works")
 tabs = st.tabs(["Overview", "Architecture", "Data", "Enrichment", "Scaling & limitations"])
 
 with tabs[0]:
