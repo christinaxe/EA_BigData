@@ -15,11 +15,11 @@ CONTENT = ROOT / "content" / "about"
 DIAGRAMS = ROOT / "assets" / "architecture"
 TAGGER_RESULTS = ROOT / "evaluation" / "tagger_results.md"
 
-DEPLOYMENTS = {
+DEPLOYMENTS = {  # the first entry is shown by default
+    "Project (local stack)": ("deployment.svg",
+                              "Deployment of the project: Docker containers on one host"),
     "This demo (hosted)": ("deployment-hosted-demo.svg",
                            "Deployment of this hosted demo: Render, Neon and Databricks"),
-    "Local stack": ("deployment.svg",
-                    "Deployment of the local stack: Docker containers on one host"),
 }
 
 
@@ -58,9 +58,9 @@ with tabs[1]:
     diagram("data-flow.svg", "Data flow diagram (Level 1)")
 
     st.markdown("#### Deployment")
-    choice = st.segmented_control("Deployment", list(DEPLOYMENTS), default="This demo (hosted)",
+    choice = st.segmented_control("Deployment", list(DEPLOYMENTS), default=next(iter(DEPLOYMENTS)),
                                   key="deployment_view", label_visibility="collapsed")
-    diagram(*DEPLOYMENTS[choice or "This demo (hosted)"])
+    diagram(*DEPLOYMENTS[choice or next(iter(DEPLOYMENTS))])
 
     section("architecture")
 
