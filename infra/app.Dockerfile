@@ -17,3 +17,4 @@ COPY config/ config/
 COPY .streamlit/ .streamlit/
 COPY content/ content/
 COPY evaluation/ evaluation/
+COPY assets/architecture/ assets/architecture/
