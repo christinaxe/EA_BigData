@@ -4,6 +4,7 @@ import re
 from pathlib import Path
 
 import pytest
+import streamlit as st
 from streamlit.testing.v1 import AppTest
 
 import api_client
@@ -28,9 +29,20 @@ RESULT = {
 }
 
 
+SAMPLE = {
+    "restaurants": [{"restaurant_link": "g1", "restaurant_name": "Cafe Einstern",
+                     "city": None, "avg_rating": 4.5}],
+    "reviews": [{"restaurant_link": "g1", "restaurant_name": "Cafe Einstern",
+                 "generated_review": "Lovely breakfast.", "tone_bucket": "positive",
+                 "mood_tags": ["brunch_social"]}],
+}
+
+
 @pytest.fixture
 def api(monkeypatch):
     calls = []
+    st.cache_data.clear()  # the app caches the excerpt and details between runs
+    monkeypatch.setattr(api_client, "sample", lambda url, **kw: SAMPLE)
 
     def recommend(api_url, payload, **kwargs):
         calls.append(payload)
@@ -110,6 +122,37 @@ def test_first_load_shows_an_example_search(api):
     assert "linkedin.com/in/christina-m%C3%BCller-9214a92aa/" in text
     at.run()
     assert len(api) == 1  # not repeated on later reruns
+
+
+def test_shows_the_first_rows_of_the_database(api):
+    at = AppTest.from_file(APP, default_timeout=30).run()
+    assert not at.exception
+    assert [e.label for e in at.expander if "A look at the data" in e.label] == [
+        "A look at the data: first 10 rows of the demo database"]
+    tables = [d.value for d in at.dataframe]
+    assert [list(t.columns)[:2] for t in tables] == [["restaurant_link", "restaurant_name"]] * 2
+    assert tables[1]["generated_review"].tolist() == ["Lovely breakfast."]
+
+
+def test_data_excerpt_failure_leaves_the_page_working(api, monkeypatch):
+    def broken(url, **kwargs):
+        raise api_client.BackendUnavailable("HTTP 503")
+
+    monkeypatch.setattr(api_client, "sample", broken)
+    at = AppTest.from_file(APP, default_timeout=30).run()
+    assert not at.exception
+    text = rendered_text(at)
+    assert "The data excerpt couldn't be loaded" in text
+    assert "1. Cafe Einstern" in text and not at.dataframe
+
+
+def test_browser_wakes_only_a_public_backend():
+    import ui
+
+    assert 'src="https://api.example.com/health"' in ui.wake_backend_html(
+        "https://api.example.com/")
+    assert ui.wake_backend_html("http://backend:8000") == ""
+    assert ui.wake_backend_html("") == ""
 
 
 def find_button(at: AppTest):
