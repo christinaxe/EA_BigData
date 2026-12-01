@@ -16,9 +16,10 @@ def test_readme_tables_are_up_to_date():
 
 def test_updating_keeps_the_text_between_the_blocks():
     (raw_start, raw_end), (rev_start, rev_end) = excerpts.MARKERS.values()
-    text = f"a\n{raw_start}\nold\n{raw_end}\nkeep me\n{rev_start}\nold\n{rev_end}\nz\n"
+    stale = "STALE-BLOCK-CONTENT"  # a word no restaurant or review contains
+    text = f"a\n{raw_start}\n{stale}\n{raw_end}\nkeep me\n{rev_start}\n{stale}\n{rev_end}\nz\n"
     updated = excerpts.update_readme(text)
-    assert "old" not in updated and "\nkeep me\n" in updated
+    assert stale not in updated and "\nkeep me\n" in updated
     assert updated.startswith("a\n") and updated.endswith("\nz\n")
     assert "### Raw restaurant data" in updated and "### Synthetic reviews" in updated
 
