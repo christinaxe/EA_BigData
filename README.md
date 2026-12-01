@@ -28,31 +28,58 @@ recommender is the use case that makes the architecture tangible. You answer
 six questions about your mood and get ranked restaurants nearby, each with the
 reasons it fits.
 
+---
+
+## My role
+
+FoodMood was built as a group project of three students.
+
+**In the team**, I was responsible for the data search and dataset selection
+and contributed to the overall concept and architecture. I also built the
+recommendation logic (mood mapping and ranking), the synthetic review generator
+and the NLP mood tagger.
+
+**After the course** I took the project over and reworked it on my own into
+this portfolio project:
+- replaced the team-owned cloud setup with a self-contained, reproducible stack
+  (SeaweedFS, a committed sample and enrichment seed, Codespaces)
+- fixed pipeline and schema issues: Spark CSV parsing that keeps negative
+  coordinates, a schema owned by a SQL migration, hard filters in SQL, a
+  Bayesian ranking with fallbacks for missing sub-ratings
+- added the Databricks medallion path with quality gates, an Asset Bundle and a
+  dashboard
+- deployed the hosted demo (Render blueprint, Neon with a read-only role)
+- added unit, integration and Spark tests, and CI with an end-to-end job
+- reworked the application: explanations, address search, restaurant details,
+  the How it works page, and a model comparison for the mood tagger
+
+---
+
 ## Highlights
 
-- **Layered architecture.** An immutable raw layer (S3-compatible object
-  storage) feeds Spark batch processing, which feeds a PostgreSQL + PostGIS
-  serving layer behind FastAPI and Streamlit. Each layer has its own store and a
-  defined hand-off.
-- **Distributed storage and processing.** Apache Spark cleans 1,083,397 raw
-  records into 1,067,607 restaurants. The same transformation also runs on
-  Databricks as a bronze / silver / gold medallion job with data quality gates.
-- **Swappable infrastructure.** The raw layer runs on SeaweedFS locally.
-  Cloudflare R2, Backblaze B2 or AWS S3 work by configuration alone, without code
-  changes. One container image serves locally, in Codespaces and on Render.
-- **An enrichment layer in the data flow.** Review text becomes NLP mood tags,
-  which become a ranking signal. It's fed by deliberately synthetic reviews
-  ([why](#about-the-reviews)).
-- **Everything as code.** Docker Compose, a Databricks Asset Bundle, a Render
-  blueprint, a SQL schema migration, and GitHub Actions CI with an end-to-end
-  job.
-- **Reproducible without secrets.** `git clone && make quickstart` builds the
-  whole system from committed data. It needs only Docker, git and make: no
-  Python, no accounts, no API keys.
+- **Layered architecture:** raw object storage → Spark → PostgreSQL + PostGIS → FastAPI → Streamlit.
+- **Distributed storage and processing:** Apache Spark over S3-compatible storage, also as a Databricks medallion job.
+- **Swappable infrastructure:** SeaweedFS locally; Cloudflare R2, Backblaze B2 or AWS S3 by configuration.
+- **An enrichment layer in the data flow:** review text → NLP mood tags → ranking signal ([why synthetic](#about-the-reviews)).
+- **Everything as code:** Docker Compose, Databricks Asset Bundle, Render blueprint, SQL migration, CI.
+- **Reproducible without secrets:** `git clone && make quickstart`, needing only Docker, git and make.
+
+### In numbers
+
+| Measure | Value |
+|---|--:|
+| Raw records (TripAdvisor, 24 European countries) | 1,083,397 |
+| Restaurants after cleaning | 1,067,607 |
+| Full Spark run | ~2.5 min on 4 cores locally · ~2 min on Databricks |
+| Berlin restaurants, local quickstart | 7,180 |
+| Berlin restaurants, hosted demo | 7,175 (the Databricks gold layer also drops 5 restaurants tagged Berlin but geocoded elsewhere) |
+| Synthetic reviews / with a mood tag | 4,000 / 2,107 |
 
 ---
 
 ## Architecture
+
+Each layer has its own store and a defined hand-off to the next.
 
 ### Deployment
 
@@ -99,74 +126,26 @@ Solid flows run with `make quickstart`. Grey dashed flows are maintainer only.
   IDs, missing coordinates and value ranges, and fails the run if a check fails.
 - **Least privilege.** The public API of the hosted demo connects with a
   database role that can only read.
+- **Swappable storage.** The raw layer speaks the S3 API: Cloudflare R2,
+  Backblaze B2 or AWS S3 replace SeaweedFS by configuration alone, without code
+  changes.
+- **One image everywhere.** One container image serves locally, in Codespaces
+  and on Render.
 - **Honest scale.** Spark runs in local mode and the object store is a single
   container. That's a development/demo setup; how each part would scale is in
   [scaling & limitations](content/about/scaling_limitations.md).
 
 More detail: [architecture](content/about/architecture.md).
 
-### Course requirements
-
-| Requirement | Met by |
-|---|---|
-| Distributed storage | S3-compatible object storage (SeaweedFS; R2, B2 or AWS S3 by configuration) |
-| Distributed processing | Apache Spark, locally and on Databricks |
-| Deep learning | Transformer-based zero-shot classification in the enrichment layer |
-
 ---
 
-## Tech stack
-
-| Layer | Technology | Role |
-|---|---|---|
-| Raw storage | SeaweedFS (S3 API) | Immutable raw data lake, swappable for R2, B2 or AWS S3 |
-| Processing | Apache Spark 3.5 (local mode); Databricks serverless | Parse, clean and type; bronze / silver / gold with quality checks |
-| Serving database | PostgreSQL 16 + PostGIS | Enriched data store, radius queries |
-| Enrichment | Gemini (free tier), Hugging Face `bart-large-mnli` | Synthetic review text, zero-shot mood tags |
-| API | FastAPI | `POST /recommend`, `GET /geocode`, `GET /restaurants/{id}`, `GET /sample` |
-| UI | Streamlit + pydeck | Questionnaire, map, details, project write-up |
-| Infrastructure as code | Docker Compose, Databricks Asset Bundle, Render blueprint | Local stack, Databricks job and dashboard, hosted demo |
-| CI | GitHub Actions | Lint, unit, integration, Spark and end-to-end tests |
-
-## In numbers
-
-| | |
-|---|--:|
-| Raw records (TripAdvisor, 24 European countries) | 1,083,397 |
-| Restaurants after cleaning | 1,067,607 |
-| Full Spark run | ~2.5 min on 4 cores locally · ~2 min on Databricks |
-| Berlin restaurants, local quickstart | 7,180 |
-| Berlin restaurants, hosted demo | 7,175 (the Databricks gold layer also drops 5 restaurants tagged Berlin but geocoded elsewhere) |
-| Synthetic reviews / with a mood tag | 4,000 / 2,107 |
-
----
-
-## About the reviews
-
-The synthetic reviews are **intentional**. The architecture includes an
-enrichment layer that needs review text. The TripAdvisor dataset has none, and
-real review data wasn't available. So an LLM generates a review from each
-restaurant's attributes, following a fixed rule set. This gives the
-architecture a second data source and a complete enrichment flow (text → NLP
-mood tags → ranking signal), which proves the data flow in practice.
-
-Because the reviews come from an LLM, the mood tags reflect the model's
-associations, not real guest sentiment, and the app labels every review as
-synthetic. With real reviews, **only the generation step** would be replaced;
-tagging, storage and ranking work the same way.
-
-Details: [enrichment](content/about/enrichment.md),
-[model comparison](content/about/model_comparison.md).
-
----
-
-## A look at the data
+## The data
 
 The same restaurants appear in the raw data, in the reviews and in the demo,
 where **A look at the data** shows the first 10 rows of the database the app
 queries.
 
-<!-- data-excerpts:start (generated by pipeline/make_data_excerpts.py) -->
+<!-- data-excerpts:raw:start (generated by pipeline/make_data_excerpts.py) -->
 
 ### Raw restaurant data
 
@@ -187,6 +166,27 @@ showing 8 of its 42 columns. All columns:
 | g187323-d10028106 | Verona Restaurant | 52.51265 | 13.408406 | €€-€€€ | Italian, Pizza, Mediterranean, European | 3.5 | 153.0 |
 | g187323-d10028131 | Cafe Bakery Bonjour | 52.5068 | 13.39435 | € | Cafe | 4.5 | 39.0 |
 
+<!-- data-excerpts:raw:end -->
+
+### About the reviews
+
+The synthetic reviews are **intentional**. The architecture includes an
+enrichment layer that needs review text. The TripAdvisor dataset has none, and
+real review data wasn't available. So an LLM generates a review from each
+restaurant's attributes, following a fixed rule set. This gives the
+architecture a second data source and a complete enrichment flow (text → NLP
+mood tags → ranking signal), which proves the data flow in practice.
+
+Because the reviews come from an LLM, the mood tags reflect the model's
+associations, not real guest sentiment, and the app labels every review as
+synthetic. With real reviews, **only the generation step** would be replaced;
+tagging, storage and ranking work the same way.
+
+Details: [enrichment](content/about/enrichment.md),
+[model comparison](content/about/model_comparison.md).
+
+<!-- data-excerpts:reviews:start (generated by pipeline/make_data_excerpts.py) -->
+
 ### Synthetic reviews
 
 The first 5 rows of [berlin_reviews.csv](sample_data/berlin_reviews.csv).
@@ -201,11 +201,36 @@ tags come from the NLP tagger; `{}` means no mood was clear enough.
 | g187323-d10026054 | I enjoyed a relaxed Mediterranean dinner here. The grilled fish tasted fresh and well-seasoned, and the cozy terrace provided a pleasant evening vibe. | positive | {romantic,cozy_comfort} |
 | g187323-d10027276 | I tried their weekend brunch. The European dishes were decent and filling, though the overall seasoning lacked a bit of excitement. | positive | {brunch_social} |
 
-<!-- data-excerpts:end -->
+<!-- data-excerpts:reviews:end -->
+
+---
+
+## Tech stack
+
+| Layer | Technology | Role |
+|---|---|---|
+| Raw storage | SeaweedFS (S3 API) | Immutable raw data lake, swappable for R2, B2 or AWS S3 |
+| Processing | Apache Spark 3.5 (local mode); Databricks serverless | Parse, clean and type; bronze / silver / gold with quality checks |
+| Serving database | PostgreSQL 16 + PostGIS | Enriched data store, radius queries |
+| Enrichment | Gemini (free tier), Hugging Face `bart-large-mnli` | Synthetic review text, zero-shot mood tags |
+| API | FastAPI | `POST /recommend`, `GET /geocode`, `GET /restaurants/{id}`, `GET /sample` |
+| UI | Streamlit + pydeck | Questionnaire, map, details, project write-up |
+| Infrastructure as code | Docker Compose, Databricks Asset Bundle, Render blueprint | Local stack, Databricks job and dashboard, hosted demo |
+| CI | GitHub Actions | Lint, unit, integration, Spark and end-to-end tests |
+
+### Course requirements
+
+| Requirement | Met by |
+|---|---|
+| Distributed storage | S3-compatible object storage (SeaweedFS; R2, B2 or AWS S3 by configuration) |
+| Distributed processing | Apache Spark, locally and on Databricks |
+| Deep learning | Transformer-based zero-shot classification in the enrichment layer |
 
 ---
 
 ## Quickstart
+
+`make quickstart` builds the whole system from committed data.
 
 ### In the browser (GitHub Codespaces): nothing to install
 
@@ -281,31 +306,6 @@ its calibrated threshold.
 
 ---
 
-## My role
-
-FoodMood was built as a group project of three students.
-
-**In the team**, I was responsible for the data search and dataset selection
-and contributed to the overall concept and architecture. I also built the
-recommendation logic (mood mapping and ranking), the synthetic review generator
-and the NLP mood tagger.
-
-**After the course** I took the project over and reworked it on my own into
-this portfolio project:
-- replaced the team-owned cloud setup with a self-contained, reproducible stack
-  (SeaweedFS, a committed sample and enrichment seed, Codespaces)
-- fixed pipeline and schema issues: Spark CSV parsing that keeps negative
-  coordinates, a schema owned by a SQL migration, hard filters in SQL, a
-  Bayesian ranking with fallbacks for missing sub-ratings
-- added the Databricks medallion path with quality gates, an Asset Bundle and a
-  dashboard
-- deployed the hosted demo (Render blueprint, Neon with a read-only role)
-- added unit, integration and Spark tests, and CI with an end-to-end job
-- reworked the application: explanations, address search, restaurant details,
-  the About page, and a model comparison for the mood tagger
-
----
-
 ## Testing and CI
 
 ```bash
@@ -318,7 +318,7 @@ make docker-test   # the full suite in a container on the compose network
 | Suite | Covers | Needs |
 |---|---|---|
 | `tests/unit` | mood mapping, scoring, API input handling, pipeline helpers (LLM and NLP model faked) | nothing |
-| `tests/integration` | `POST /recommend`, the schema, loading the seed and the gold export, the demo database with its read-only role, against real PostGIS | `TEST_DATABASE_URL` |
+| `tests/integration` | `POST /recommend`, `GET /sample`, the schema, loading the seed and the gold export, the demo database with its read-only role, against real PostGIS | `TEST_DATABASE_URL` |
 | `tests/spark` | CSV reading and cleaning in the Spark job, the bronze/silver/gold layers | `pyspark` + Java 17 |
 
 CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs lint, unit,
@@ -330,13 +330,13 @@ in `requirements/*.lock.txt`.
 ## Repository layout
 
 ```
-backend/        FastAPI: Stage 1 mood mapping, Stage 2 ranking, details, geocoding
+backend/        FastAPI: Stage 1 mood mapping, Stage 2 ranking, details, geocoding, data excerpt
 frontend/       Streamlit UI
 pipeline/       ingestion, Spark job, schema migration, enrichment, loaders
 databricks/     medallion job and AI/BI dashboard (bundle: databricks.yml)
 infra/          docker-compose, app image, Spark entrypoint
 config/         mood_rules.json: questionnaire → moods → attribute weights
-sample_data/    committed Berlin sample and enrichment seed
+sample_data/    committed Berlin sample, enrichment seed and README excerpt
 evaluation/     mood-tagger evaluation set and model comparison
 notebooks/      data exploration
 content/about/  project write-up, rendered in the app

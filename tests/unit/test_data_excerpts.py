@@ -11,8 +11,16 @@ def test_raw_excerpt_is_the_first_sample_rows_verbatim():
 
 def test_readme_tables_are_up_to_date():
     readme = excerpts.README.read_text(encoding="utf-8")
-    assert excerpts.replace_block(readme, excerpts.readme_block()) == readme, \
-        "run: python pipeline/make_data_excerpts.py"
+    assert excerpts.update_readme(readme) == readme, "run: python pipeline/make_data_excerpts.py"
+
+
+def test_updating_keeps_the_text_between_the_blocks():
+    (raw_start, raw_end), (rev_start, rev_end) = excerpts.MARKERS.values()
+    text = f"a\n{raw_start}\nold\n{raw_end}\nkeep me\n{rev_start}\nold\n{rev_end}\nz\n"
+    updated = excerpts.update_readme(text)
+    assert "old" not in updated and "\nkeep me\n" in updated
+    assert updated.startswith("a\n") and updated.endswith("\nz\n")
+    assert "### Raw restaurant data" in updated and "### Synthetic reviews" in updated
 
 
 def test_table_escapes_the_column_separator():
