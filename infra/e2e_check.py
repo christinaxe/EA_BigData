@@ -86,6 +86,9 @@ def main() -> int:
         errors.append(f"expected at least 10 results, got {len(results)}")
     if with_bonus == 0:
         errors.append("no result has an NLP bonus: was the review seed loaded?")
+    sample = json.loads(get(f"{args.api}/sample", deadline))
+    if len(sample["restaurants"]) != 10 or len(sample["reviews"]) != 10:
+        errors.append("GET /sample didn't return 10 restaurants and 10 reviews")
     if not args.skip_ui and get(f"{args.ui}/_stcore/health", deadline).strip() != b"ok":
         errors.append("Streamlit health check failed")
 

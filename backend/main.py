@@ -20,6 +20,7 @@ from backend.db import get_conn
 from backend.mood_mapper import load_rules, map_answers
 from backend.recommender import RecommendationInputs, RestaurantResult, get_recommendations
 from backend.restaurants import get_restaurant
+from backend.sample import get_sample
 
 load_dotenv(Path(__file__).parent.parent / ".env")
 
@@ -249,6 +250,31 @@ def restaurant_detail(restaurant_link: str):
     if detail is None:
         raise HTTPException(status_code=404, detail="Unknown restaurant.")
     return detail
+
+
+class SampleReview(BaseModel):
+    restaurant_link: str
+    restaurant_name: str
+    generated_review: str
+    tone_bucket: str | None
+    mood_tags: list[str]
+
+
+class SampleResponse(BaseModel):
+    restaurants: list[dict] = Field(
+        description="Rows of the restaurants table, every column except the geometry.")
+    reviews: list[SampleReview] = Field(description="Synthetic reviews with their mood tags.")
+
+
+@app.get("/sample", response_model=SampleResponse)
+def data_sample():
+    """The first 10 restaurants and synthetic reviews in the database, by restaurant id."""
+    try:
+        with get_conn() as conn:
+            return get_sample(conn)
+    except Exception as exc:
+        logger.error("Database error: %s", exc)
+        raise HTTPException(status_code=503, detail="Database unavailable.") from exc
 
 
 class GeocodeResponse(BaseModel):

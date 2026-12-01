@@ -53,7 +53,7 @@
 | Processing | Apache Spark (local); Databricks serverless | Parse, clean and type; bronze / silver / gold with quality checks |
 | Serving database | PostgreSQL + PostGIS (Neon in this demo) | Enriched data store, radius queries |
 | Enrichment | Gemini, Hugging Face `bart-large-mnli` | Synthetic review text, zero-shot mood tags |
-| API | FastAPI (Render in this demo) | Recommendations, restaurant details, address search |
+| API | FastAPI (Render in this demo) | Recommendations, restaurant details, address search, data excerpt |
 | UI | Streamlit (Render in this demo) | This interface |
 | Infrastructure as code | Docker Compose, Databricks Asset Bundle, Render blueprint | Local stack, Databricks job and dashboard, this demo |
 | CI | GitHub Actions | Lint, unit, integration, Spark and end-to-end tests |

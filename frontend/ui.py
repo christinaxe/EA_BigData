@@ -106,6 +106,16 @@ _CSS = f"""
 """
 
 
+def wake_backend_html(api_url: str) -> str:
+    """A hidden request to the hosted API's /health from the visitor's browser, so the
+    free service starts waking as the page loads. Empty for a local or in-network URL,
+    which the browser can't (or needn't) reach."""
+    if not api_url.startswith("https://"):
+        return ""
+    return (f'<img src="{escape(api_url.rstrip("/"))}/health" alt="" width="1" height="1" '
+            'style="position:absolute;opacity:0;pointer-events:none">')
+
+
 def header() -> None:
     st.markdown(_CSS, unsafe_allow_html=True)
     st.markdown(
@@ -118,7 +128,8 @@ def header() -> None:
         "each with the reasons it fits.</p>"
         f'<div class="fm-byline">by <b>{AUTHOR_NAME}</b> · '
         f'<a href="{AUTHOR_GITHUB}" target="_blank">GitHub</a> · '
-        f'<a href="{AUTHOR_LINKEDIN}" target="_blank">LinkedIn</a></div>',
+        f'<a href="{AUTHOR_LINKEDIN}" target="_blank">LinkedIn</a></div>'
+        + wake_backend_html(os.environ.get("API_URL", "")),
         unsafe_allow_html=True,
     )
     st.markdown('<hr class="fm-rule">', unsafe_allow_html=True)

@@ -104,12 +104,13 @@ def search(answers: dict, location: dict, radius_km: int, example: bool = False)
         try:
             data = api_client.recommend(
                 API_URL, payload,
-                on_retry=lambda _: notice.info("Still waking up the backend, one more try."))
+                on_retry=lambda attempt: notice.info(
+                    f"The free backend is waking up. Trying again (attempt {attempt + 1})."))
         except Exception:
             notice.empty()
             st.session_state.result = None
-            st.error("The recommendation service didn't respond. If it was asleep, it should be "
-                     "awake now; please try again.")
+            st.error("The recommendation service didn't respond. The free backend may still be "
+                     "waking up; please press **Find restaurants** again in a moment.")
             return
     notice.empty()
     st.session_state.result = {"data": data, "location": location, "radius_km": radius_km,
@@ -119,6 +120,34 @@ def search(answers: dict, location: dict, radius_km: int, example: bool = False)
 @st.cache_data(ttl=600, show_spinner=False)
 def load_details(restaurant_link: str) -> dict:
     return api_client.restaurant(API_URL, restaurant_link)
+
+
+@st.cache_data(ttl=600, show_spinner=False)
+def load_sample() -> dict:
+    return api_client.sample(API_URL)
+
+
+def data_excerpt() -> None:
+    """The first rows of the database the app queries, collapsed by default."""
+    with st.expander("A look at the data: first 10 rows of the demo database",
+                     icon=":material/table:"):
+        if not st.session_state.get("result"):
+            st.caption("Available once a search has run, which also wakes the backend.")
+            return
+        try:
+            data = load_sample()
+        except Exception:
+            st.caption("The data excerpt couldn't be loaded. Please reload the page in a moment.")
+            return
+        restaurants, reviews = st.tabs(["Restaurants", "Reviews"])
+        with restaurants:
+            st.caption("Table `restaurants` in PostgreSQL + PostGIS: the cleaned data the app "
+                       "queries, ordered by id. Scroll sideways to see every column.")
+            st.dataframe(data["restaurants"], hide_index=True)
+        with reviews:
+            st.caption("Table `reviews`: synthetic reviews, generated from each restaurant's "
+                       "data, with the mood tags the NLP tagger assigned.")
+            st.dataframe(data["reviews"], hide_index=True)
 
 
 def _list(items: list[str]) -> str:
@@ -256,6 +285,7 @@ with tiles[-1]:
     if st.button("How it works", icon=":material/account_tree:", width="stretch"):
         st.switch_page("about.py")
     st.link_button("Source code", ui.REPO_URL, icon=":material/code:", width="stretch")
+excerpt_slot = st.container()  # filled last, once the first search has woken the backend
 st.divider()
 
 left, right = st.columns([1, 1.6], gap="large")
@@ -293,3 +323,6 @@ with right:
                     "**Find restaurants**. Each result says why it was recommended; "
                     "**Details** shows the restaurant's data and its review.")
         st.caption(SCOPE_NOTE)
+
+with excerpt_slot:
+    data_excerpt()
