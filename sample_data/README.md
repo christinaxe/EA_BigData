@@ -7,6 +7,7 @@ accounts or API keys.
 |---|---|---|
 | `berlin_sample.csv` | All 7,217 Berlin restaurants from the raw TripAdvisor dataset (~4 MB) | `make sample` (`pipeline/create_sample.py`) |
 | `berlin_reviews.csv` | Synthetic reviews + NLP mood tags for the 4,000 most-reviewed restaurants | `make review-generator` → `make nlp-tagger` → `make export-enrichment` |
+| `excerpts/berlin_raw_first10.csv` | The first 10 rows of `berlin_sample.csv`, verbatim, shown in the README | `python pipeline/make_data_excerpts.py` |
 
 ## Source and licence
 
