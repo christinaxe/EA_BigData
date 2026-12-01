@@ -179,8 +179,8 @@
 <path d="M398,1097 L611,1097 L622,1108 L622,1137 L398,1137 Z" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1"/>
 <path d="M611,1097 L611,1108 L622,1108" fill="#E3E3E3" stroke="#1F1F1F" stroke-width="1"/>
 <text x="510.0" y="1109.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">«artifact»</text>
-<text x="510.0" y="1122.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11.5" fill="#141414" text-anchor="middle" font-weight="bold" font-style="normal">content/about/*.md</text>
-<text x="510.0" y="1133.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="normal">rendered by the About page</text>
+<text x="510.0" y="1122.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11.5" fill="#141414" text-anchor="middle" font-weight="bold" font-style="normal">content/about/*.md · *.svg</text>
+<text x="510.0" y="1133.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="normal">How it works: text and diagrams</text>
 <path d="M398,1142 L611,1142 L622,1153 L622,1182 L398,1182 Z" fill="#FFFFFF" stroke="#1F1F1F" stroke-width="1"/>
 <path d="M611,1142 L611,1153 L622,1153" fill="#E3E3E3" stroke="#1F1F1F" stroke-width="1"/>
 <text x="510.0" y="1154.0" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="9.5" fill="#565656" text-anchor="middle" font-weight="normal" font-style="italic">«artifact»</text>
