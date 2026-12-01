@@ -11,8 +11,7 @@ demonstrated on a mood-based restaurant recommender for Berlin.
 **Live demo: https://foodmood-app.onrender.com**. It runs on free hosting, so the
 first visit after a quiet period can take up to a minute.
 
-<!-- Screenshot of the demo (questionnaire + map with ranked results):
-     ![FoodMood demo](assets/screenshots/demo.png) -->
+https://github.com/user-attachments/assets/8c146fd0-7a31-4bf1-bd26-07a2413f3f38
 
 ---
 
