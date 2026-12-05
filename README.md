@@ -73,7 +73,7 @@ this portfolio project:
 | Full Spark run | ~2.5 min on 4 cores locally · ~2 min on Databricks |
 | Berlin restaurants, local quickstart | 7,180 |
 | Berlin restaurants, hosted demo | 7,175 (the Databricks gold layer also drops 5 restaurants tagged Berlin but geocoded elsewhere) |
-| Synthetic reviews / with a mood tag | 4,000 / 2,107 |
+| Synthetic reviews / with a mood tag | 6,488 / 3,345 |
 
 ---
 
@@ -198,13 +198,13 @@ tags come from the NLP tagger; `{}` means no mood was clear enough.
 | g187323-d10003044 | I enjoyed a delightful morning breakfast featuring fresh bread, spreads, and a wonderful latte. The cozy cafe vibe made it hard to leave. | very positive | {romantic,cozy_comfort} |
 | g187323-d10021994 | I grabbed a classic currywurst with fries from this casual spot. The sauce had a great smoky kick, making it a very satisfying lunch. | positive | {cozy_comfort} |
 | g187323-d10025672 | I drank an expertly brewed coffee alongside a tasty pastry. The cafe was packed, making the service a bit rushed. | positive | {} |
+| g187323-d10025976 | I sampled an incredible pastry at this charming cafe yesterday morning, paired with the smoothest latte I have had. | very positive | {romantic,cozy_comfort} |
+| g187323-d10025988 | I ordered a selection of fresh sushi rolls. The fish melted in my mouth, and the overall bill was surprisingly low. | positive | {} |
 | g187323-d10026054 | I enjoyed a relaxed Mediterranean dinner here. The grilled fish tasted fresh and well-seasoned, and the cozy terrace provided a pleasant evening vibe. | positive | {romantic,cozy_comfort} |
 | g187323-d10027276 | I tried their weekend brunch. The European dishes were decent and filling, though the overall seasoning lacked a bit of excitement. | positive | {brunch_social} |
 | g187323-d10027631 | I savored an amazing flat white and avocado toast for breakfast. The coffee was smooth and brewed to perfection. | very positive | {health_conscious,brunch_social} |
 | g187323-d10028106 | I enjoyed a pleasant Italian dinner here last night. The pasta was decent, though the service felt a bit rushed at times. | positive | {} |
 | g187323-d10028131 | I bought a fresh croissant at this bakery cafe this morning. It was buttery, flaky, and paired nicely with coffee. | very positive | {brunch_social} |
-| g187323-d10032639 | I tried an Asian noodle bowl yesterday; the portion was generous and the flavors hit the spot. | positive | {} |
-| g187323-d10034052 | I tried spicy bulgogi at this cozy Asian eatery. The flavors were bold and authentic, and the portions left me completely full. | very positive | {adventurous} |
 
 <!-- data-excerpts:reviews:end -->
 
@@ -295,9 +295,9 @@ docker exec postgres psql -U ea_user -d ea_db -c \
 
 Expect **7,180** rows, with `with_geom` equal to `rows`. The sample holds 7,217
 Berlin restaurants; Spark drops 37 that have no coordinates or name. Expect
-`with_mood_tags` = **2,107**. Reviews exist for the 4,000 most-reviewed
-restaurants, and the tagger only tags a review when a mood clearly scores above
-its calibrated threshold.
+`with_mood_tags` = **3,345**. Every rated restaurant (6,488) has a review, and
+the tagger only tags a review when a mood clearly scores above its calibrated
+threshold.
 
 </details>
 

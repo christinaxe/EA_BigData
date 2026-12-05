@@ -20,8 +20,8 @@ independently.
 - **Synthetic reviews.** The reviews and the mood tags derived from them are
   generated, not written by guests (see *Enrichment*).
 - **Data from 2021.** Restaurants, prices and opening hours may have changed.
-- **Partial review coverage.** 4,000 of the 6,488 rated restaurants in Berlin
-  have a review so far; the rest get no NLP bonus.
+- **Review coverage.** Every rated restaurant in Berlin (6,488) has a review;
+  the 692 without a rating have none and get no NLP bonus.
 - **Silver-standard evaluation.** The tagger was evaluated against
   machine-made labels, spot-checked by hand, not against human annotation.
 - **Small infrastructure.** Spark runs on a single node locally; the hosted

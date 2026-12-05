@@ -34,7 +34,7 @@ restaurants nearby, each with the reasons it fits.
 | Full Spark run | ~2.5 min on 4 cores locally · ~2 min on Databricks |
 | Berlin restaurants in this demo | 7,175 |
 | Berlin restaurants in the local quickstart | 7,180 |
-| Synthetic reviews / with a mood tag | 4,000 / 2,107 |
+| Synthetic reviews / with a mood tag | 6,488 / 3,345 |
 
 This demo serves the Databricks gold layer. It also drops 5 restaurants that are
 tagged Berlin but geocoded elsewhere, so it has 5 fewer restaurants than the
