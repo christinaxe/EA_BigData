@@ -274,7 +274,7 @@ def results(result: dict) -> None:
 
 
 HEADLINE = [("1.07M", "Restaurants processed"), ("24", "European countries"),
-            ("7,175", "Restaurants served in Berlin"), ("2,107", "Mood-tagged reviews")]
+            ("7,175", "Restaurants served in Berlin"), ("3,345", "Mood-tagged reviews")]
 st.subheader("The data platform in numbers")
 st.caption("The Spark pipeline cleans the full TripAdvisor dataset for Europe; this demo serves "
            "the Berlin extract, enriched with synthetic reviews and NLP mood tags.")

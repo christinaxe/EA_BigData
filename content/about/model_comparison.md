@@ -21,10 +21,10 @@ only 0.38–0.39. For a
 batch job over a few thousand reviews, accuracy matters more than speed; at
 millions of reviews the trade-off would be worth revisiting (see *Scaling & limitations*).
 The chosen model and thresholds live in `config/mood_rules.json`.
-Re-tagging all 4,000 reviews with it: 2,107 (53%) carry a mood, 0.71 tags per
-review, spread across all seven moods (cozy comfort 802, romantic 573,
-adventurous 392, quick bite 326, drinks & vibes 280, social brunch 237,
-health-conscious 213). The other reviews are too generic to read a mood from,
+Tagging all 6,488 reviews with it: 3,345 (52%) carry a mood, 0.70 tags per
+review, spread across all seven moods (cozy comfort 1,194, romantic 936,
+adventurous 700, quick bite 516, drinks & vibes 481, social brunch 354,
+health-conscious 337). The other reviews are too generic to read a mood from,
 and they get no mood bonus rather than a wrong one.
 
 The full comparison (`pipeline/evaluate_tagger.py`):

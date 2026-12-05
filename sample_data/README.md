@@ -6,7 +6,7 @@ accounts or API keys.
 | File | What | Produced by |
 |---|---|---|
 | `berlin_sample.csv` | All 7,217 Berlin restaurants from the raw TripAdvisor dataset (~4 MB) | `make sample` (`pipeline/create_sample.py`) |
-| `berlin_reviews.csv` | Synthetic reviews + NLP mood tags for the 4,000 most-reviewed restaurants | `make review-generator` → `make nlp-tagger` → `make export-enrichment` |
+| `berlin_reviews.csv` | Synthetic reviews + NLP mood tags for every rated restaurant (6,488) | `make review-generator` → `make nlp-tagger` → `make export-enrichment` |
 | `excerpts/berlin_raw_first10.csv` | The first 10 rows of `berlin_sample.csv`, verbatim, shown in the README | `python pipeline/make_data_excerpts.py` |
 
 ## Source and licence
@@ -25,7 +25,7 @@ by Stefano Leone, scraped from TripAdvisor in May 2021, published under
   restaurant's attributes,
   then tagged by zero-shot classification (`facebook/bart-large-mnli`). The mood
   tags therefore reflect LLM priors, not real customer sentiment.
-  Only the 4,000 most-reviewed restaurants have a review so far (free-tier
-  quota), and 2,107 of those reviews carry a mood tag. The rest get no NLP
-  bonus in the ranking, and re-running
-  `make review-generator` continues where the last run stopped.
+  Every rated restaurant has a review (6,488), and 3,345 of those reviews
+  carry a mood tag. Restaurants without a rating get no review and no NLP
+  bonus in the ranking. `make review-generator` is resumable and only
+  generates reviews for rated restaurants that don't have one yet.
